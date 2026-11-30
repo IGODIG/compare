@@ -148,13 +148,6 @@
       "original_file": "assets/phones/1153.jpg",
       "view": "front"
     },
-    "m_e45e6af75e75": {
-      "model": "Oppo Reno5 Lite",
-      "file": "assets/phones/front/1163.jpg",
-      "source_url": "https://fdn.gsmarena.com/imgroot/news/21/03/oppo-reno-5-lite-ofic/-1200/gsmarena_004.jpg",
-      "original_file": "assets/phones/1163.jpg",
-      "view": "front"
-    },
     "m_16210ae66746": {
       "model": "Oppo Reno 7z 5G",
       "file": "assets/phones/front/1164.jpg",
@@ -223,13 +216,6 @@
       "file": "assets/phones/front/1175.png",
       "source_url": "https://partneroteszt.cdn.shoprenter.hu/custom/partneroteszt/image/data/op_n5_blue.jpg.webp?lastmod=1760289961.1672309585",
       "original_file": "assets/phones/1175.webp",
-      "view": "front"
-    },
-    "m_290c923de3f5": {
-      "model": "OnePlus Nord CE5",
-      "file": "assets/phones/front/1176.png",
-      "source_url": "https://image01-in.oneplus.net/media/202507/03/e21d33b2feafabb0688027560a6c8f66.png",
-      "original_file": "assets/phones/1176.png",
       "view": "front"
     },
     "m_13d33c337bf6": {
@@ -476,6 +462,174 @@
       "file": "assets/phones/front/xiaomi-redmi-7a-front.jpg",
       "source_url": "https://www.techspot.com/products/smartphones/xiaomi-redmi-7a.192765/",
       "view": "front"
+    },
+    "m_539893850e5a": {
+      "model": "Honor X30i 5G",
+      "file": "assets/phones/front/honor-x30i-front.png",
+      "source_url": "https://www.cashify.in/honor-x30i-price-in-india",
+      "original_file": "https://s3b.cashify.in/gpro/uploads/2021/10/28144022/honor-x30i-front-1.png",
+      "view": "front"
+    },
+    "m_0ec6938e919d": {
+      "model": "Xiaomi Black Shark 2 Pro",
+      "file": "assets/phones/front/xiaomi-black-shark-2-pro-front.jpg",
+      "source_url": "https://www.gadgets360.com/black-shark-2-pro-price-in-india-90915",
+      "original_file": "https://cdn.tgdd.vn/Products/Images/42/207748/xiaomi-black-shark-2-pro.jpg",
+      "view": "front"
+    },
+    "m_4206ccdbb34a": {
+      "model": "Realme X / X Master Edition",
+      "file": "assets/phones/front/realme-x-front.jpg",
+      "source_url": "https://www.minto.co.in/Realme/X-price",
+      "original_file": "https://cdn.getminto.com/mobiles/realme/X.jpg",
+      "view": "front"
+    },
+    "m_e45e6af75e75": {
+      "model": "Oppo Reno5 Lite",
+      "file": "assets/phones/front/oppo-reno5-lite-front.jpg",
+      "source_url": "https://www.cimri.com/cep-telefonlari/en-ucuz-oppo-reno5-lite-128gb-8gb-ram-6-43-inc-48mp-akilli-cep-telefonu-fiyatlari%2Ca771359785",
+      "original_file": "https://cdn.cimri.io/image/1000x1000/opporenolitegbgbraminmpakllceptelefonu_393365792.jpg",
+      "view": "front"
+    },
+    "m_87d4aa144f97": {
+      "model": "Xiaomi Civi 1s 5G",
+      "file": "assets/phones/front/xiaomi-civi-1s-front.jpg",
+      "source_url": "https://www.cashify.in/xiaomi-civi-1s-price-in-india",
+      "original_file": "https://s3b.cashify.in/gpro/uploads/2022/04/21194557/xiaomi-civi-1s-front-3.jpg",
+      "view": "front"
+    },
+    "m_df4093f7ddfc": {
+      "model": "Xiaomi Redmi Go",
+      "file": "assets/phones/front/xiaomi-redmi-go-front.webp",
+      "source_url": "https://www.allo.ua/ua/products/mobile/xiaomi-redmi-go-1-16-black.html",
+      "original_file": "https://i.allo.ua/media/catalog/product/cache/3/image/710x600/602f0fa2c1f0d1ba5e241f914e856ff9/x/i/xiaomi-redmi-go-press-renders-leaked-530_large_2_1.webp",
+      "view": "front"
+    },
+    "m_290c923de3f5": {
+      "model": "OnePlus Nord CE5",
+      "file": "assets/phones/front/oneplus-nord-ce5-front.png",
+      "source_url": "https://www.poorvika.com/oneplus-nord-ce5-5g-black-infinity-128gb-8gb-ram/p",
+      "original_file": "https://img-prd-pim.poorvika.com/product/Oneplus-nord-ce5-5g-black-infinity-128gb-8gb-ram-Front-View.png",
+      "view": "front"
+    },
+    "m_e7ccb7fa1c46": {
+      "model": "Honor X20 SE 5G",
+      "file": "assets/phones/front/honor-x20-se-front.png",
+      "source_url": "https://www.cashify.in/honor-x20-se-5g-price-in-india",
+      "original_file": "https://s3b.cashify.in/gpro/uploads/2021/06/01045838/honor-x20-se-5g-front-1.png",
+      "view": "front"
+    },
+    "m_11b48b4571e6": {
+      "model": "Realme Narzo 50 Pro 5G 2022 / Narzo 50 Pro 5G",
+      "file": "assets/phones/front/realme-narzo-50-pro-front.jpg",
+      "source_url": "https://www.91mobiles.com/realme-narzo-50-pro-5g-price-in-india",
+      "original_file": "https://www.91-img.com/pictures/146542-v6-realme-narzo-50-pro-5g-mobile-phone-hres-1.jpg",
+      "view": "front"
+    },
+    "m_293be1186ec3": {
+      "model": "Xiaomi Black Shark 2",
+      "file": "assets/phones/front/xiaomi-black-shark-2-front.jpg",
+      "source_url": "https://boxshoper.com/product/cf66001f3d7022ffcae93e52d6492897/",
+      "original_file": "https://boxshoper.com/image/products/c/f/cf66001f3dccc.jpg",
+      "view": "front"
+    },
+    "m_4ed461fc43b8": {
+      "source_url": "https://www.directvacuums.co.uk/honor-9a-mobile-phone-64gb-4g-dual-sim-free-6-3-inch-display-midnight-black.html",
+      "model": "Honor 9A",
+      "view": "front",
+      "file": "assets/phones/front/honor-9a-front.jpg",
+      "original_file": "https://www.directvacuums.co.uk/media/catalog/product/cache/811c620906977440506c7a2c35597c82/5/1/51095jug_1_supersize.jpg"
+    },
+    "m_d47ba5ab9e99": {
+      "source_url": "https://www.gadgets360.com/samsung-galaxy-a21-price-in-india-92039",
+      "model": "Samsung Galaxy A21",
+      "view": "front",
+      "file": "assets/phones/front/samsung-galaxy-a21-front.jpg",
+      "original_file": "https://i.gadgets360cdn.com/products/large/samsung-galaxy-a21-db-469x800-1629873839.jpg?downsize=%2A%3A360"
+    },
+    "m_0e065e8cdc52": {
+      "source_url": "https://www.mobiel.nl/smartphone/oppo/a57s",
+      "model": "Oppo A57s 4G / A77 4G",
+      "view": "front",
+      "file": "assets/phones/front/oppo-a57s-front.jpg",
+      "original_file": "https://mobiel-product.imgix.net/qjc7o897rv6wmih6na5os5kybym1?auto=compress%2Cformat%26fit=max%26q=95%26trim=none%26w=840"
+    },
+    "m_901cd7fe8afb": {
+      "source_url": "https://www.cashify.in/xiaomi-mi-11t-pro-5g-price-in-india",
+      "model": "Xiaomi Mi 11T Pro 5G",
+      "view": "front",
+      "file": "assets/phones/front/xiaomi-mi-11t-pro-front.jpg",
+      "original_file": "https://s3b.cashify.in/gpro/uploads/2021/08/13174742/xiaomi-mi-11t-pro-5g-front.jpg"
+    },
+    "m_957b93f1cd4c": {
+      "source_url": "https://global.blackshark.com/products/black-shark-5-pro",
+      "model": "Xiaomi Black Shark 5 Pro 5G",
+      "view": "front",
+      "file": "assets/phones/front/xiaomi-black-shark-5-pro-front.png",
+      "original_file": "https://global.blackshark.com/cdn/shop/files/5-Pro-Nebula-White-front.png?v=1750922855%26width=1000"
+    },
+    "m_285582f681e1": {
+      "source_url": "https://www.gadgets360.com/samsung-galaxy-a21-price-in-india-92039",
+      "model": "Samsung Galaxy A21 Simple / Galaxy A21",
+      "view": "front",
+      "file": "assets/phones/front/samsung-galaxy-a21-front.jpg",
+      "original_file": "https://i.gadgets360cdn.com/products/large/samsung-galaxy-a21-db-469x800-1629873839.jpg?downsize=%2A%3A360"
+    },
+    "m_6265b6aa87ae": {
+      "original_file": "https://http2.mlstatic.com/D_NQ_NP_735882-MLA52132408847_102022-F.jpg",
+      "view": "front",
+      "model": "Xiaomi Redmi K40 Pro 5G",
+      "file": "assets/phones/front/xiaomi-redmi-k40-pro-front.jpg",
+      "source_url": "https://www.mercadolivre.com.br/blog/reviews/xiaomi-redmi-k40-pro"
+    },
+    "m_36c1e5d7e9b8": {
+      "original_file": "https://media.cdn.kaufland.de/product-images/1024x1024/6e071eeb78a01bc3ffa91f0c03cc7bdc.jpg",
+      "view": "front",
+      "model": "Xiaomi Redmi Note 11 Pro+ 5G / Redmi Note 11i Hypercharge 5G",
+      "file": "assets/phones/front/xiaomi-redmi-note-11-pro-plus-front.jpg",
+      "source_url": "https://www.kaufland.cz/product/433549638/"
+    },
+    "m_a79ea8156226": {
+      "original_file": "https://www.shethiya.com/storage/app/public/product/2023-09-12-650003e028c49.png",
+      "model": "Realme Narzo 50A",
+      "source_url": "https://www.shethiya.com/product/realme-narzo-50a-4gb-ram-128gb-storage-oxygen-green-o2opf9",
+      "view": "front",
+      "file": "assets/phones/front/realme-narzo-50a-front.png"
+    },
+    "m_155ea8c77476": {
+      "original_file": "https://s3b.cashify.in/gpro/uploads/2021/12/08121257/honor-60-se-front.jpg",
+      "model": "Honor 60 SE 5G",
+      "source_url": "https://www.cashify.in/honor-60-se-price-in-india",
+      "view": "front",
+      "file": "assets/phones/front/honor-60-se-front.jpg"
+    },
+    "m_eca084725508": {
+      "original_file": "https://resources.claroshop.com/medios-plazavip/s2/10371/4015013/6323b9456b5c3-cq5dam-1600x1600.jpg",
+      "model": "Oppo A57 4G / A57 4G 2022",
+      "source_url": "https://www.claroshop.com/producto/15463403/celular-oppo-4g-cph2387-a57-negro-kit-telcel",
+      "view": "front",
+      "file": "assets/phones/front/oppo-a57-front.jpg"
+    },
+    "m_13a8cbb3c19d": {
+      "original_file": "https://www.shethiya.com/storage/app/public/product/meta/2023-09-12-65000950bbc29.png",
+      "model": "Realme Narzo 50 5G 2022 / Narzo 50 5G",
+      "source_url": "https://www.shethiya.com/product/realme-narzo-50-5g-4gb-ram-128gb-storage-hyper-blue-YmkSBW",
+      "view": "front",
+      "file": "assets/phones/front/realme-narzo-50-5g-front.png"
+    },
+    "m_846457ebeee2": {
+      "view": "front",
+      "file": "assets/phones/front/oppo-find-n3-front.jpg",
+      "original_file": "https://storeimages.kickmobiles.com/ebayimages/oppo/find/n3_5g/c_black/1.jpg",
+      "model": "Oppo Find N3 5G",
+      "source_url": "https://www.ebay.com/itm/296453384776"
+    },
+    "m_67a4c503ed95": {
+      "file": "assets/phones/front/xiaomi-redmi-note-11-pro-plus-front.jpg",
+      "original_file": "https://media.cdn.kaufland.de/product-images/1024x1024/6e071eeb78a01bc3ffa91f0c03cc7bdc.jpg",
+      "model": "Xiaomi Poco X4 Pro 5G / Redmi Note 11 Pro+ 5G / Redmi Note 11 Pro 5G",
+      "view": "front",
+      "source_url": "https://www.kaufland.cz/product/433549638/"
     }
   }
 }
