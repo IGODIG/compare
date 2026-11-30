@@ -15,7 +15,7 @@ const [EMBEDDED_DATA,MODEL_CODES,IMAGE_FALLBACKS,IMAGE_MANIFEST]=await Promise.a
 });
 const EMBEDDED_BUNDLES={};
 const $=s=>document.querySelector(s), main=$('#main'), q=$('#q');
-let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',priorityOnly=false,tab='cauta',limit=60;
+let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',limit=60;
 const BR=['Toate','Apple','Samsung','Xiaomi','Oppo','Realme','Honor','Huawei','OnePlus'];
 
 const B=EMBEDDED_BUNDLES,PX='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="126"><rect x="6" y="3" width="48" height="120" rx="9" fill="none" stroke="#c9c6bd" stroke-width="3"/></svg>');
@@ -36,7 +36,7 @@ const titleName=m=>isFilm(m)?m[0]+' '+m[1].replace(/\s+[–—-]\s+ecran (?:inte
 const isFilm=m=>!!m&&m[17]==='film';
 const setHeroMode=on=>{document.querySelector('.hero h1').innerHTML=on?'Ce folie de protecție se potrivește <em>ecranului pliabil?</em>':'Ce sticlă s-ar potrivi <em>telefonului?</em>';document.querySelector('.brandline').innerHTML=on?'<span class="logo">M</span>MAGNET · Folii pentru ecrane pliabile':'<span class="logo">M</span>MAGNET · Sticle de protecție';document.querySelector('.hero > p').textContent=on?'Alege ecranul interior sau exterior. Pentru ecranul interior, păstrează folia aprobată pentru model.':'Scrie numele modelului sau textul de pe telefon ori de pe cutie.';q.placeholder=on?'ex: Galaxy Z Fold, Galaxy Z Flip':'ex: SM-G988B, A13, Note 13 Pro, iPhone 13';q.setAttribute('aria-label',on?'Caută model pliabil':'Caută model sau cod');};
 const euMarket=m=>!!m&&(m[14]==='Global'||m[14]==='Europa');
-const brandAllowed=m=>(brand==='Toate'||m[0]===brand)&&(!priorityOnly||m[0]==='Samsung'||m[0]==='Xiaomi');
+const brandAllowed=m=>brand==='Toate'||m[0]===brand;
 const short=m=>m[1].split(' / ')[0];
 const key=m=>norm(name(m)).replace(/ /g,'');
 let DBX=null,UID=null,CANW=null,TI={},TC={};
@@ -180,8 +180,7 @@ new MutationObserver(()=>hydrate(main)).observe(main,{childList:true,subtree:tru
 function setTabUI(t){for(const b of ['cauta','noi','sticle','info']){const selected=b===t,button=$('#t-'+b);button.setAttribute('aria-selected',selected);button.tabIndex=selected?0:-1}main.setAttribute('aria-labelledby','t-'+t);const nav=$('.tabs'),active=$('#t-'+t);if(nav&&active){const nr=nav.getBoundingClientRect(),ar=active.getBoundingClientRect();nav.scrollLeft=Math.max(0,nav.scrollLeft+ar.left-nr.left-8)}}
 function setTab(t){tab=t;limit=60;setTabUI(t);if(location.hash)history.replaceState(null,'',' ');render()}
 $('#brands').innerHTML=BR.map(b=>`<button class="chip" aria-pressed="${b==='Toate'}" data-b="${b}">${b}</button>`).join('');
-$('#brands').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;brand=b.dataset.b;priorityOnly=false;$('#priority-only').setAttribute('aria-pressed','false');document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));limit=60;if(tab==='info')setTab('cauta');else render()});
-$('#priority-only').addEventListener('click',()=>{priorityOnly=!priorityOnly;if(priorityOnly){brand='Toate';document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.b==='Toate')))}$('#priority-only').setAttribute('aria-pressed',String(priorityOnly));limit=60;if(tab==='info')setTab('cauta');else render()});
+$('#brands').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;brand=b.dataset.b;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));limit=60;if(tab==='info')setTab('cauta');else render()});
 q.addEventListener('input',()=>{limit=60;if(location.hash)history.replaceState(null,'',' ');if(tab==='info')setTab('cauta');else render()});
 $('#t-cauta').onclick=()=>setTab('cauta');$('#t-noi').onclick=()=>setTab('noi');$('#t-sticle').onclick=()=>setTab('sticle');$('#t-info').onclick=()=>setTab('info');
 $('.tabs').addEventListener('keydown',event=>{const buttons=[...$('.tabs').querySelectorAll('[role="tab"]')],current=buttons.indexOf(document.activeElement);if(current<0)return;let next=null;if(event.key==='ArrowRight')next=(current+1)%buttons.length;else if(event.key==='ArrowLeft')next=(current-1+buttons.length)%buttons.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=buttons.length-1;if(next!==null){event.preventDefault();buttons[next].focus();buttons[next].click()}});
