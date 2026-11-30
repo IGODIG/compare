@@ -15,7 +15,7 @@ const [EMBEDDED_DATA,MODEL_CODES,IMAGE_FALLBACKS,IMAGE_MANIFEST]=await Promise.a
 });
 const EMBEDDED_BUNDLES={};
 const $=s=>document.querySelector(s), main=$('#main'), q=$('#q');
-let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',limit=60;
+let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',priorityOnly=false,tab='cauta',limit=60;
 const BR=['Toate','Apple','Samsung','Xiaomi','Oppo','Realme','Honor','Huawei','OnePlus'];
 
 const B=EMBEDDED_BUNDLES,PX='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="126"><rect x="6" y="3" width="48" height="120" rx="9" fill="none" stroke="#c9c6bd" stroke-width="3"/></svg>');
@@ -36,6 +36,7 @@ const titleName=m=>isFilm(m)?m[0]+' '+m[1].replace(/\s+[–—-]\s+ecran (?:inte
 const isFilm=m=>!!m&&m[17]==='film';
 const setHeroMode=on=>{document.querySelector('.hero h1').innerHTML=on?'Ce folie de protecție se potrivește <em>ecranului pliabil?</em>':'Ce sticlă s-ar potrivi <em>telefonului?</em>';document.querySelector('.brandline').innerHTML=on?'<span class="logo">M</span>MAGNET · Folii pentru ecrane pliabile':'<span class="logo">M</span>MAGNET · Sticle de protecție';document.querySelector('.hero > p').textContent=on?'Alege ecranul interior sau exterior. Pentru ecranul interior, păstrează folia aprobată pentru model.':'Scrie numele modelului sau textul de pe telefon ori de pe cutie.';q.placeholder=on?'ex: Galaxy Z Fold, Galaxy Z Flip':'ex: SM-G988B, A13, Note 13 Pro, iPhone 13';q.setAttribute('aria-label',on?'Caută model pliabil':'Caută model sau cod');};
 const euMarket=m=>!!m&&(m[14]==='Global'||m[14]==='Europa');
+const brandAllowed=m=>(brand==='Toate'||m[0]===brand)&&(!priorityOnly||m[0]==='Samsung'||m[0]==='Xiaomi');
 const short=m=>m[1].split(' / ')[0];
 const key=m=>norm(name(m)).replace(/ /g,'');
 let DBX=null,UID=null,CANW=null,TI={},TC={};
@@ -77,7 +78,7 @@ function card(i,badge,why,cls,when,delta){const m=D[i];cls=cls||(badge.includes(
 function renderSearch(){
   setHeroMode(false);
   const toks=norm(q.value.trim()).split(' ').filter(Boolean);
-  let idx=D.map((m,i)=>i).filter(i=>euMarket(D[i])&&(brand==='Toate'||D[i][0]===brand));
+  let idx=D.map((m,i)=>i).filter(i=>euMarket(D[i])&&brandAllowed(D[i]));
   let ranked=[];if(toks.length){ranked=idx.map(i=>[i,Math.max(score(D[i],toks),modelCodeScore(MODEL_CODES.models[D[i][19]]||[],toks))]).filter(x=>x[1]>=0).sort((a,b)=>b[1]-a[1]||brandRank(D[a[0]])-brandRank(D[b[0]])||D[b[0]][2]-D[a[0]][2]);const base=ranked.length?D[ranked[0][0]]:null;if(base)ranked.sort((a,b)=>brandRank(D[a[0]],base)-brandRank(D[b[0]],base)||b[1]-a[1]||modelDistance(base,D[a[0]])-modelDistance(base,D[b[0]]));idx=ranked.map(x=>x[0])}else idx.sort((a,b)=>brandRank(D[a])-brandRank(D[b])||D[b][2]-D[a][2]);
   let summary='';if(toks.length&&idx.length){const m=D[idx[0]],C=lv(m,'C'),P=lv(m,'P'),names=a=>orderedCandidates(m,a).slice(0,18).map(x=>{const n=D[x[0]];return `<button class="compat-link" data-i="${x[0]}">${esc(titleName(n))}<small class="compat-delta">${sameDimensions(m,n)?'Dimensiuni identice · ':''}${esc(deltaText(m,n))}</small></button>`}).join('')+(a.length>18?`<span class="compat-empty">și încă ${a.length-18}</span>`:'');summary=`<section class="search-summary"><h3>${isFilm(m)?'Pelicule apropiate pentru':'Sticle compatibile pentru'} ${esc(titleName(m))}</h3>${C.length?`<div class="compat-group"><p class="compat-group-title"><span class="compat-badge c">✓ Confirmate după dimensiuni și decupaj</span></p><div class="compat-tags">${names(C)}</div></div>`:''}${P.length?`<div class="compat-group"><p class="compat-group-title"><span class="compat-badge p">! După dimensiuni — verifică fizic</span></p><div class="compat-tags">${names(P)}</div></div>`:''}${sugg(m).length?`<div class="compat-group"><p class="compat-group-title"><span class="compat-badge p">${isFilm(m)?'Pelicule apropiate după dimensiunea ecranului':'Cele mai apropiate după dimensiuni — de verificat fizic'}</span></p><div class="compat-tags">${names(sugg(m))}</div></div>`:(!C.length&&!P.length?`<p class="compat-empty">Nu am găsit modele apropiate după dimensiuni.</p>`:'')}</section>`}
   main.innerHTML=`${!toks.length?savedModelSections():''}${toks.length?`<p class="hint"><b>${idx.length}</b> modele găsite — cele mai potrivite apar primele</p>`:(!idx.length?`<p class="hint">Niciun model găsit. Încearcă fără 4G/5G sau doar cu numărul (ex: „a13“).</p>`:'')}${summary}${idx.length&&toks.length?'<h3 class="search-results-title">Modele găsite — apasă pentru fișa și detaliile modelului</h3>':''}<div class="list">${idx.slice(0,limit).map(row).join('')}</div>${idx.length>limit?`<button class="more" id="more">Arată mai multe (${idx.length-limit})</button>`:''}`;
@@ -132,8 +133,8 @@ function renderDetail(i,push=true,noScroll=false){if(!euMarket(D[i])){CUR=null;r
 }
 function renderSticle(){
   const toks=norm(q.value.trim()).split(' ').filter(Boolean);
-  let g=GL.filter(x=>x[1].some(i=>euMarket(D[i])&&(brand==='Toate'||D[i][0]===brand))&&(!toks.length||toks.every(t=>(norm(x[0])+' '+x[1].filter(i=>euMarket(D[i])).map(i=>key(D[i])).join(' ')).replace(/ /g,'').includes(t))));
-  main.innerHTML=`<p class="hint"><b>${g.length}</b> produse reale (sticle de protecție, sticlă OCA, ecrane) care se potrivesc la mai multe modele. Caută după model sau după textul de pe ambalaj.</p>`+g.slice(0,limit).map(x=>`<section class="grp"><div class="gt"><span>${x[1].filter(i=>euMarket(D[i])&&(brand==='Toate'||D[i][0]===brand)).length} MODELE</span>${esc(x[0])}${x[2]?` <small style="color:var(--mut);font-weight:600">(+${x[2]} variante)</small>`:''}</div><div class="strip">${x[1].filter(i=>euMarket(D[i])&&(brand==='Toate'||D[i][0]===brand)).map(i=>`<button data-i="${i}" data-tip="${i}"><img src="${PX}" data-id="${D[i][7]}" data-model="${i}" alt="Telefon ${esc(name(D[i]))}">${esc(D[i][0]+' '+short(D[i]))}</button>`).join('')}</div></section>`).join('')+(g.length>limit?`<button class="more" id="more">Arată mai multe (${g.length-limit})</button>`:'');
+  let g=GL.filter(x=>x[1].some(i=>euMarket(D[i])&&brandAllowed(D[i]))&&(!toks.length||toks.every(t=>(norm(x[0])+' '+x[1].filter(i=>euMarket(D[i])&&brandAllowed(D[i])).map(i=>key(D[i])).join(' ')).replace(/ /g,'').includes(t))));
+  main.innerHTML=`<p class="hint"><b>${g.length}</b> produse reale (sticle de protecție, sticlă OCA, ecrane) care se potrivesc la mai multe modele. Caută după model sau după textul de pe ambalaj.</p>`+g.slice(0,limit).map(x=>`<section class="grp"><div class="gt"><span>${x[1].filter(i=>euMarket(D[i])&&brandAllowed(D[i])).length} MODELE</span>${esc(x[0])}${x[2]?` <small style="color:var(--mut);font-weight:600">(+${x[2]} variante)</small>`:''}</div><div class="strip">${x[1].filter(i=>euMarket(D[i])&&brandAllowed(D[i])).map(i=>`<button data-i="${i}" data-tip="${i}"><img src="${PX}" data-id="${D[i][7]}" data-model="${i}" alt="Telefon ${esc(name(D[i]))}">${esc(D[i][0]+' '+short(D[i]))}</button>`).join('')}</div></section>`).join('')+(g.length>limit?`<button class="more" id="more">Arată mai multe (${g.length-limit})</button>`:'');
 }
 function renderInfo(){
   main.innerHTML=`<section class="note"><h3>Cum se citește</h3>
@@ -148,7 +149,7 @@ function renderInfo(){
 function renderNoi(){
   const mo=['','ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','noi','dec'];
   const rk=m=>(m[12]||String(m[2])+'-00');
-  let idx=D.map((m,i)=>i).filter(i=>euMarket(D[i])&&D[i][2]>=2025&&(brand==='Toate'||D[i][0]===brand));
+  let idx=D.map((m,i)=>i).filter(i=>euMarket(D[i])&&D[i][2]>=2025&&brandAllowed(D[i]));
   const toks=norm(q.value.trim()).split(' ').filter(Boolean); if(toks.length) idx=idx.filter(i=>score(D[i],toks)>=0);
   idx.sort((a,b)=>rk(D[b]).localeCompare(rk(D[a]))||D[a][1].localeCompare(D[b][1]));
   const lastAdd=D.reduce((a,m)=>m[11]>a?m[11]:a,'');
@@ -165,7 +166,8 @@ new MutationObserver(()=>hydrate(main)).observe(main,{childList:true,subtree:tru
 function setTabUI(t){for(const b of ['cauta','noi','sticle','info']){const selected=b===t,button=$('#t-'+b);button.setAttribute('aria-selected',selected);button.tabIndex=selected?0:-1}main.setAttribute('aria-labelledby','t-'+t);const nav=$('.tabs'),active=$('#t-'+t);if(nav&&active){const nr=nav.getBoundingClientRect(),ar=active.getBoundingClientRect();nav.scrollLeft=Math.max(0,nav.scrollLeft+ar.left-nr.left-8)}}
 function setTab(t){tab=t;limit=60;setTabUI(t);if(location.hash)history.replaceState(null,'',' ');render()}
 $('#brands').innerHTML=BR.map(b=>`<button class="chip" aria-pressed="${b==='Toate'}" data-b="${b}">${b}</button>`).join('');
-$('#brands').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;brand=b.dataset.b;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));limit=60;if(tab==='info')setTab('cauta');else render()});
+$('#brands').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;brand=b.dataset.b;priorityOnly=false;$('#priority-only').setAttribute('aria-pressed','false');document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));limit=60;if(tab==='info')setTab('cauta');else render()});
+$('#priority-only').addEventListener('click',()=>{priorityOnly=!priorityOnly;if(priorityOnly){brand='Toate';document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.b==='Toate')))}$('#priority-only').setAttribute('aria-pressed',String(priorityOnly));limit=60;if(tab==='info')setTab('cauta');else render()});
 q.addEventListener('input',()=>{limit=60;if(location.hash)history.replaceState(null,'',' ');if(tab==='info')setTab('cauta');else render()});
 $('#t-cauta').onclick=()=>setTab('cauta');$('#t-noi').onclick=()=>setTab('noi');$('#t-sticle').onclick=()=>setTab('sticle');$('#t-info').onclick=()=>setTab('info');
 $('.tabs').addEventListener('keydown',event=>{const buttons=[...$('.tabs').querySelectorAll('[role="tab"]')],current=buttons.indexOf(document.activeElement);if(current<0)return;let next=null;if(event.key==='ArrowRight')next=(current+1)%buttons.length;else if(event.key==='ArrowLeft')next=(current-1+buttons.length)%buttons.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=buttons.length-1;if(next!==null){event.preventDefault();buttons[next].focus();buttons[next].click()}});
