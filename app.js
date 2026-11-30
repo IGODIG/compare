@@ -144,14 +144,19 @@ function renderInfo(){
     <article class="guide-rating dimensions"><div class="guide-rating-head"><span class="pill p">Potrivire după dimensiuni</span><span class="guide-index">02</span></div><p>Aceeași diagonală (±0,1″), aceeași formă a camerei, iar corpul diferă cu cel mult:</p><div class="measure-pair"><span><b>2 mm</b><small>lungime</small></span><span><b>1 mm</b><small>lățime</small></span></div><p class="guide-footnote">Curba ecranului se verifică atunci când avem date. Dimensiunea ecranului activ nu intră în calcul.</p></article>
     <article class="guide-rating try"><div class="guide-rating-head"><span class="pill z">De probat</span><span class="guide-index">03</span></div><p>Dimensiunile sunt apropiate, dar brandurile diferă. Colțurile și poziția camerei pot să nu se potrivească.</p><div class="guide-callout">Verifică fizic înainte de aplicare.</div></article>
   </div>
-  <section class="guide-details"><h3>Detalii utile</h3><div class="guide-grid">
+  <section class="guide-details"><h3>Protecția ecranului</h3><div class="guide-grid">
+    <article><h4>Ecran curbat</h4><p>Este marcat cu <b>Protecție - Folie hydrogel</b>. Nu îl combinăm cu modele cu ecran plat.</p></article>
+    <article><h4>Ecran pliabil</h4><p>Folia hydrogel este listată separat pentru ecranul interior și exterior. Păstrează folia preinstalată pe ecranul interior; înlocuirea se face la service autorizat.</p></article>
+  </div></section>
+  <section class="guide-details"><h3>Informații de pe fișa telefonului</h3><div class="guide-grid">
+    <article><h4>Decupajul camerei</h4><p>● gaură în ecran (inclusiv pastilă / Dynamic Island) · ▼ picătură · ▀ breton iPhone · ○ fără decupaj.</p></article>
+    <article><h4>Piață</h4><p>🌍 Global / Europa sau China, India, Japonia și Coreea, estimat după denumirea modelului.</p></article>
+  </div></section>
+  <section class="guide-details"><h3>Excepții de compatibilitate</h3><div class="guide-grid">
     <article><h4>Perechi iPhone</h4><p>Contează doar perechile confirmate de producători: 12 / 12 Pro au sticla lor; 13 / 13 Pro / 14 / 16e / 17e folosesc aceeași sticlă; 14 Pro / 15 / 16 la fel; 16 Pro / 17 la fel.</p></article>
     <article><h4>Sticlă proprie</h4><p>Modelul nu împarte sticla cu alt telefon, dar există sticlă dedicată pentru el.</p></article>
-    <article><h4>Ecran curbat</h4><p>Are nevoie de sticlă 3D / UV dedicată. Nu îl combinăm cu modelele cu ecran plat.</p></article>
-    <article><h4>Piață</h4><p>🌍 Global / Europa sau China, India, Japonia și Coreea, estimat după denumirea modelului.</p></article>
-    <article><h4>Decupajul camerei</h4><p>● gaură în ecran (inclusiv pastilă / Dynamic Island) · ▼ picătură · ▀ breton iPhone · ○ fără decupaj.</p></article>
-    <article class="guide-missing"><h4>Date incomplete</h4><p>Unele modele Oppo seria A 2024–2026 au informații incomplete. Ecranele pliabile sunt listate separat, pentru interior și exterior, ca pelicule. Pentru ecranul interior, păstrează folia preinstalată și apelează la un service autorizat pentru înlocuire.</p></article>
   </div></section>
+  <aside class="guide-alert"><b>Date incomplete</b><p>Unele modele Oppo seria A 2024–2026 au informații incomplete.</p></aside>
   <footer class="guide-source"><b>Date și surse</b><span>PhoneDB.net și nanoreview.net (dimensiuni și imagini), extra.md și prom.ua (produse), Belkin, PanzerGlass și forumul Apple. Catalogul cuprinde ${D.filter(euMarket).length} modele Europa / Global din 2018–2026.</span></footer>
   </section>`;
 }
