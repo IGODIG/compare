@@ -61,6 +61,18 @@ def main() -> None:
 
     app = re.sub(r"^import .*?;\s*", "", app, count=1)
     app = re.sub(r"\bexport\s+(?=function\s)", "", matching) + "\n" + app
+    brand_logos = {
+        name: asset_data_uri(f"assets/brands/{name}.svg")
+        for name in ("apple", "samsung", "xiaomi", "oppo", "realme", "honor", "huawei", "oneplus")
+    }
+    app, logo_map_count = re.subn(
+        r"const BRAND_LOGOS=\{[^}]+\};",
+        f"const BRAND_LOGOS={compact(brand_logos)};",
+        app,
+        count=1,
+    )
+    if logo_map_count != 1:
+        raise SystemExit("Nu am putut încorpora siglele brandurilor în aplicația autonomă.")
     data_init = "const [EMBEDDED_DATA,MODEL_CODES,IMAGE_FALLBACKS,IMAGE_MANIFEST]="
     data_start = app.index(data_init)
     data_end = app.index("\nconst EMBEDDED_BUNDLES", data_start)
