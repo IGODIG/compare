@@ -14,7 +14,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .hero{background:var(--dark);color:#f4f4f2;padding:22px max(4vw,16px) 0;text-align:center}
 .brandline{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:14px;letter-spacing:.02em}
-.logo{width:28px;height:28px;border-radius:8px;background:var(--y);display:grid;place-items:center;color:#111;font-weight:800}
+.logo{width:36px;height:36px;flex:none;border-radius:10px;object-fit:cover;background:var(--y);display:block}
 .hero h1{margin:14px auto 4px;font-size:clamp(26px,4.4vw,40px);line-height:1.08;font-weight:800;text-wrap:balance;max-width:26ch}
 .hero h1 em{font-style:normal;color:var(--y)}
 .hero p{margin:0 0 16px;color:#b9bbc0;font-size:15px}

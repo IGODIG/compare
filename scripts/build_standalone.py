@@ -61,6 +61,8 @@ def main() -> None:
 
     app = re.sub(r"^import .*?;\s*", "", app, count=1)
     app = re.sub(r"\bexport\s+(?=function\s)", "", matching) + "\n" + app
+    magnet_logo = asset_data_uri("assets/magnet-logo.jpg")
+    app = app.replace("./assets/magnet-logo.jpg", magnet_logo)
     brand_logos = {
         name: asset_data_uri(f"assets/brands/{name}.svg")
         for name in ("apple", "samsung", "xiaomi", "oppo", "realme", "honor", "huawei", "oneplus")
@@ -92,6 +94,7 @@ def main() -> None:
     html = re.sub(r'<link rel="stylesheet" href="\./styles\.css(?:\?[^"]*)?">', f"<style>\n{css}\n</style>", html, count=1)
     html = re.sub(r'<link rel="preload" href="\./assets/fonts/[^\"]+" as="font" type="font/woff2" crossorigin>\n?', "", html)
     html = re.sub(r'<script type="module" src="\./app\.js(?:\?[^"]*)?"></script>', lambda _: f"<script type=\"module\">\n{app}\n</script>", html, count=1)
+    html = html.replace("./assets/magnet-logo.jpg", magnet_logo)
     output = ROOT / "index-complet.html"
     output.write_text(html, encoding="utf-8", newline="\n")
     print(f"Creat {output.name}: {output.stat().st_size:,} bytes.")
