@@ -138,10 +138,10 @@ function renderSticle(){
 }
 function renderInfo(){
   const examples=[
-    {i:D.findIndex(m=>euMarket(m)&&isFilm(m)),label:'Protecție - Folie hydrogel',why:'Ecran flexibil sau curbat',cls:'b-p'},
-    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&lv(m,'C').some(x=>x[1]==='G')),label:'✓ Confirmat după dimensiuni',why:'Corp ±0,5 mm și cameră potrivită',cls:'b-c'},
-    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&!lv(m,'C').length&&lv(m,'P').length),label:'Probabil · probează fizic',why:'Dimensiuni apropiate; verifică înainte de aplicare',cls:'b-p'},
-    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&!lv(m,'C').length&&!lv(m,'P').length),label:'Fără alternativă',why:'Nu există o potrivire în baza curentă',cls:'b-z'}
+    {i:D.findIndex(m=>euMarket(m)&&isFilm(m)),label:'Protecție - Folie hydrogel',cls:'b-p'},
+    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&lv(m,'C').some(x=>x[1]==='G')),label:'✓ Confirmat după dimensiuni',cls:'b-c'},
+    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&!lv(m,'C').length&&lv(m,'P').length),label:'Probabil · probează fizic',cls:'b-p'},
+    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&!lv(m,'C').length&&!lv(m,'P').length),label:'Fără alternativă',cls:'b-z'}
   ].filter(x=>x.i>=0);
   main.innerHTML=`<section class="guide">
   <header class="guide-head"><span class="guide-kicker">GHID RAPID</span><h2>Cum se citește</h2><p>Rezultatul arată cât de apropiate sunt ecranele și ce nivel de verificare are perechea.</p></header>
@@ -150,7 +150,7 @@ function renderInfo(){
     <article class="guide-rating dimensions"><div class="guide-rating-head"><span class="pill p">Potrivire după dimensiuni</span></div><p>Aceeași diagonală (±0,1″), aceeași formă a camerei, iar corpul diferă cu cel mult:</p><div class="measure-pair"><span><small>LUNGIME</small><b>2 mm</b></span><span><small>LĂȚIME</small><b>1 mm</b></span></div><p class="guide-footnote">Curba ecranului se verifică atunci când avem date. Dimensiunea ecranului activ nu intră în calcul.</p></article>
     <article class="guide-rating try"><div class="guide-rating-head"><span class="pill z">De probat</span></div><p>Dimensiunile sunt apropiate, dar brandurile diferă. Colțurile și poziția camerei pot să nu se potrivească.</p><div class="guide-callout">Verifică fizic înainte de aplicare.</div></article>
   </div>
-  <section class="guide-examples"><header><span class="guide-kicker">EXEMPLE ÎN REZULTATE</span><h3>Așa arată cardurile telefoanelor</h3><p>Eticheta este pe fotografia telefonului. Modelul și detaliile sunt dedesubt. Apasă un card pentru fișa completă.</p></header><div class="guide-example-grid">${examples.map(x=>card(x.i,x.label,x.why,x.cls)).join('')}</div></section>
+  <section class="guide-examples"><header><span class="guide-kicker">EXEMPLE ÎN REZULTATE</span><h3>Așa arată cardurile telefoanelor</h3><p>Eticheta de pe fotografie arată nivelul potrivirii. Modelul și detaliile sunt dedesubt. Apasă un card pentru fișa completă.</p></header><div class="guide-example-grid">${examples.map(x=>card(x.i,x.label,'',x.cls)).join('')}</div></section>
   <section class="guide-details"><h3>Protecția ecranului</h3><div class="guide-grid">
     <article><h4>Ecran curbat</h4><p>Este marcat cu <b>Protecție - Folie hydrogel</b>. Nu îl combinăm cu modele cu ecran plat.</p></article>
     <article><h4>Ecran pliabil</h4><p>Folia hydrogel este listată separat pentru ecranul interior și exterior. Păstrează folia preinstalată pe ecranul interior; înlocuirea se face la service autorizat.</p></article>
