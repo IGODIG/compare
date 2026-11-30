@@ -139,8 +139,8 @@ function renderSticle(){
 function getGuideExamples(){return [
     {i:D.findIndex(m=>euMarket(m)&&isFilm(m)),label:'Protecție - Folie hydrogel',why:'Se folosește pentru ecrane curbate sau pliabile; la modelele pliabile, folia se listează pe fiecare ecran.',cls:'b-p'},
     {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&lv(m,'C').some(x=>x[1]!=='G')),label:'✓ Confirmat',why:'Perechea este susținută de o sursă concretă — de exemplu, același cod de sticlă sau o pereche testată în magazin. Sursa apare în fișă.',cls:'b-c'},
-    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&lv(m,'C').some(x=>x[1]==='G')),label:'✓ Confirmat după dimensiuni',why:'Diagonală ±0,1″, aceeași formă a camerei; corpul diferă cu cel mult 2 mm în lungime și 1 mm în lățime.',cls:'b-c'},
-    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&!lv(m,'C').length&&lv(m,'P').length),label:'Probabil · probează fizic',why:'Dimensiunile se apropie, dar potrivirea camerei și a colțurilor trebuie verificată fizic.',cls:'b-p'},
+    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&lv(m,'C').some(x=>x[1]==='G')),label:'✓ Confirmat după dimensiuni',why:'Aceeași diagonală (±0,1″) și formă a camerei; lungimea și lățimea diferă cu cel mult 0,5 mm fiecare.',cls:'b-c'},
+    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&!lv(m,'C').length&&lv(m,'P').length),label:'Probabil · probează fizic',why:'Diagonala diferă cu cel mult 0,1″, lungimea cu 2 mm și lățimea cu 1 mm; proba fizică confirmă camera și colțurile.',cls:'b-p'},
     {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&!lv(m,'C').length&&!lv(m,'P').length),label:'Fără alternativă',why:'Nu este identificată o sticlă comună pentru alt model în baza curentă.',cls:'b-z'}
   ].filter(x=>x.i>=0)}
 function renderInfo(){
