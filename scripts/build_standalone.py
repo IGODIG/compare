@@ -77,9 +77,9 @@ def main() -> None:
     if any(f"loadJSON('{path}')" in app for path in ('./data.json', './data/model-codes.json', './data/image-fallbacks.json', './data/phone-images.json')):
         raise SystemExit("Nu am putut încorpora toate fișierele JSON în aplicația autonomă.")
 
-    html = re.sub(r'<link rel="stylesheet" href="\./styles\.css">', f"<style>\n{css}\n</style>", html, count=1)
+    html = re.sub(r'<link rel="stylesheet" href="\./styles\.css(?:\?[^"]*)?">', f"<style>\n{css}\n</style>", html, count=1)
     html = re.sub(r'<link rel="preload" href="\./assets/fonts/[^\"]+" as="font" type="font/woff2" crossorigin>\n?', "", html)
-    html = re.sub(r'<script type="module" src="\./app\.js"></script>', lambda _: f"<script type=\"module\">\n{app}\n</script>", html, count=1)
+    html = re.sub(r'<script type="module" src="\./app\.js(?:\?[^"]*)?"></script>', lambda _: f"<script type=\"module\">\n{app}\n</script>", html, count=1)
     output = ROOT / "index-complet.html"
     output.write_text(html, encoding="utf-8", newline="\n")
     print(f"Creat {output.name}: {output.stat().st_size:,} bytes.")

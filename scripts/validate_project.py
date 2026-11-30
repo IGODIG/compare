@@ -55,9 +55,14 @@ def main() -> None:
 
     html_path = ROOT / "index.html"
     html = html_path.read_text(encoding="utf-8")
-    for reference in ('href="./styles.css"', 'src="./app.js"', 'href="./favicon.svg"'):
-        if reference not in html:
-            raise SystemExit(f"index.html nu include resursa necesară: {reference}")
+    resources = (
+        (r'href="\./styles\.css(?:\?[^"]*)?"', 'styles.css'),
+        (r'src="\./app\.js(?:\?[^"]*)?"', 'app.js'),
+        (r'href="\./favicon\.svg(?:\?[^"]*)?"', 'favicon.svg'),
+    )
+    for pattern, resource in resources:
+        if not re.search(pattern, html):
+            raise SystemExit(f"index.html nu include resursa necesară: {resource}")
 
     bundles_dir = ROOT / "assets" / "image-bundles"
     bundles: dict[str, list] = {}
