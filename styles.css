@@ -124,6 +124,8 @@ details.sec>div{margin-top:14px}
 @media(max-width:780px){.guide-ratings{grid-template-columns:1fr}.guide-rating{padding:14px}.guide-rating-head{margin-bottom:8px}.guide-details{margin-top:22px}}
 @media(max-width:560px){.guide-head h2{font-size:23px}.guide-grid{grid-template-columns:1fr}.guide-grid article{padding:12px 14px}}
 .more{font:inherit;font-weight:800;margin:18px auto 0;display:block;border:0;background:var(--dark);color:#fff;border-radius:14px;padding:12px 20px;min-height:46px;cursor:pointer}
+.guide-examples{margin-top:26px}.guide-examples>header{margin-bottom:10px}.guide-examples h3{font-size:18px;margin:3px 0 4px}.guide-examples header p{margin:0;color:var(--mut);font-size:13px}.guide-example-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.guide-example-grid .card{height:100%;min-height:0}.guide-example-grid .card .ph{height:150px}.guide-example-grid .card .ph img{width:74px;height:132px}.guide-example-grid .card .tx{padding:11px 13px 13px}.guide-example-grid .card .tx b{font-size:14px}.guide-example-grid .card .why{-webkit-line-clamp:2}
+@media(max-width:560px){.guide-example-grid{grid-template-columns:1fr}}
 
 .det .sheet{grid-template-columns:150px minmax(0,1fr);margin-bottom:14px;border-radius:20px}
 .det .stage{padding:12px 8px}.det .stage::after{bottom:8px}.det .stage img{width:80px;height:170px}
