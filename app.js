@@ -136,30 +136,18 @@ function renderSticle(){
   let g=GL.filter(x=>x[1].some(i=>euMarket(D[i])&&brandAllowed(D[i]))&&(!toks.length||toks.every(t=>(norm(x[0])+' '+x[1].filter(i=>euMarket(D[i])&&brandAllowed(D[i])).map(i=>key(D[i])).join(' ')).replace(/ /g,'').includes(t))));
   main.innerHTML=`<p class="hint"><b>${g.length}</b> produse reale (sticle de protecție, sticlă OCA, ecrane) care se potrivesc la mai multe modele. Caută după model sau după textul de pe ambalaj.</p>`+g.slice(0,limit).map(x=>`<section class="grp"><div class="gt"><span>${x[1].filter(i=>euMarket(D[i])&&brandAllowed(D[i])).length} MODELE</span>${esc(x[0])}${x[2]?` <small style="color:var(--mut);font-weight:600">(+${x[2]} variante)</small>`:''}</div><div class="strip">${x[1].filter(i=>euMarket(D[i])&&brandAllowed(D[i])).map(i=>`<button data-i="${i}" data-tip="${i}"><img src="${PX}" data-id="${D[i][7]}" data-model="${i}" alt="Telefon ${esc(name(D[i]))}">${esc(D[i][0]+' '+short(D[i]))}</button>`).join('')}</div></section>`).join('')+(g.length>limit?`<button class="more" id="more">Arată mai multe (${g.length-limit})</button>`:'');
 }
-const guideExamples=[
-    {i:D.findIndex(m=>euMarket(m)&&isFilm(m)),label:'Protecție - Folie hydrogel',cls:'b-p'},
-    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&lv(m,'C').some(x=>x[1]==='G')),label:'✓ Confirmat după dimensiuni',cls:'b-c'},
-    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&!lv(m,'C').length&&lv(m,'P').length),label:'Probabil · probează fizic',cls:'b-p'},
-    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&!lv(m,'C').length&&!lv(m,'P').length),label:'Fără alternativă',cls:'b-z'}
-  ].filter(x=>x.i>=0);
-function renderExamples(){
-  main.innerHTML=`<section class="guide guide-examples-page">
-  <header class="guide-head"><span class="guide-kicker">EXEMPLE VIZUALE</span><h2>Exemple de rezultate</h2><p>Eticheta de pe fotografie arată nivelul potrivirii. Apasă un card pentru fișa completă a telefonului.</p></header>
-  <div class="guide-example-grid">${guideExamples.map(x=>card(x.i,x.label,'',x.cls)).join('')}</div>
-  </section>`;
-}
+function getGuideExamples(){return [
+    {i:D.findIndex(m=>euMarket(m)&&isFilm(m)),label:'Protecție - Folie hydrogel',why:'Se folosește pentru ecrane curbate sau pliabile; la modelele pliabile, folia se listează pe fiecare ecran.',cls:'b-p'},
+    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&lv(m,'C').some(x=>x[1]!=='G')),label:'✓ Confirmat',why:'Perechea este susținută de o sursă concretă — de exemplu, același cod de sticlă sau o pereche testată în magazin. Sursa apare în fișă.',cls:'b-c'},
+    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&lv(m,'C').some(x=>x[1]==='G')),label:'✓ Confirmat după dimensiuni',why:'Diagonală ±0,1″, aceeași formă a camerei; corpul diferă cu cel mult 2 mm în lungime și 1 mm în lățime.',cls:'b-c'},
+    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&!lv(m,'C').length&&lv(m,'P').length),label:'Probabil · probează fizic',why:'Dimensiunile se apropie, dar potrivirea camerei și a colțurilor trebuie verificată fizic.',cls:'b-p'},
+    {i:D.findIndex(m=>euMarket(m)&&!isFilm(m)&&m[16]!=='curbat'&&!lv(m,'C').length&&!lv(m,'P').length),label:'Fără alternativă',why:'Nu este identificată o sticlă comună pentru alt model în baza curentă.',cls:'b-z'}
+  ].filter(x=>x.i>=0)}
 function renderInfo(){
+  const guideExamples=getGuideExamples();
   main.innerHTML=`<section class="guide">
   <header class="guide-head"><span class="guide-kicker">GHID RAPID</span><h2>Cum se citește</h2><p>Rezultatul arată cât de apropiate sunt ecranele și ce nivel de verificare are perechea.</p></header>
-  <div class="guide-ratings" aria-label="Nivelurile de potrivire">
-    <article class="guide-rating confirmed"><div class="guide-rating-head"><span class="pill c">✓ Confirmat</span></div><p>Pereche susținută de o sursă concretă. Sursa apare pe fișa modelului.</p><details><summary>Ce surse acceptăm</summary><p>Perechi testate în magazin, titluri de produse care includ ambele modele sau același cod de sticlă. Verificăm Lista Magnet, Rozetka, Allo, Epicentrk.ua, catalogul Mietubl, produsele OCA/ecranele de pe extra.md, ofertele de pe prom.ua și listele oficiale Belkin / PanzerGlass la iPhone. Dacă Mietubl marchează o pereche cu ⚠, verific-o fizic.</p></details></article>
-    <article class="guide-rating dimensions"><div class="guide-rating-head"><span class="pill p">Potrivire după dimensiuni</span></div><p>Aceeași diagonală (±0,1″), aceeași formă a camerei, iar corpul diferă cu cel mult:</p><div class="measure-pair"><span><small>LUNGIME</small><b>2 mm</b></span><span><small>LĂȚIME</small><b>1 mm</b></span></div><p class="guide-footnote">Curba ecranului se verifică atunci când avem date. Dimensiunea ecranului activ nu intră în calcul.</p></article>
-    <article class="guide-rating try"><div class="guide-rating-head"><span class="pill z">De probat</span></div><p>Dimensiunile sunt apropiate, dar brandurile diferă. Colțurile și poziția camerei pot să nu se potrivească.</p><div class="guide-callout">Verifică fizic înainte de aplicare.</div></article>
-  </div>
-  <section class="guide-details"><h3>Protecția ecranului</h3><div class="guide-grid">
-    <article><h4>Ecran curbat</h4><p>Este marcat cu <b>Protecție - Folie hydrogel</b>. Nu îl combinăm cu modele cu ecran plat.</p></article>
-    <article><h4>Ecran pliabil</h4><p>Folia hydrogel este listată separat pentru ecranul interior și exterior. Păstrează folia preinstalată pe ecranul interior; înlocuirea se face la service autorizat.</p></article>
-  </div></section>
+  <section class="guide-examples"><header><span class="guide-kicker">EXEMPLE ÎN REZULTATE</span><h3>Exemple de potrivire</h3><p>Eticheta arată rezultatul; explicația este în același card.</p></header><div class="guide-example-grid">${guideExamples.map(x=>card(x.i,x.label,x.why,x.cls)).join('')}</div></section>
   <section class="guide-details"><h3>Informații de pe fișa telefonului</h3><div class="guide-grid">
     <article><h4>Decupajul camerei</h4><p>● gaură în ecran (inclusiv pastilă / Dynamic Island) · ▼ picătură · ▀ breton iPhone · ○ fără decupaj.</p></article>
     <article><h4>Piață</h4><p>🌍 Global / Europa sau China, India, Japonia și Coreea, estimat după denumirea modelului.</p></article>
@@ -187,15 +175,15 @@ function renderNoi(){
   `<section class="sec"><div class="gal">${idx.slice(0,limit).map(i=>{const m=D[i],c=lv(m,'C').length,p=lv(m,'P').length;return isFilm(m)||m[16]==='curbat'?card(i,'Protecție - Folie hydrogel','','b-p',lbl(m)):c&&lv(m,'C').some(x=>x[1]==='G')?card(i,'✓ Confirmat după dimensiuni','Regula: corp ±0,5 mm și cameră potrivită','b-c',lbl(m)):card(i,c?'✓ '+c+' confirmat'+(c>1?'e':''):p?'Probabil · probează fizic':'Fără confirmare','',c?'b-c':p?'b-p':'b-z',lbl(m))}).join('')}</div></section>`+
   (idx.length>limit?`<button class="more" id="more">Arată mai multe (${idx.length-limit})</button>`:'');
 }
-function render(){main.className='';main.setAttribute('aria-busy','false');tab==='cauta'?renderSearch():tab==='noi'?renderNoi():tab==='sticle'?renderSticle():tab==='exemple'?renderExamples():renderInfo()}
+function render(){main.className='';main.setAttribute('aria-busy','false');tab==='cauta'?renderSearch():tab==='noi'?renderNoi():tab==='sticle'?renderSticle():renderInfo()}
 new MutationObserver(()=>hydrate(main)).observe(main,{childList:true,subtree:true});
-function setTabUI(t){for(const b of ['cauta','noi','sticle','info','exemple']){const selected=b===t,button=$('#t-'+b);button.setAttribute('aria-selected',selected);button.tabIndex=selected?0:-1}main.setAttribute('aria-labelledby','t-'+t);const nav=$('.tabs'),active=$('#t-'+t);if(nav&&active){const nr=nav.getBoundingClientRect(),ar=active.getBoundingClientRect();nav.scrollLeft=Math.max(0,nav.scrollLeft+ar.left-nr.left-8)}}
+function setTabUI(t){for(const b of ['cauta','noi','sticle','info']){const selected=b===t,button=$('#t-'+b);button.setAttribute('aria-selected',selected);button.tabIndex=selected?0:-1}main.setAttribute('aria-labelledby','t-'+t);const nav=$('.tabs'),active=$('#t-'+t);if(nav&&active){const nr=nav.getBoundingClientRect(),ar=active.getBoundingClientRect();nav.scrollLeft=Math.max(0,nav.scrollLeft+ar.left-nr.left-8)}}
 function setTab(t){tab=t;limit=60;setTabUI(t);if(location.hash)history.replaceState(null,'',' ');render()}
 $('#brands').innerHTML=BR.map(b=>`<button class="chip" aria-pressed="${b==='Toate'}" data-b="${b}">${b}</button>`).join('');
-$('#brands').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;brand=b.dataset.b;priorityOnly=false;$('#priority-only').setAttribute('aria-pressed','false');document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));limit=60;if(tab==='info'||tab==='exemple')setTab('cauta');else render()});
-$('#priority-only').addEventListener('click',()=>{priorityOnly=!priorityOnly;if(priorityOnly){brand='Toate';document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.b==='Toate')))}$('#priority-only').setAttribute('aria-pressed',String(priorityOnly));limit=60;if(tab==='info'||tab==='exemple')setTab('cauta');else render()});
-q.addEventListener('input',()=>{limit=60;if(location.hash)history.replaceState(null,'',' ');if(tab==='info'||tab==='exemple')setTab('cauta');else render()});
-$('#t-cauta').onclick=()=>setTab('cauta');$('#t-noi').onclick=()=>setTab('noi');$('#t-sticle').onclick=()=>setTab('sticle');$('#t-info').onclick=()=>setTab('info');$('#t-exemple').onclick=()=>setTab('exemple');
+$('#brands').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;brand=b.dataset.b;priorityOnly=false;$('#priority-only').setAttribute('aria-pressed','false');document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));limit=60;if(tab==='info')setTab('cauta');else render()});
+$('#priority-only').addEventListener('click',()=>{priorityOnly=!priorityOnly;if(priorityOnly){brand='Toate';document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.b==='Toate')))}$('#priority-only').setAttribute('aria-pressed',String(priorityOnly));limit=60;if(tab==='info')setTab('cauta');else render()});
+q.addEventListener('input',()=>{limit=60;if(location.hash)history.replaceState(null,'',' ');if(tab==='info')setTab('cauta');else render()});
+$('#t-cauta').onclick=()=>setTab('cauta');$('#t-noi').onclick=()=>setTab('noi');$('#t-sticle').onclick=()=>setTab('sticle');$('#t-info').onclick=()=>setTab('info');
 $('.tabs').addEventListener('keydown',event=>{const buttons=[...$('.tabs').querySelectorAll('[role="tab"]')],current=buttons.indexOf(document.activeElement);if(current<0)return;let next=null;if(event.key==='ArrowRight')next=(current+1)%buttons.length;else if(event.key==='ArrowLeft')next=(current-1+buttons.length)%buttons.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=buttons.length-1;if(next!==null){event.preventDefault();buttons[next].focus();buttons[next].click()}});
 
 main.addEventListener('click',e=>{if(e.target.closest('#favorite-toggle')){toggleFavorite(CUR);return}const remove=e.target.closest('[data-remove-favorite]');if(remove){removeFavorite(remove.dataset.removeFavorite);return}if(e.target.id==='clear-recents'){RECENTS=[];saveModelLists();render();return}const vb=e.target.closest('.vb');if(vb){vote(vb);return}if(e.target.id==='back'){history.replaceState(null,'',' ');tab='cauta';setTabUI('cauta');renderSearch();return}if(e.target.id==='more'){limit+=120;render();return}const r=e.target.closest('[data-i]');if(r){hideTip();tab='cauta';setTabUI('cauta');renderDetail(+r.dataset.i)}});
