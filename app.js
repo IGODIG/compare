@@ -29,7 +29,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const norm=s=>s.toLowerCase().replace(/plus/g,'+').replace(/galaxy|redmi|xiaomi|samsung|apple|iphone|poco/g,m=>' '+m+' ').replace(/[^a-z0-9+]+/g,' ').trim();
 const camIco={'Pe ecran':'● cameră pe ecran','Picătură':'▼ cameră picătură','Breton (notch iPhone)':'▀ breton iPhone','Fără decupaj (pop-up/ramă)':'○ fără decupaj','Necunoscută':'cameră necunoscută'};
 const camTxt={'Pe ecran':'pe ecran (gaură)','Picătură':'picătură','Breton (notch iPhone)':'breton iPhone','Fără decupaj (pop-up/ramă)':'fără decupaj','Necunoscută':'necunoscută'};
-const MK={'Global':'🌍 Global / Europa','China':'🇨🇳 doar China','India':'🇮🇳 doar India','Japonia':'🇯🇵 doar Japonia','Coreea':'🇰🇷 doar Coreea'};
+const MK={'Global':'🌍 Global / Europa','India':'🇮🇳 doar India','Coreea':'🇰🇷 doar Coreea'};
 const camSym={'Pe ecran':'●','Picătură':'▼','Breton (notch iPhone)':'▀','Fără decupaj (pop-up/ramă)':'○','Necunoscută':'?'};
 const name=m=>m[0]+' '+m[1];
 const titleName=m=>isFilm(m)?m[0]+' '+m[1].replace(/\s+[–—-]\s+ecran (?:interior|exterior) \(peliculă\)$/i,''):name(m);
@@ -154,7 +154,7 @@ function renderInfo(){
   <section class="guide-examples"><header><span class="guide-kicker">EXEMPLE ÎN REZULTATE</span><h3>Exemple de potrivire</h3><p>Eticheta arată rezultatul; explicația este în același card.</p></header><div class="guide-example-grid">${guideExamples.map(x=>card(x.i,x.label,x.why,x.cls)).join('')}</div></section>
   <section class="guide-details"><h3>Informații de pe fișa telefonului</h3><div class="guide-grid">
     <article><h4>Decupajul camerei</h4><p>● gaură în ecran (inclusiv pastilă / Dynamic Island) · ▼ picătură · ▀ breton iPhone · ○ fără decupaj.</p></article>
-    <article><h4>Piață</h4><p>🌍 Global / Europa sau China, India, Japonia și Coreea, estimat după denumirea modelului.</p></article>
+    <article><h4>Piață</h4><p>Disponibilitatea regională este estimată după denumirea modelului.</p></article>
   </div></section>
   <section class="guide-details"><h3>Excepții de compatibilitate</h3><div class="guide-grid">
     <article><h4>Perechi iPhone</h4><p>Contează doar perechile confirmate de producători: 12 / 12 Pro au sticla lor; 13 / 13 Pro / 14 / 16e / 17e folosesc aceeași sticlă; 14 Pro / 15 / 16 la fel; 16 Pro / 17 la fel.</p></article>

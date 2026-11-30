@@ -32,6 +32,11 @@ def main() -> None:
     if not isinstance(data, dict) or not isinstance(data.get("m"), list) or not data["m"]:
         raise SystemExit("data.json trebuie să conțină o listă nevidă de modele în câmpul m.")
     models = data["m"]
+    excluded_markets = {"China", "Japonia"}
+    excluded = [model for model in models if len(model) > 14 and (model[14] in excluded_markets or "(China)" in model[1])]
+    if excluded:
+        examples = ", ".join(f"{model[0]} {model[1]}" for model in excluded[:5])
+        raise SystemExit(f"Catalogul nu trebuie să includă variante China/Japonia ({len(excluded)} găsite: {examples}).")
     ids = [model[19] if len(model) > 19 else None for model in models]
     if any(not isinstance(uid, str) or not UID.fullmatch(uid) for uid in ids):
         raise SystemExit("Fiecare model trebuie să aibă un identificator stabil în câmpul 19.")
