@@ -24,7 +24,7 @@ def is_image(path: Path) -> bool:
 
 
 def main() -> int:
-    data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    data = json.loads((ROOT / "data" / "models.json").read_text(encoding="utf-8"))
     bundles = {
         path.stem: json.loads(path.read_text(encoding="utf-8"))
         for path in (ROOT / "assets" / "image-bundles").glob("*.json")

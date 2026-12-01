@@ -45,13 +45,14 @@ def image_status(index: int, model: list[object], bundles: dict, extras: dict) -
 
 
 def main() -> None:
-    data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    data = json.loads((ROOT / "data" / "models.json").read_text(encoding="utf-8"))
     bundles = {
         path.stem: json.loads(path.read_text(encoding="utf-8"))
         for path in (ROOT / "assets" / "image-bundles").glob("*.json")
     }
     extras = json.loads((ROOT / "data" / "image-fallbacks.json").read_text(encoding="utf-8"))
     manifest = json.loads((ROOT / "data" / "phone-images.json").read_text(encoding="utf-8"))
+    model_codes = json.loads((ROOT / "data" / "model-codes.json").read_text(encoding="utf-8")).get("models", {})
     for uid, record in manifest.get("images", {}).items():
         previous = extras.get(uid)
         previous = previous if isinstance(previous, list) else [previous] if previous else []
@@ -68,6 +69,8 @@ def main() -> None:
             continue
         checked += 1
         label = display_name(model)
+        if model[19] not in model_codes:
+            fields["cod model"].append(label)
         is_film = len(model) > 17 and model[17] == "film"
 
         for field, position in (("diagonală", 3), ("lungime corp", 4), ("lățime corp", 5),
@@ -110,7 +113,7 @@ def main() -> None:
         "| Verificare | Probleme |",
         "|---|---:|",
     ]
-    for field in ("diagonală", "lungime corp", "lățime corp",
+    for field in ("diagonală", "lungime corp", "lățime corp", "cod model",
                   "formă cameră", "curbură ecran", "sursă explicită", "fotografie", "posibil duplicat"):
         lines.append(f"| {field} | {len(fields[field])} |")
     lines.extend([
@@ -122,7 +125,7 @@ def main() -> None:
         "### Exemple de verificat",
     ])
     any_findings = False
-    for field in ("formă cameră", "curbură ecran", "sursă explicită", "fotografie", "posibil duplicat"):
+    for field in ("cod model", "formă cameră", "curbură ecran", "sursă explicită", "fotografie", "posibil duplicat"):
         names = list(dict.fromkeys(fields[field]))
         if not names:
             continue

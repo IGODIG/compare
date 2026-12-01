@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = ROOT / "data.json"
+DATA_PATH = ROOT / "data" / "models.json"
 CANDIDATES_PATH = ROOT / "data" / "new-model-candidates.json"
 for stream in (sys.stdout, sys.stderr):
     if hasattr(stream, "reconfigure"):

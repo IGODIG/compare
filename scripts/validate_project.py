@@ -28,9 +28,9 @@ def read_json(path: Path) -> object:
 
 
 def main() -> None:
-    data = read_json(ROOT / "data.json")
+    data = read_json(ROOT / "data" / "models.json")
     if not isinstance(data, dict) or not isinstance(data.get("m"), list) or not data["m"]:
-        raise SystemExit("data.json trebuie să conțină o listă nevidă de modele în câmpul m.")
+        raise SystemExit("data/models.json trebuie să conțină o listă nevidă de modele în câmpul m.")
     models = data["m"]
     excluded_markets = {"China", "Japonia"}
     excluded = [model for model in models if len(model) > 14 and (model[14] in excluded_markets or "(China)" in model[1])]
@@ -61,9 +61,9 @@ def main() -> None:
     html_path = ROOT / "index.html"
     html = html_path.read_text(encoding="utf-8")
     resources = (
-        (r'href="\./styles\.css(?:\?[^"]*)?"', 'styles.css'),
-        (r'src="\./app\.js(?:\?[^"]*)?"', 'app.js'),
-        (r'href="\./favicon\.svg(?:\?[^"]*)?"', 'favicon.svg'),
+        (r'href="\./assets/css/styles\.css(?:\?[^"]*)?"', 'assets/css/styles.css'),
+        (r'src="\./src/app\.js(?:\?[^"]*)?"', 'src/app.js'),
+        (r'href="\./assets/favicon\.svg(?:\?[^"]*)?"', 'assets/favicon.svg'),
     )
     for pattern, resource in resources:
         if not re.search(pattern, html):
@@ -121,7 +121,7 @@ def main() -> None:
 
     node = shutil.which("node")
     if node:
-        for script in (ROOT / "app.js", ROOT / "matching.mjs"):
+        for script in (ROOT / "src" / "app.js", ROOT / "src" / "matching.mjs", ROOT / "src" / "search.mjs", ROOT / "src" / "model-identity.mjs"):
             result = subprocess.run([node, "--check", str(script)], capture_output=True, text=True)
             if result.returncode:
                 raise SystemExit(result.stderr or f"Sintaxă invalidă în {script.name}.")

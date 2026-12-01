@@ -38,10 +38,12 @@ def inline_local_images(value: object) -> object:
 
 def main() -> None:
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    css = (ROOT / "styles.css").read_text(encoding="utf-8")
-    app = (ROOT / "app.js").read_text(encoding="utf-8")
-    matching = (ROOT / "matching.mjs").read_text(encoding="utf-8")
-    data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    css = (ROOT / "assets" / "css" / "styles.css").read_text(encoding="utf-8")
+    app = (ROOT / "src" / "app.js").read_text(encoding="utf-8")
+    matching = (ROOT / "src" / "matching.mjs").read_text(encoding="utf-8")
+    search = (ROOT / "src" / "search.mjs").read_text(encoding="utf-8")
+    identity = (ROOT / "src" / "model-identity.mjs").read_text(encoding="utf-8")
+    data = json.loads((ROOT / "data" / "models.json").read_text(encoding="utf-8"))
     model_codes = json.loads((ROOT / "data" / "model-codes.json").read_text(encoding="utf-8"))
     fallbacks = json.loads((ROOT / "data" / "image-fallbacks.json").read_text(encoding="utf-8"))
     manifest = json.loads((ROOT / "data" / "phone-images.json").read_text(encoding="utf-8"))
@@ -59,8 +61,9 @@ def main() -> None:
     for font in ("assets/fonts/manrope-latin.woff2", "assets/fonts/manrope-latin-ext.woff2"):
         css = css.replace(f"url('./{font}')", f"url('{asset_data_uri(font)}')")
 
-    app = re.sub(r"^import .*?;\s*", "", app, count=1)
-    app = re.sub(r"\bexport\s+(?=function\s)", "", matching) + "\n" + app
+    app = re.sub(r"^import .*?;\s*", "", app, flags=re.MULTILINE)
+    core = "\n".join(re.sub(r"\bexport\s+(?=function\s|const\s)", "", module) for module in (matching, search, identity))
+    app = core + "\n" + app
     magnet_logo = asset_data_uri("assets/magnet-logo.jpg")
     app = app.replace("./assets/magnet-logo.jpg", magnet_logo)
     brand_logos = {
@@ -88,12 +91,12 @@ def main() -> None:
         "loadJSON('./data/compatibility-evidence.json')",
         f"Promise.resolve({compact(evidence)})",
     )
-    if any(f"loadJSON('{path}')" in app for path in ('./data.json', './data/model-codes.json', './data/image-fallbacks.json', './data/phone-images.json')):
+    if any(f"loadJSON('{path}')" in app for path in ('./data/models.json', './data/model-codes.json', './data/image-fallbacks.json', './data/phone-images.json')):
         raise SystemExit("Nu am putut încorpora toate fișierele JSON în aplicația autonomă.")
 
-    html = re.sub(r'<link rel="stylesheet" href="\./styles\.css(?:\?[^"]*)?">', f"<style>\n{css}\n</style>", html, count=1)
+    html = re.sub(r'<link rel="stylesheet" href="\./assets/css/styles\.css(?:\?[^"]*)?">', f"<style>\n{css}\n</style>", html, count=1)
     html = re.sub(r'<link rel="preload" href="\./assets/fonts/[^\"]+" as="font" type="font/woff2" crossorigin>\n?', "", html)
-    html = re.sub(r'<script type="module" src="\./app\.js(?:\?[^"]*)?"></script>', lambda _: f"<script type=\"module\">\n{app}\n</script>", html, count=1)
+    html = re.sub(r'<script type="module" src="\./src/app\.js(?:\?[^"]*)?"></script>', lambda _: f"<script type=\"module\">\n{app}\n</script>", html, count=1)
     html = html.replace("./assets/magnet-logo.jpg", magnet_logo)
     output = ROOT / "index-complet.html"
     output.write_text(html, encoding="utf-8", newline="\n")

@@ -20,7 +20,7 @@ from urllib.parse import urljoin, urlparse
 from discover_new_models import model_key
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = ROOT / "data.json"
+DATA_PATH = ROOT / "data" / "models.json"
 CANDIDATES_PATH = ROOT / "data" / "new-model-candidates.json"
 USER_AGENT = "Magnet-Phone-Model-Discovery/1.0 (GitHub Actions; public official feeds)"
 RECENT_DAYS = 45

@@ -20,7 +20,7 @@ La căutare, textul introdus determină modelul de referință; apoi sunt priori
 
 Pentru ecranele curbate, aplicația recomandă folie hydrogel, deoarece sticla plată poate lăsa margini neacoperite. Pentru Fold/Flip, interiorul și exteriorul sunt ecrane separate; folia interioară trebuie să respecte instrucțiunile producătorului.
 
-## Câmpuri în `data.json`
+## Câmpuri în `data/models.json`
 
 Înregistrarea unui model este o listă compactă. Câmpurile folosite de potrivire sunt:
 

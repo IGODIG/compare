@@ -19,37 +19,30 @@ Detalii: [Regulile de compatibilitate](docs/COMPATIBILITY.md).
 
 ```text
 .
-├── index.html                      # Shell rapid pentru GitHub Pages
-├── app.js                          # Interfața aplicației
-├── matching.mjs                    # Reguli de potrivire, folosite și în teste
-├── styles.css                      # Stilurile site-ului
-├── data.json                       # Modele cu ID-uri stabile și relații
-├── favicon.svg
-├── data/
-│   ├── compatibility-evidence.json # Dovezi încărcate la deschiderea unei fișe
-│   ├── image-fallbacks.json        # Imagini alternative indexate după ID
-│   ├── model-codes.json             # Coduri de model căutabile, de ex. SM-G988B
-│   ├── phone-images.json           # Imagini frontale locale și sursele lor
-│   └── new-model-candidates.json   # Candidați încă neverificați
+├── index.html                      # Punctul de intrare pentru GitHub Pages
+├── src/
+│   ├── app.js                      # Interfața și logica aplicației
+│   ├── matching.mjs                # Reguli de potrivire, folosite și în teste
+│   ├── model-identity.mjs          # Linkuri și voturi cu ID-uri stabile
+│   └── search.mjs                  # Normalizarea și scorarea căutării
 ├── assets/
+│   ├── css/styles.css              # Stilurile site-ului
+│   ├── favicon.svg                 # Iconița site-ului
+│   ├── brands/                     # Sigle de brand
 │   ├── fonts/                      # Manrope local (OFL)
 │   ├── image-bundles/              # Pachete de imagini încărcate la cerere
-│   └── phones/                     # Fotografii locale
-├── docs/COMPATIBILITY.md
-├── scripts/
-│   ├── audit_critical_images.py
-│   ├── check_image_budget.py
-│   ├── audit_model_completeness.py
-│   ├── build_standalone.py         # Generează index-complet.html la cerere
-│   ├── discover_new_models.py
-│   ├── discover_official_models.py
-│   ├── discover_moldova_retailers.py
-│   └── validate_project.py
-├── tests/matching.test.mjs         # Regresii pentru reguli și ordinea rezultatelor
-└── .github/workflows/
-    ├── audit-images.yml
-    ├── discover-models.yml
-    └── validate.yml
+│   └── phones/front/               # Fotografii frontale locale
+├── data/
+│   ├── models.json                 # Catalogul de telefoane și relațiile stabile
+│   ├── compatibility-evidence.json # Dovezi încărcate la deschiderea unei fișe
+│   ├── image-fallbacks.json        # Imagini alternative indexate după ID
+│   ├── model-codes.json            # Coduri de model căutabile
+│   ├── phone-images.json           # Imagini frontale și sursele lor
+│   └── new-model-candidates.json   # Candidați încă neverificați
+├── docs/                           # Reguli și documentație
+├── scripts/                        # Validare, audit și actualizarea catalogului
+├── tests/                           # Teste pentru potrivire și sortare
+└── .github/workflows/              # Verificări și scanări automate
 ```
 
 Modelele se leagă între ele prin ID-uri stabile, nu prin poziția rândului în listă. Astfel, inserarea sau reordonarea modelelor nu mută perechile compatibile și mapările imaginilor.
@@ -75,7 +68,7 @@ Pentru o copie HTML autonomă, rulează `python scripts/build_standalone.py`. Ac
 
 ## Actualizare și publicare
 
-Adaugă modelul verificat în `data.json` cu un ID stabil nou (`m_` și 12 cifre hexazecimale). Relațiile din câmpurile `10`, `13` și grupele `g` folosesc ID-uri stabile. Înregistrează în `data/phone-images.json` numai imagini cu telefonul văzut din față; redimensionează-le pentru interfață și păstrează fișierele locale sub 600 KB. Decupajele pentru fotografiile compozite se salvează în `assets/phones/front/`. GitHub Actions verifică dimensiunea imaginilor, iar GitHub Pages servește direct fișierele statice.
+Adaugă modelul verificat în `data/models.json` cu un ID stabil nou (`m_` și 12 cifre hexazecimale). Relațiile din câmpurile `10`, `13` și grupele `g` folosesc ID-uri stabile. Înregistrează în `data/phone-images.json` numai imagini cu telefonul văzut din față; redimensionează-le pentru interfață și păstrează fișierele locale sub 600 KB. Decupajele pentru fotografiile compozite se salvează în `assets/phones/front/`. GitHub Actions verifică dimensiunea imaginilor, iar GitHub Pages servește direct fișierele statice.
 
 Scanarea lunară compară sursele oficiale, GSMArena și cataloagele Orange Moldova, Moldcell și Darwin, apoi deschide un pull request cu modele-candidat. Magazinele locale indică disponibilitatea și relevanța pe piața Moldovei; ele nu sunt surse de dimensiuni sau de confirmare a compatibilității. Candidații nu apar pe site înainte de verificarea pieței exacte, dimensiunilor, camerei, formei ecranului și fotografiei. Auditul săptămânal verifică imaginile Oppo și OnePlus Global.
 

@@ -31,6 +31,14 @@ export function strictProbableMatch(a, b) {
     && (!a[16] || !b[16] || a[16] === b[16]));
 }
 
+export function safeCandidates(base, models, excluded = new Set()) {
+  return models
+    .filter(model => model !== base && !excluded.has(model.ix) && strictProbableMatch(base, model))
+    .sort((left, right) => brandRank(left, base) - brandRank(right, base)
+      || modelDistance(base, left) - modelDistance(base, right)
+      || right[2] - left[2]);
+}
+
 export function sameDimensions(a, b) {
   return Math.abs(a[3] - b[3]) < 0.005
     && Math.abs(a[4] - b[4]) < 0.05
