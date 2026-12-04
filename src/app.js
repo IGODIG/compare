@@ -228,8 +228,8 @@ const categoryContent={
     ['🥤','Prindere în suportul de pahare','Baza intră în locașul pentru pahar și se strânge pentru a rămâne fixă. Verifică diametrul locașului și accesul la comenzile din jur.'],
     ['⚽','Articulație sferică','Cap mobil care permite înclinarea și rotirea telefonului după montare. Verifică dacă se strânge ferm și nu vibrează excesiv.'],
     ['⚡','Suport cu încărcare','Include încărcare Qi/Qi2 sau cablu. Verifică suportul telefonului, puterea, alinierea și alimentarea mașinii.'],
-    ['🚗','Priză auto de 12 V','Priza numită uneori „brichetă” alimentează un adaptor auto separat. Verifică dacă mașina are priza și dacă adaptorul încape fără să atingă schimbătorul sau comenzile.'],
-    ['🔋','Adaptor auto USB','Se conectează la priza de 12 V și oferă porturi USB pentru încărcare. Uită-te la puterea fiecărui port și la standardul acceptat de telefon.'],
+    ['🚗','Priză auto de 12/24 V','Autoturismele folosesc de regulă 12 V, iar unele camioane 24 V. Priza alimentează adaptorul auto; verifică dacă adaptorul acceptă tensiunea vehiculului.'],
+    ['🔋','Adaptor auto USB','Se conectează la priza compatibilă și oferă porturi USB. Verifică pe etichetă dacă acceptă 12 V, 24 V sau ambele, apoi uită-te la puterea fiecărui port și standardul telefonului.'],
     ['📏','Braț telescopic','Extinde suportul spre șofer sau pasager. Verifică dacă rămâne stabil și dacă telefonul nu obturează drumul ori comenzile.'],
     ['🧲','Suport magnetic Qi2','Combină fixarea magnetică și încărcarea wireless doar cu telefoane sau huse compatibile. Un suport magnetic simplu poate doar să țină telefonul, fără să-l încarce.']
   ],tips:['Verifică metoda de prindere potrivită bordului și grilei mașinii.','Asigură-te că suportul nu acoperă camera, comenzile sau câmpul vizual.','Separă „ține telefonul” de „încarcă telefonul”: nu toate suporturile încarcă.'],sources:[]},
