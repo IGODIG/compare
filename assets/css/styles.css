@@ -203,7 +203,7 @@ details.sec>div{margin-top:14px}
 /* Interactive hover states for pointer devices; reduced-motion users skip this layer. */
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   .chip,.product-nav button,nav.tabs button,.back,.compare-actions button,.favorite-toggle,.vb,.start-primary,.start-tool,.cut-model .z{transition:transform .2s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease,border-color .2s ease,background-color .2s ease,color .2s ease}
-  .chip:hover,.product-nav button:hover,nav.tabs button:hover,.back:hover,.compare-actions button:hover,.favorite-toggle:hover,.vb:hover,.start-primary:hover{transform:translateY(-2px)}
+  .chip:hover,nav.tabs button:hover,.back:hover,.compare-actions button:hover,.favorite-toggle:hover,.vb:hover,.start-primary:hover{transform:translateY(-2px)}
   .chip:hover{border-color:var(--y);box-shadow:0 5px 14px color-mix(in srgb,var(--y) 16%,transparent)}
   .row,.card,.compare-phone{transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s ease,border-color .24s ease}
   .row:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--y) 48%,var(--line));box-shadow:0 14px 30px rgba(0,0,0,.18)}
