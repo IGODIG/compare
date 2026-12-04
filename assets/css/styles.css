@@ -199,3 +199,24 @@ details.sec>div{margin-top:14px}
   @keyframes magnet-orbit{from{rotate:0deg}to{rotate:360deg}}
   @keyframes magnet-twinkle{0%,100%{opacity:.55;scale:.9}50%{opacity:1;scale:1.12}}
 }
+
+/* Interactive hover states for pointer devices; reduced-motion users skip this layer. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .chip,.product-nav button,nav.tabs button,.back,.compare-actions button,.favorite-toggle,.vb,.start-primary,.start-tool,.cut-model .z{transition:transform .2s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease,border-color .2s ease,background-color .2s ease,color .2s ease}
+  .chip:hover,.product-nav button:hover,nav.tabs button:hover,.back:hover,.compare-actions button:hover,.favorite-toggle:hover,.vb:hover,.start-primary:hover{transform:translateY(-2px)}
+  .chip:hover{border-color:var(--y);box-shadow:0 5px 14px color-mix(in srgb,var(--y) 16%,transparent)}
+  .row,.card,.compare-phone{transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s ease,border-color .24s ease}
+  .row:hover{transform:translateY(-4px) scale(1.006);border-color:color-mix(in srgb,var(--y) 48%,var(--line));box-shadow:0 14px 30px rgba(0,0,0,.18)}
+  .card:hover,.compare-phone:hover{transform:translateY(-4px) scale(1.008);border-color:color-mix(in srgb,var(--y) 48%,var(--line));box-shadow:0 16px 32px rgba(0,0,0,.2)}
+  .pic img,.card .ph img,.compare-photo img{transition:transform .28s cubic-bezier(.2,.75,.25,1),filter .28s ease}
+  .row:hover .pic img{transform:scale(1.08)}
+  .card:hover .ph img,.compare-phone:hover .compare-photo img{transform:scale(1.055);filter:drop-shadow(0 5px 5px rgba(0,0,0,.14))}
+  .cut-model .z{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+  .cut-model:hover .z{transform:translateY(-3px) scale(1.04);box-shadow:0 6px 15px rgba(0,0,0,.16)}
+  .start-tool-icon,.category-term .term-icon{transition:transform .22s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease}
+  .start-tool:hover .start-tool-icon,.category-term:hover .term-icon{transform:rotate(-7deg) scale(1.08);box-shadow:0 5px 14px color-mix(in srgb,var(--y) 18%,transparent)}
+  .compare-field{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+  .compare-field:focus-within{transform:translateY(-2px);border-color:color-mix(in srgb,var(--y) 58%,var(--line));box-shadow:0 8px 22px color-mix(in srgb,var(--y) 10%,transparent)}
+  .search input{transition:box-shadow .2s ease,transform .2s ease}
+  .search input:focus{transform:translateY(-1px);box-shadow:0 0 0 3px var(--y),0 8px 24px color-mix(in srgb,var(--y) 13%,transparent)}
+}
