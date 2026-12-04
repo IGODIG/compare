@@ -17,7 +17,7 @@ const [EMBEDDED_DATA,MODEL_CODES,IMAGE_FALLBACKS,IMAGE_MANIFEST]=await Promise.a
 });
 const EMBEDDED_BUNDLES={};
 const $=s=>document.querySelector(s), main=$('#main'), q=$('#q');
-let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',limit=60;
+let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',section='compare',limit=60;
 let compareIds=[null,null,null],compareValues=['','',''],compareErrors=['','',''];
 const BR=['Toate','Apple','Samsung','Xiaomi','Oppo','Realme','Honor','Huawei','OnePlus'];
 
@@ -164,9 +164,11 @@ function renderInfo(){
   main.innerHTML=`<section class="guide">
   <header class="guide-head"><span class="guide-kicker">GHID RAPID</span><h2>Cum se citește</h2><p>Rezultatul arată cât de apropiate sunt ecranele și ce nivel de verificare are perechea.</p></header>
   <section class="guide-examples"><header><span class="guide-kicker">EXEMPLE ÎN REZULTATE</span><h3>Exemple de potrivire</h3><p>Eticheta arată rezultatul; explicația este în același card.</p></header><div class="guide-example-grid">${guideExamples.map(x=>card(x.i,x.label,x.why,x.cls)).join('')}</div></section>
-  <section class="guide-details"><h3>Informații de pe fișa telefonului</h3><div class="guide-grid">
-    <article><h4>Decupajul camerei</h4><p>● gaură în ecran (inclusiv pastilă / Dynamic Island) · ▼ picătură · ▀ breton iPhone · ○ fără decupaj.</p></article>
-    <article><h4>Piață</h4><p>Disponibilitatea regională este estimată după denumirea modelului.</p></article>
+  <section class="guide-details"><h3>Noțiuni de bază</h3><div class="guide-grid">
+    <article><h4><span class="glossary-icon" aria-hidden="true">📐</span>Diagonala ecranului</h4><p>Mărimea ecranului, măsurată dintr-un colț în colțul opus. Două diagonale identice nu înseamnă automat aceeași sticlă.</p></article>
+    <article><h4><span class="glossary-icon" aria-hidden="true">📷</span>Decupajul camerei</h4><p>● gaură în ecran · ▼ picătură · ▀ breton iPhone · ○ fără decupaj. Forma trebuie să corespundă.</p></article>
+    <article><h4><span class="glossary-icon" aria-hidden="true">📏</span>Dimensiunile corpului</h4><p>Lungimea și lățimea exterioară a telefonului, comparate de regula Magnet. Dimensiunea ecranului activ nu intră în calcul.</p></article>
+    <article><h4><span class="glossary-icon" aria-hidden="true">✅</span>Confirmat sau calculat</h4><p>„Confirmat” are o sursă concretă. „Potrivire după dimensiuni” este un calcul al aplicației; verifică fizic sticla înainte de montare.</p></article>
   </div></section>
   <section class="guide-details"><h3>Excepții de compatibilitate</h3><div class="guide-grid">
     <article><h4>Perechi iPhone</h4><p>Contează doar perechile confirmate de producători: 12 / 12 Pro au sticla lor; 13 / 13 Pro / 14 / 16e / 17e folosesc aceeași sticlă; 14 Pro / 15 / 16 la fel; 16 Pro / 17 la fel.</p></article>
@@ -191,10 +193,67 @@ function renderNoi(){
   `<section class="sec"><div class="gal">${idx.slice(0,limit).map(i=>{const m=D[i],c=lv(m,'C').length,p=lv(m,'P').length;return isFilm(m)||m[16]==='curbat'?card(i,'Protecție - Folie hydrogel','','b-p',lbl(m)):c&&lv(m,'C').some(x=>x[1]==='G')?card(i,'✓ Potrivire după dimensiuni','Regula: corp ±0,5 mm și cameră potrivită','b-c',lbl(m)):card(i,c?`✓ Aceeași sticlă · ${c} modele`:p?'Probabil · probează fizic':'Fără confirmare','',c?'b-c':p?'b-p':'b-z',lbl(m))}).join('')}</div></section>`+
   (idx.length>limit?`<button class="more" id="more">Arată mai multe (${idx.length-limit})</button>`:'');
 }
-function render(){main.className='';main.setAttribute('aria-busy','false');tab==='cauta'?renderSearch():tab==='compare'?renderCompare():tab==='noi'?renderNoi():tab==='sticle'?renderSticle():renderInfo()}
+const categoryContent={
+  power:{title:'POWER',subtitle:'Încărcătoare pentru telefoane și power bank-uri',intro:'Ghid simplu pentru a alege accesoriul potrivit și a înțelege ce influențează încărcarea.',terms:[
+    ['🔌','USB-C','Forma mufei. USB-C singur nu garantează încărcare rapidă; telefonul, încărcătorul și cablul trebuie să accepte același standard.'],
+    ['↔️','USB-A și USB-C','Sunt forme de porturi. Forma mufei nu spune singură ce viteză sau standard de încărcare acceptă accesoriul.'],
+    ['⚡','Watt (W)','Puterea de încărcare. Telefonul folosește cel mult cât acceptă; un încărcător cu mai mulți wați nu îl forțează să tragă toată puterea.'],
+    ['🔢','Volt (V) și amper (A)','Voltul arată tensiunea, amperul curentul. Împreună determină puterea: wați = volți × amperi.'],
+    ['🤝','USB Power Delivery (PD)','Un standard prin care telefonul și încărcătorul negociază puterea potrivită. Verifică dacă modelul telefonului îl acceptă.'],
+    ['🎚️','PPS','O funcție din USB PD care poate regla tensiunea în pași mici. Multe modele Samsung cer PD cu PPS pentru Super Fast Charging.'],
+    ['QC 3.0','Quick Charge 3.0','Standard de încărcare rapidă Qualcomm. Atât telefonul, cât și adaptorul trebuie să îl suporte; un port USB-C nu înseamnă automat Quick Charge.'],
+    ['🔋','Power bank','Baterie portabilă. Compară capacitatea, puterea de ieșire în W, porturile și standardele acceptate — nu doar numărul mAh.'],
+    ['📦','mAh și Wh','mAh descrie capacitatea bateriei interne; Wh exprimă energia. Energia livrată telefonului este mai mică din cauza conversiei.'],
+    ['🧵','Cablul','Poate limita viteza de încărcare. Alege unul evaluat pentru puterea și standardul încărcătorului.'],
+    ['🔎','E-marker','Cip de identificare din unele cabluri USB-C. Comunică încărcătorului ce capacități suportă cablul, lucru relevant la puteri mari.'],
+    ['🧩','Încărcător cu mai multe porturi','Puterea totală se poate împărți între porturi când încarci mai multe aparate. Verifică puterea disponibilă pe port și în utilizare simultană.'],
+    ['🪶','GaN','Tehnologie folosită în unele adaptoare compacte. Indică materialul semiconductorului, nu garantează singur încărcare mai rapidă sau compatibilitate.'],
+    ['📥','Intrare și ieșire','Intrarea (Input) arată ce poate primi încărcătorul sau power bank-ul; ieșirea (Output) arată ce poate livra telefonului. Pentru viteză contează ieșirea.'],
+    ['🗣️','Negocierea încărcării','Telefonul și adaptorul comunică și aleg împreună un nivel de tensiune și curent acceptat de ambele. Puterea imprimată pe adaptor este un maxim, nu o comandă.'],
+    ['🔌','Profil de putere','Un adaptor poate oferi mai multe combinații de volți și amperi. Telefonul folosește un profil compatibil cu bateria și standardul său.'],
+    ['📊','Putere împărțită','La adaptoarele multiport, conectarea unui al doilea dispozitiv poate schimba puterea disponibilă pe primul port. Verifică tabelul de ieșire simultană.']
+  ],brandStandards:[
+    ['Samsung','AFC · USB PD cu PPS','15 W Fast · 25 W SFC · 45 W SFC 2.0 · până la 60 W SFC 3.0','AFC apare mai ales la generații mai vechi. SFC folosește USB Power Delivery cu PPS. Nivelul de 45 W sau 60 W funcționează doar pe telefoanele care îl acceptă; verifică și cablul cerut de model. Încărcarea wireless diferă între modelele Galaxy.'],
+    ['Xiaomi · Redmi · POCO','HyperCharge · Turbo Charge','67 W, 90 W sau 120 W pe anumite modele','Aceste denumiri indică viteze proprietare Xiaomi, nu un nivel garantat pentru orice telefon. Pentru maxim, modelul, adaptorul și cablul trebuie să fie compatibile; unele combinații cer cablul inclus. Încărcarea wireless există doar pe anumite modele.'],
+    ['Apple iPhone','USB Power Delivery · MagSafe','Puterea depinde de generație și accesoriu','La cablu, iPhone-ul negociază puterea prin USB PD; adaptorul trebuie să atingă cerința modelului. Modelele cu USB-C folosesc cablu USB-C, iar unele generații mai vechi au nevoie de USB-C–Lightning. MagSafe și Qi sunt opțiuni wireless distincte, cu suport și putere specifice modelului.']
+  ],tips:['Verifică puterea maximă și protocolul acceptat pentru modelul exact de telefon.','Potrivește adaptorul și cablul — la încărcarea rapidă ambele contează.','Puterea scrisă pe adaptor este maximul disponibil, nu puterea primită permanent de telefon.','La Xiaomi, viteza HyperCharge maximă poate necesita cablul original.','La power bank, verifică puterea de ieșire USB și protocolul, nu numai mAh.'],sources:[['USB-IF: USB-C și USB Power Delivery','https://www.usb.org/usb-charger-pd'],['USB-IF: USB-C nu înseamnă automat Power Delivery','https://www.usb.org/sites/default/files/usb_type-c_language_product_and_packaging_guidelines_20230320.pdf'],['Qualcomm: Quick Charge 3.0','https://www.qualcomm.com/products/catalog/quick-charge-30'],['Samsung: standarde Fast și Super Fast Charging','https://www.samsung.com/uk/support/mobile-devices/which-type-of-charger-does-my-galaxy-device-accept/'],['Xiaomi: HyperCharge 120 W — specificații','https://www.mi.com/global/product/xiaomi-120w-hypercharge-combo-type-a/'],['Xiaomi: cerința cablului original pentru 120 W','https://www.mi.com/global/support/faq/details/KA-501040/'],['Apple: încărcarea rapidă iPhone','https://support.apple.com/en-in/102574']]},
+  auto:{title:'AUTO',subtitle:'Încărcătoare auto și suporturi pentru telefon',intro:'Află cum se fixează suportul, ce ține telefonul și dacă accesoriul doar îl susține sau îl și încarcă.',terms:[
+    ['🌬️','Prindere pe grila de ventilație','Se montează cu o clemă pe lamelele grilei. E rapid de instalat; verifică forma și rezistența grilei și dacă suportul blochează aerul.'],
+    ['🪟','Ventuză pe parbriz sau bord','Se fixează prin vacuum pe o suprafață netedă. Poziția și vizibilitatea trebuie să rămână confortabile și sigure.'],
+    ['🟠','Bază adezivă','Se lipește de o zonă plană a bordului. Verifică suprafața recomandată de producător și dacă baza se poate repoziționa.'],
+    ['🧲','Suport magnetic','Ține telefonul cu magneți. Poate cere o husă magnetică sau un inel metalic compatibil; magnetul nu înseamnă automat încărcare wireless.'],
+    ['🤏','Suport cu clemă','Brațe laterale țin telefonul mecanic. De obicei se reglează pe lățime și nu cere o husă magnetică.'],
+    ['🥤','Prindere în suportul de pahare','Baza intră în locașul pentru pahar și se strânge pentru a rămâne fixă. Verifică diametrul locașului și accesul la comenzile din jur.'],
+    ['⚽','Articulație sferică','Cap mobil care permite înclinarea și rotirea telefonului după montare. Verifică dacă se strânge ferm și nu vibrează excesiv.'],
+    ['⚡','Suport cu încărcare','Include încărcare Qi/Qi2 sau cablu. Verifică suportul telefonului, puterea, alinierea și alimentarea mașinii.'],
+    ['🚗','Priză auto de 12 V','Priza numită uneori „brichetă” alimentează un adaptor auto separat. Verifică dacă mașina are priza și dacă adaptorul încape fără să atingă schimbătorul sau comenzile.'],
+    ['🔋','Adaptor auto USB','Se conectează la priza de 12 V și oferă porturi USB pentru încărcare. Uită-te la puterea fiecărui port și la standardul acceptat de telefon.'],
+    ['📏','Braț telescopic','Extinde suportul spre șofer sau pasager. Verifică dacă rămâne stabil și dacă telefonul nu obturează drumul ori comenzile.'],
+    ['🧲','Suport magnetic Qi2','Combină fixarea magnetică și încărcarea wireless doar cu telefoane sau huse compatibile. Un suport magnetic simplu poate doar să țină telefonul, fără să-l încarce.']
+  ],tips:['Verifică metoda de prindere potrivită bordului și grilei mașinii.','Asigură-te că suportul nu acoperă camera, comenzile sau câmpul vizual.','Separă „ține telefonul” de „încarcă telefonul”: nu toate suporturile încarcă.'],sources:[]},
+  wireless:{title:'WIRELESS',subtitle:'Compatibilitatea încărcării fără fir',intro:'Telefonul, încărcătorul și uneori husa trebuie să fie compatibile împreună. Iată termenii de bază.',terms:[
+    ['Qi','Qi','Standard de încărcare fără fir. Telefonul și încărcătorul trebuie să suporte Qi. Simbolul de certificare de pe produs indică testarea WPC; verifică produsul în baza oficială.'],
+    ['🧲','Qi2','Evoluția Qi cu aliniere magnetică pentru dispozitive și accesorii compatibile. Qi2 și Qi2 25W indică niveluri diferite; verifică ce acceptă telefonul.'],
+    ['⭕','Bobină de încărcare','Piesă din telefon și încărcător care transferă energia fără contact electric direct. Așază telefonul peste zona de încărcare a suportului.'],
+    ['🎯','Aliniere','Bobinele din telefon și încărcător trebuie să fie apropiate și centrate. O poziție greșită poate încetini sau opri încărcarea.'],
+    ['📡','MPP','Magnetic Power Profile din Qi2. Folosește magneți pentru a alinia telefonul și încărcătorul compatibile.'],
+    ['🍎','MagSafe','Sistemul magnetic Apple pentru anumite iPhone-uri și accesorii. Un dispozitiv Qi fără MagSafe poate încărca la altă putere.'],
+    ['🔋','Power bank wireless','Încarcă fără cablu telefoanele care au încărcare wireless. Magneții ajută la fixare și aliniere, dar nu adaugă încărcare wireless unui telefon care nu o suportă.'],
+    ['🔁','Încărcare inversă','Unele telefoane pot furniza energie wireless către căști sau alt accesoriu. Telefonul-sursă trebuie să aibă funcția activă și dispozitivul să fie compatibil.'],
+    ['🪙','Detectarea obiectelor','Unele încărcătoare Qi detectează obiecte metalice între telefon și suport și pot reduce sau opri transferul pentru siguranță. Nu lăsa monede ori chei pe suport.'],
+    ['📱','Husa și alinierea','O husă groasă, metalică sau cu obiecte între telefon și încărcător poate împiedica ori încetini încărcarea. Așază bobinele una peste alta.'],
+    ['5 W / 15 W','BPP și EPP','Profilurile Qi de bază și extins descriu niveluri diferite de transfer. Puterea efectivă depinde de telefon, încărcător și versiunea suportată.'],
+    ['🌡️','Management termic','Încărcarea wireless produce căldură. Telefonul poate reduce viteza dacă se încălzește; scoate husa groasă și așază-l într-un loc bine ventilat.'],
+    ['✅','Certificat Qi','Compatibilitatea declarată nu este același lucru cu certificarea. Verifică modelul exact în baza Wireless Power Consortium când contează standardul și nivelul de putere.'],
+    ['🔄','Încărcare prin cablu vs. wireless','Încărcarea wireless e comodă, dar viteza și pierderile diferă față de cablu. Compară valorile pentru telefonul și accesoriul exacte.']
+  ],tips:['Verifică în specificațiile telefonului dacă are Qi și ce putere acceptă.','Nu confunda magnetul de fixare cu standardul de încărcare.','Dacă telefonul nu pornește încărcarea sau se încălzește excesiv, repoziționează-l și verifică husa.'],sources:[['Wireless Power Consortium: Qi și Qi2','https://www.wirelesspowerconsortium.com/standards/qi-wireless-charging/'],['Apple: MagSafe și compatibilitate','https://support.apple.com/en-asia/105047']]}
+};
+function renderCategory(){const c=categoryContent[section];main.className='category-main';main.setAttribute('role','region');main.removeAttribute('aria-labelledby');main.setAttribute('aria-label',`${c.title} — glosar pentru începători`);main.innerHTML=`<section class="category-page"><span class="category-kicker">MAGNET · ${c.title} · GHID RAPID</span><h1>${c.subtitle}</h1><p class="category-intro">${c.intro}</p><section class="category-glossary"><h2>Noțiuni pe înțelesul tuturor</h2><div class="category-terms">${c.terms.map(([icon,title,body])=>`<article class="category-term"><span class="term-icon${icon==='Qi'?' mark-qi':icon==='QC 3.0'?' mark-qc':''}" aria-hidden="true">${icon}</span><div><h3>${title}</h3><p>${body}</p></div></article>`).join('')}</div></section>${c.brandStandards?`<section class="brand-standards"><h2>Standarde și puteri pe brand</h2><p class="standard-intro">Valorile de mai jos sunt orientative. Puterea maximă este disponibilă numai când telefonul, adaptorul și cablul o acceptă împreună.</p><div class="standard-grid">${c.brandStandards.map(([brand,standard,power,details])=>`<article class="standard-card"><span class="standard-brand">${brand}</span><h3>${standard}</h3><strong>${power}</strong><p>${details}</p></article>`).join('')}</div></section>`:''}<aside class="category-checklist"><h2>Înainte să alegi</h2><ul>${c.tips.map(tip=>`<li>${tip}</li>`).join('')}</ul></aside>${c.sources.length?`<footer class="category-sources"><b>Surse oficiale</b>${c.sources.map(([label,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`).join('')}</footer>`:''}</section>`}
+function render(){main.className='';main.setAttribute('role','tabpanel');main.setAttribute('aria-busy','false');document.body.classList.toggle('section-compare',section==='compare');if(section!=='compare')return renderCategory();main.setAttribute('aria-labelledby','t-'+tab);main.setAttribute('tabindex','0');tab==='cauta'?renderSearch():tab==='compare'?renderCompare():tab==='noi'?renderNoi():tab==='sticle'?renderSticle():renderInfo()}
 new MutationObserver(()=>hydrate(main)).observe(main,{childList:true,subtree:true});
 function setTabUI(t){for(const b of ['cauta','compare','noi','sticle','info']){const selected=b===t,button=$('#t-'+b);button.setAttribute('aria-selected',selected);button.tabIndex=selected?0:-1}main.setAttribute('aria-labelledby','t-'+t);const nav=$('.tabs'),active=$('#t-'+t);if(nav&&active){const nr=nav.getBoundingClientRect(),ar=active.getBoundingClientRect();nav.scrollLeft=Math.max(0,nav.scrollLeft+ar.left-nr.left-8)}}
-function setTab(t){tab=t;limit=60;setTabUI(t);if(location.hash)history.replaceState(null,'',' ');render()}
+function setTab(t){section='compare';document.querySelectorAll('.product-nav [data-section]').forEach(button=>button.setAttribute('aria-current',button.dataset.section==='compare'?'page':'false'));tab=t;limit=60;setTabUI(t);if(location.hash)history.replaceState(null,'',' ');render()}
+document.querySelector('.product-nav').addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(!button)return;section=button.dataset.section;document.querySelectorAll('.product-nav [data-section]').forEach(item=>{if(section==='compare'&&item.dataset.section!=='compare')item.removeAttribute('aria-current');else item.setAttribute('aria-current',item.dataset.section===section?'page':'false')});if(section==='compare'){tab='cauta';if(location.hash)history.replaceState(null,'',' ');setTabUI(tab)}else if(location.hash)history.replaceState(null,'',' ');render();window.scrollTo({top:0,behavior:'smooth'})});
 $('#brands').innerHTML=BR.map(b=>`<button class="chip" aria-pressed="${b==='Toate'}" data-b="${b}">${b}</button>`).join('');
 $('#brands').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;brand=b.dataset.b;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));limit=60;if(tab==='info')setTab('cauta');else render()});
 q.addEventListener('input',()=>{limit=60;if(location.hash)history.replaceState(null,'',' ');if(tab==='info')setTab('cauta');else render()});
