@@ -118,7 +118,7 @@ details.sec>div{margin-top:14px}
 #tip img{display:block;width:128px;height:270px;object-fit:contain;mix-blend-mode:multiply}
 #tip b{display:block;font-size:14px;line-height:1.25;margin-top:10px;font-weight:800}
 #tip small{display:block;font-size:12px;color:#6b6d72;margin-top:2px}
-.guide{max-width:1050px;margin:0 auto;font-size:14px}
+.guide{width:100%;max-width:1180px;margin:0 auto;font-size:14px}
 .guide-head{margin:0 0 20px}.guide-kicker{color:#a8abb1;font-size:11px;font-weight:800;letter-spacing:.12em}.guide-head h2{font-size:26px;line-height:1.2;margin:4px 0 6px}.guide-head p{margin:0;color:var(--mut);font-size:14px}
 .guide-ratings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
 .guide-rating{position:relative;display:flex;flex-direction:column;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px 16px;box-shadow:var(--sh);overflow:hidden}
@@ -183,3 +183,19 @@ details.sec>div{margin-top:14px}
 .saved-models{display:grid;gap:18px;margin:0 0 24px}.saved-note{margin:0;color:var(--mut);font-size:12px}.saved-section{margin:0}.saved-section header{display:flex;align-items:center;gap:9px;margin-bottom:8px}.saved-section header h3{font-size:17px}.saved-section .n{background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800}.saved-list{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}.saved-item{position:relative;min-width:0}.saved-item>.row{padding-right:50px;gap:9px}.saved-item .pic{width:44px;height:60px}.saved-item .pic img{width:28px;height:56px}.saved-item .pill{max-width:100px;font-size:10px;padding:4px 6px}.saved-remove{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--mut);font:inherit;font-size:20px;line-height:1;cursor:pointer}.saved-remove:hover{color:#b42318;border-color:#b42318}.saved-clear{margin-left:auto;border:0;background:transparent;color:var(--mut);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.detail-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-2px 0 10px}.detail-actions>span{font-size:11px;color:var(--mut)}.favorite-toggle{min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--ink);font:inherit;font-size:12px;font-weight:800;cursor:pointer}.favorite-toggle:hover,.favorite-toggle[aria-pressed=true]{border-color:#b08e00;background:color-mix(in srgb,var(--y) 18%,var(--card));color:var(--ink)}
 .compat-delta{max-width:34ch}
 .saved-remove:focus-visible,.saved-clear:focus-visible,.favorite-toggle:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+
+/* Subtle motion for the landing page and interactive guide cards. */
+@media(prefers-reduced-motion:no-preference){
+  .start-hero,.category-page,.guide{animation:magnet-enter .42s cubic-bezier(.2,.7,.25,1) both}
+  .start-phone{animation:magnet-float 5.5s ease-in-out infinite}
+  .start-orbit.orbit-one{animation:magnet-orbit 34s linear infinite}
+  .start-orbit.orbit-two{animation:magnet-orbit 44s linear infinite reverse}
+  .start-spark{animation:magnet-twinkle 3s ease-in-out infinite}
+  .start-spark.spark-two{animation-delay:1.3s}
+  .category-topic,.category-term,.standard-card,.guide-grid article,.guide-rating,.compare-phone{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+  .category-topic:hover,.category-term:hover,.standard-card:hover,.guide-grid article:hover,.guide-rating:hover,.compare-phone:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--y) 44%,var(--line));box-shadow:var(--sh2)}
+  @keyframes magnet-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes magnet-float{0%,100%{transform:rotate(8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-9px)}}
+  @keyframes magnet-orbit{from{rotate:0deg}to{rotate:360deg}}
+  @keyframes magnet-twinkle{0%,100%{opacity:.55;scale:.9}50%{opacity:1;scale:1.12}}
+}
