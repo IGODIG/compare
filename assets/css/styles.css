@@ -28,9 +28,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system
 .chip{font:inherit;font-size:14px;font-weight:700;border:1px solid #34363b;background:#1a1b1e;color:#e7e7e5;border-radius:999px;padding:8px 15px;min-height:40px;cursor:pointer;transition:background .15s,border-color .15s}
 .chip:hover{border-color:#5a5c62}
 .chip[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y)}
-nav.tabs{display:flex;justify-content:center;gap:6px;margin-top:16px;overflow-x:auto}
-nav.tabs button{flex:0 0 auto;min-width:max-content;font:inherit;font-weight:700;font-size:15px;border:0;background:transparent;padding:12px 6px 14px;margin-right:14px;min-height:44px;cursor:pointer;color:#9fa1a7;border-bottom:3px solid transparent;white-space:nowrap}
-nav.tabs button[aria-selected=true]{color:#fff;border-color:var(--y)}
+nav.tabs{display:flex;justify-content:center;gap:5px;width:max-content;max-width:100%;margin:18px auto 0;padding:5px;overflow-x:auto;border:1px solid #2b2c30;border-radius:999px;background:#17181a;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}nav.tabs button{flex:0 0 auto;min-width:max-content;min-height:38px;margin:0;padding:8px 15px;border:1px solid transparent;border-radius:999px;background:transparent;color:#b5b6bb;font:inherit;font-size:13px;font-weight:750;cursor:pointer;white-space:nowrap;transition:background .18s,border-color .18s,color .18s}
+nav.tabs button:hover{background:#242529;color:#fff}nav.tabs button[aria-selected=true]{border-color:var(--y);background:var(--y);color:#111}
 main{padding:26px max(4vw,16px) 56px;max-width:1240px;margin:0 auto}
 .hint{color:var(--mut);margin:0 0 16px;font-size:15px}
 .list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
@@ -148,7 +148,7 @@ details.sec>div{margin-top:14px}
 .det .sec.todo{padding:12px 14px;border-radius:16px}.det .steps{font-size:13.5px;line-height:1.45}.det .steps li{margin:5px 0}
 .det .sec.probe{padding:12px 14px;border-radius:16px}.det .sec.probe h3{font-size:15px;margin-bottom:6px}.det .pr input{padding:7px 10px}.det .pr .vb{padding:7px 12px}
 @media(max-width:720px){.search-row{flex-direction:column;gap:8px}.det .sheet{grid-template-columns:96px 1fr}.det .stage img{width:56px;height:120px}}
-@media(max-width:720px){nav.tabs{justify-content:flex-start;gap:2px;scrollbar-width:thin;scrollbar-color:#45464b transparent}nav.tabs button{margin-right:8px}}
+@media(max-width:720px){nav.tabs{justify-content:flex-start;gap:4px;width:100%;margin-top:14px;border-radius:14px;padding:5px 7px}nav.tabs button{min-height:36px;padding:7px 12px;font-size:12px}}
 
 @media(max-width:720px){.sheet{grid-template-columns:1fr}.det .sheet{grid-template-columns:minmax(0,1fr)}.det .stage{min-height:220px;padding:38px 16px 18px}.det .stage img{width:auto;height:176px;max-width:100%}.det .info{padding:18px}.hero h1{font-size:26px}.card .ph{height:160px}.card .ph img{width:72px;height:146px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
