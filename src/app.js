@@ -208,12 +208,12 @@ const categoryContent={
     ['📦','mAh și Wh','mAh descrie capacitatea bateriei interne; Wh exprimă energia. Energia livrată telefonului este mai mică din cauza conversiei.'],
     ['🧵','Cablul','Poate limita viteza de încărcare. Alege unul evaluat pentru puterea și standardul încărcătorului.'],
     ['🔎','E-marker','Cip de identificare din unele cabluri USB-C. Comunică încărcătorului ce capacități suportă cablul, lucru relevant la puteri mari.'],
-    ['🧩','Încărcător cu mai multe porturi','Puterea totală se poate împărți între porturi când încarci mai multe aparate. Verifică puterea disponibilă pe port și în utilizare simultană.'],
+    ['🧩','Încărcător cu mai multe porturi','Puterea totală nu este disponibilă pe fiecare port simultan. Când conectezi încă un aparat, adaptorul poate redistribui puterea sau poate întrerupe scurt încărcarea. Verifică tabelul de ieșire simultană.'],
     ['🪶','GaN','Tehnologie folosită în unele adaptoare compacte. Indică materialul semiconductorului, nu garantează singur încărcare mai rapidă sau compatibilitate.'],
     ['📥','Intrare și ieșire','Intrarea (Input) arată ce poate primi încărcătorul sau power bank-ul; ieșirea (Output) arată ce poate livra telefonului. Pentru viteză contează ieșirea.'],
     ['🗣️','Negocierea încărcării','Telefonul și adaptorul comunică și aleg împreună un nivel de tensiune și curent acceptat de ambele. Puterea imprimată pe adaptor este un maxim, nu o comandă.'],
     ['🔌','Profil de putere','Un adaptor poate oferi mai multe combinații de volți și amperi. Telefonul folosește un profil compatibil cu bateria și standardul său.'],
-    ['📊','Putere împărțită','La adaptoarele multiport, conectarea unui al doilea dispozitiv poate schimba puterea disponibilă pe primul port. Verifică tabelul de ieșire simultană.']
+    ['🔎','Când încărcarea e lentă','Verifică dacă telefonul și adaptorul acceptă același standard, apoi încearcă un cablu potrivit. Puterea poate scădea dacă telefonul se încălzește sau bateria este aproape plină.']
   ],brandStandards:[
     ['Samsung','AFC · USB PD cu PPS','15 W Fast · 25 W SFC · 45 W SFC 2.0 · până la 60 W SFC 3.0','AFC apare mai ales la generații mai vechi. SFC folosește USB Power Delivery cu PPS. Nivelul de 45 W sau 60 W funcționează doar pe telefoanele care îl acceptă; verifică și cablul cerut de model. Încărcarea wireless diferă între modelele Galaxy.'],
     ['Xiaomi · Redmi · POCO','HyperCharge · Turbo Charge','67 W, 90 W sau 120 W pe anumite modele','Aceste denumiri indică viteze proprietare Xiaomi, nu un nivel garantat pentru orice telefon. Pentru maxim, modelul, adaptorul și cablul trebuie să fie compatibile; unele combinații cer cablul inclus. Încărcarea wireless există doar pe anumite modele.'],
@@ -254,7 +254,7 @@ const categoryCompartments={
   power:[
     {title:'Porturi și conectori',indices:[0,1,2,3]},
     {title:'Putere și standarde',indices:[4,5,6,7,8,16,17]},
-    {title:'Cabluri și adaptoare',indices:[11,12,13,14,15,18]},
+    {title:'Cabluri, adaptoare și verificări',indices:[11,12,13,14,15,18]},
     {title:'Baterii portabile',indices:[9,10]}
   ],
   auto:[
