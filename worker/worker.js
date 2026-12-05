@@ -205,8 +205,7 @@ async function handle(request, env) {
       const end = [addDays(start, 30), to].sort()[0];
       const batch = await fetchPaged("/documents/sales", {
         time_start: start + " 00:00:00",
-        time_end: end + " 23:59:59",
-        include_inventory_movements: true
+        time_end: end + " 23:59:59"
       }, env.CLOUDSHOP_API_TOKEN);
       documents.push(...batch);
       const returns = await fetchPaged("/documents/return", {
