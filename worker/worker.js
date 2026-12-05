@@ -97,7 +97,7 @@ function number(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
-function normalizeDocument(doc, stores) {
+function normalizeDocument(doc, stores, isReturn = false) {
   const timestamp = doc.processed_at || doc.timeline?.processed_at ||
     doc.created_at || doc.timeline?.created_at;
   const date = dateInZone(timestamp);
@@ -114,7 +114,8 @@ function normalizeDocument(doc, stores) {
     id: String(doc.id || doc.uuid || doc.order_number || doc.name || ""),
     date,
     time: timeInZone(timestamp),
-    total: number(doc.total_price),
+    total: Math.abs(number(doc.total_price)),
+    isReturn,
     items,
     receipt: doc.order_number || doc.name || doc.id || "—",
     employee,
@@ -163,6 +164,7 @@ async function handle(request, env) {
   try {
     const stores = await fetchStores(env.CLOUDSHOP_API_TOKEN);
     const documents = [];
+    const returnIds = new Set();
     for (let start = from; start <= to;) {
       const end = [addDays(start, 30), to].sort()[0];
       const batch = await fetchPaged("/documents/sales", {
@@ -171,41 +173,67 @@ async function handle(request, env) {
         include_inventory_movements: true
       }, env.CLOUDSHOP_API_TOKEN);
       documents.push(...batch);
+      const returns = await fetchPaged("/documents/return", {
+        type: "sales",
+        time_start: start + " 00:00:00",
+        time_end: end + " 23:59:59"
+      }, env.CLOUDSHOP_API_TOKEN);
+      for (const item of returns) {
+        for (const key of [item.id, item.uuid]) if (key) returnIds.add(String(key));
+      }
       start = addDays(end, 1);
     }
 
     const normalized = documents
       .filter(doc => !doc.deleted && doc.document_flags?.deleted !== true)
-      .map(doc => normalizeDocument(doc, stores))
+      .map(doc => normalizeDocument(doc, stores, returnIds.has(String(doc.id || "")) || returnIds.has(String(doc.uuid || ""))))
       .filter(doc => doc && doc.date >= from && doc.date <= to);
 
     const byDay = new Map();
     for (const doc of normalized) {
-      const day = byDay.get(doc.date) || { date: doc.date, total: 0, receipts: 0, items: 0 };
-      day.total += doc.total;
-      day.receipts += 1;
-      day.items += doc.items;
+      const day = byDay.get(doc.date) || {
+        date: doc.date, gross_sales: 0, returns: 0, net_sales: 0,
+        receipts: 0, return_count: 0, items: 0
+      };
+      if (doc.isReturn) {
+        day.returns += doc.total;
+        day.return_count += 1;
+      } else {
+        day.gross_sales += doc.total;
+        day.receipts += 1;
+        day.items += doc.items;
+      }
+      day.net_sales = day.gross_sales - day.returns;
       byDay.set(doc.date, day);
     }
     const days = [];
     for (let date = from; date <= to; date = addDays(date, 1)) {
       const day = byDay.get(date);
-      days.push(day || { date, total: 0, receipts: 0, items: 0 });
+      days.push(day || {
+        date, gross_sales: 0, returns: 0, net_sales: 0,
+        receipts: 0, return_count: 0, items: 0
+      });
     }
 
     const transactions = normalized.flatMap(doc => {
-      const lines = doc.lines.length ? doc.lines : [{ product: "Vânzare", quantity: doc.items, price: doc.total }];
+      const lines = doc.lines.length ? doc.lines : [{ product: doc.isReturn ? "Retur" : "Vânzare", quantity: doc.items, price: doc.total }];
       return lines.map(line => ({
         time: doc.time, product: line.product, quantity: line.quantity,
-        price: line.price, employee: doc.employee, store: doc.store, receipt: doc.receipt
+        price: doc.isReturn ? -Math.abs(line.price) : Math.abs(line.price),
+        type: doc.isReturn ? "return" : "sale",
+        employee: doc.employee, store: doc.store, receipt: doc.receipt
       }));
     }).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
 
     return json({
       summary: {
-        total_sales: normalized.reduce((sum, doc) => sum + doc.total, 0),
-        receipts: normalized.length,
-        items: normalized.reduce((sum, doc) => sum + doc.items, 0)
+        gross_sales: normalized.filter(doc => !doc.isReturn).reduce((sum, doc) => sum + doc.total, 0),
+        returns: normalized.filter(doc => doc.isReturn).reduce((sum, doc) => sum + doc.total, 0),
+        net_sales: normalized.reduce((sum, doc) => sum + (doc.isReturn ? -doc.total : doc.total), 0),
+        total_sales: normalized.reduce((sum, doc) => sum + (doc.isReturn ? -doc.total : doc.total), 0),
+        receipts: normalized.filter(doc => !doc.isReturn).length,
+        return_count: normalized.filter(doc => doc.isReturn).length,
+        items: normalized.filter(doc => !doc.isReturn).reduce((sum, doc) => sum + doc.items, 0)
       },
       days,
       transactions,
