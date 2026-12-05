@@ -143,7 +143,7 @@ async function handle(request, env) {
       headers: {
         "access-control-allow-origin": ALLOWED_ORIGIN,
         "access-control-allow-methods": "GET, OPTIONS",
-        "access-control-allow-headers": "Accept, Content-Type, ",
+        "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
         "access-control-max-age": "86400",
         "vary": "Origin"
       }
