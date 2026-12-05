@@ -66,10 +66,14 @@ async function cloudshopGet(path, params, token) {
     headers: { "X-CloudShop-API-Access-Token": token, "Accept": "application/json" }
   });
   if (!response.ok) {
-    const message = response.status === 401 ? "Cheia CloudShop este invalidă." :
-      response.status === 403 ? "Cheia CloudShop nu are permisiunile necesare." :
-      "CloudShop a răspuns cu HTTP " + response.status + ".";
-    throw new Error(message);
+    const responseText = await response.text();
+    let detail = responseText;
+    try {
+      const parsed = JSON.parse(responseText);
+      detail = parsed.error || parsed.message || JSON.stringify(parsed);
+    } catch (_) {}
+    detail = String(detail || "Fără detalii în răspuns.").slice(0, 700);
+    throw new Error("CloudShop " + path + " — HTTP " + response.status + ": " + detail);
   }
   return response.json();
 }
@@ -153,6 +157,38 @@ async function handle(request, env) {
   }
 
   const url = new URL(request.url);
+  if (url.searchParams.get("action") === "diagnostics") {
+    try {
+      const company = await cloudshopGet("/company", {}, env.CLOUDSHOP_API_TOKEN);
+      const storeMap = await fetchStores(env.CLOUDSHOP_API_TOKEN);
+      const currentUser = company?.currentUser || {};
+      return json({
+        ok: true,
+        checks: {
+          company: true,
+          stores: true
+        },
+        company: {
+          id: company?.id || null,
+          name: company?.settings?.company?.name || null,
+          currency: company?.settings?.company?.currency_iso || null,
+          timezone_offset_seconds: company?.settings?.company?.timezone ?? null
+        },
+        access: {
+          user_type: currentUser.type || null,
+          accessible_store_ids: Array.isArray(currentUser.stores) ? currentUser.stores : []
+        },
+        stores: Array.from(storeMap, ([id, name]) => ({ id, name })),
+        meta: { source: "CloudShop API", checked_at: new Date().toISOString() }
+      });
+    } catch (error) {
+      return json({
+        ok: false,
+        checks: { company: false, stores: false },
+        error: error.message || "Eroare la verificarea conexiunii CloudShop."
+      }, 502);
+    }
+  }
   const from = url.searchParams.get("from");
   const to = url.searchParams.get("to");
   if (!validDate(from) || !validDate(to) || from < "2026-09-01" || from > to) {
