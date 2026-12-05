@@ -12,7 +12,7 @@ function json(data, status = 200, origin = ALLOWED_ORIGIN) {
       "cache-control": "no-store",
       "access-control-allow-origin": origin,
       "access-control-allow-methods": "GET, OPTIONS",
-      "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
+      "access-control-allow-headers": "Accept, Content-Type, ",
       "vary": "Origin"
     }
   });
@@ -143,21 +143,17 @@ async function handle(request, env) {
       headers: {
         "access-control-allow-origin": ALLOWED_ORIGIN,
         "access-control-allow-methods": "GET, OPTIONS",
-        "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
+        "access-control-allow-headers": "Accept, Content-Type, ",
         "access-control-max-age": "86400",
         "vary": "Origin"
       }
     });
   }
   if (request.method !== "GET") return json({ error: "Metodă nepermisă." }, 405);
-  if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
+  if (!env.CLOUDSHOP_API_TOKEN) {
     return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
   }
-  if (request.headers.get("X-Dashboard-Key") !== env.DASHBOARD_ACCESS_KEY) {
-    return json({ error: "Acces neautorizat." }, 401);
-  }
-
-  const url = new URL(request.url);
+const url = new URL(request.url);
   if (url.searchParams.get("action") === "diagnostics") {
     try {
       const company = await cloudshopGet("/company", {}, env.CLOUDSHOP_API_TOKEN);
