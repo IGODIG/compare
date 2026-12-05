@@ -228,3 +228,59 @@ details.sec>div{margin-top:14px}
 /* MAGNET daily sales dashboard — existing graphite / yellow design language */
 .dashboard-page{max-width:1180px;margin:0 auto}.dashboard-intro{margin:8px 0 24px}.dashboard-intro h1{margin:8px 0;font-size:clamp(28px,4vw,42px);line-height:1.1}.dashboard-intro h1 em{font-style:normal;color:var(--warn)}.dashboard-intro p{max-width:720px;color:var(--mut);margin:0}.dashboard-filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}.dashboard-filters label{display:grid;gap:5px;color:var(--mut);font-size:12px;font-weight:800}.dashboard-filters input{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--ink);font:inherit}.dashboard-filters button{min-height:42px;padding:8px 18px;border:1px solid var(--y);border-radius:999px;background:var(--y);color:#111;font:inherit;font-weight:800;cursor:pointer}.dashboard-history,.dashboard-muted{color:var(--mut);font-size:12px}.dashboard-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:16px 0}.dashboard-summary article,.dashboard-panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}.dashboard-summary article{padding:18px}.dashboard-summary small{display:block;color:var(--mut);font-size:12px;font-weight:700}.dashboard-summary strong{display:block;margin-top:5px;font-size:clamp(22px,3vw,30px);font-weight:800}.dashboard-panel{padding:20px;margin:14px 0}.dashboard-panel>header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}.dashboard-panel h2{margin:3px 0 0;font-size:20px}.dashboard-empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);text-align:center}.dashboard-table-wrap{width:100%;overflow-x:auto}.dashboard-table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}.dashboard-table th,.dashboard-table td{padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}.dashboard-table th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}.dashboard-table tbody tr:last-child td{border-bottom:0}.dashboard-day-link{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:800;text-decoration:underline;text-decoration-color:var(--y);text-underline-offset:4px;cursor:pointer}.dashboard-footnote{margin:14px 2px;color:var(--mut);font-size:12px}@media(max-width:900px){.dashboard-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:640px){.dashboard-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-filters{align-items:stretch}.dashboard-filters label{flex:1 1 140px}.dashboard-history{flex-basis:100%}.dashboard-panel{padding:14px}.dashboard-table{font-size:12px}.dashboard-table th,.dashboard-table td{padding:10px 8px}}
 \n.site-footer .footer-dashboard-link{padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:800;letter-spacing:.08em;cursor:pointer;text-decoration:underline;text-decoration-color:var(--y);text-underline-offset:4px}.site-footer .footer-dashboard-link:hover{color:var(--y)}.site-footer .footer-dashboard-link:focus-visible{outline:2px solid var(--y);outline-offset:4px;border-radius:3px}\n
+
+/* MAGNET — premium dark analytics dashboard */
+.dashboard-page{
+ --dash-bg:#101113;--dash-card:#191b20;--dash-card2:#202329;--dash-line:#30343b;
+ --dash-muted:#a4a9b2;--dash-yellow:#ffd400;--dash-white:#f7f7f4;
+ color:var(--dash-white);background:radial-gradient(ellipse at 88% 0%,#29240b 0%,transparent 32%),var(--dash-bg);
+ padding:clamp(16px,3vw,36px);border:1px solid #292b30;border-radius:22px;min-height:72vh
+}
+.dashboard-page .dashboard-intro{margin:0 0 25px}
+.dashboard-page .dashboard-intro h1{font-size:clamp(34px,5vw,58px);line-height:1.04;letter-spacing:-.05em;margin:10px 0 12px}
+.dashboard-page .dashboard-intro h1 em{font-style:normal;color:var(--dash-yellow)}
+.dashboard-page .dashboard-intro p,.dashboard-footnote{color:var(--dash-muted)}
+.dashboard-controls,.dashboard-panel{background:linear-gradient(145deg,#1c1e23,#17191d);border:1px solid var(--dash-line);border-radius:17px;padding:clamp(14px,2vw,21px);margin:14px 0;box-shadow:0 12px 34px #00000020}
+.dashboard-date-presets,.dashboard-filter-row,.dashboard-tabs{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.dashboard-page button,.dashboard-page input,.dashboard-page select{font:inherit}
+.dashboard-page button{border:1px solid #41454d;background:#25282e;color:#f8f8f5;border-radius:10px;padding:10px 15px;cursor:pointer;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+.dashboard-page button:hover{border-color:var(--dash-yellow);transform:translateY(-2px);box-shadow:0 5px 18px #ffd40018}
+.dashboard-page button[aria-pressed=true]{background:var(--dash-yellow);border-color:var(--dash-yellow);color:#111;font-weight:750}
+.dashboard-filter-row{margin-top:15px;align-items:end}
+.dashboard-filter-row label,.dashboard-password,.dashboard-page .dashboard-panel label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:650;color:var(--dash-muted);flex:1 1 145px}
+.dashboard-page input,.dashboard-page select{background:#111317;color:#fff;border:1px solid #42464e;border-radius:10px;padding:11px 12px;min-width:0;outline:none}
+.dashboard-page input:focus,.dashboard-page select:focus{border-color:var(--dash-yellow);box-shadow:0 0 0 3px #ffd40020}
+.dashboard-password{max-width:320px;margin-top:14px}
+.dashboard-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:17px 0}
+.dashboard-kpi{position:relative;overflow:hidden;background:linear-gradient(145deg,#24272d,#191b20);border:1px solid #373b43;border-radius:16px;padding:18px;animation:magnet-rise .48s both}
+.dashboard-kpi:after{content:"";position:absolute;inset:auto -30px -48px auto;width:100px;height:100px;border-radius:50%;background:#ffd4000c;filter:blur(3px)}
+.dashboard-kpi small,.dashboard-kpi span{display:block;color:var(--dash-muted);font-size:12px}
+.dashboard-kpi strong{display:block;font-size:clamp(20px,2.4vw,29px);letter-spacing:-.035em;margin:11px 0 7px;color:#fff;overflow-wrap:anywhere}
+.dashboard-tabs{position:sticky;top:8px;z-index:4;background:#121316ed;backdrop-filter:blur(14px);padding:10px;border:1px solid var(--dash-line);border-radius:14px;margin:20px 0}
+.dashboard-view-content{animation:magnet-fade .28s ease}
+.dashboard-panel header{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.dashboard-panel h2{font-size:20px;letter-spacing:-.025em;margin:8px 0 15px}
+.dashboard-bars{height:225px;display:flex;align-items:end;gap:5px;overflow-x:auto;padding:15px 5px 5px}
+.dashboard-bar-item{height:100%;min-width:24px;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:8px;padding:0!important;border:0!important;background:transparent!important;color:var(--dash-muted)!important;font-size:10px}
+.dashboard-bar{height:var(--bar-height);min-height:3px;width:min(100%,24px);background:linear-gradient(180deg,#ffe66b,#ffd400 55%,#b88e00);border-radius:6px 6px 2px 2px;transform-origin:bottom;animation:magnet-grow .7s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 0 18px #ffd40020}
+.dashboard-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.dashboard-insight-grid .dashboard-panel{margin:0}
+.dashboard-progress{height:9px;background:#343840;border-radius:20px;overflow:hidden;margin:15px 0}
+.dashboard-progress i{display:block;height:100%;background:linear-gradient(90deg,#b88e00,#ffd400);border-radius:20px;transition:width .6s}
+.dashboard-table-wrap{overflow:auto;max-width:100%;border:1px solid var(--dash-line);border-radius:12px}
+.dashboard-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+.dashboard-table th,.dashboard-table td{padding:12px 14px;border-bottom:1px solid var(--dash-line);text-align:left}
+.dashboard-table th{color:var(--dash-muted);font-weight:650;background:#22252a;position:sticky;top:0}
+.dashboard-table tbody tr:hover{background:#ffffff08}
+.dashboard-page .dashboard-panel>button{margin-top:13px;background:var(--dash-yellow);color:#111;border-color:var(--dash-yellow);font-weight:800}
+@keyframes magnet-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes magnet-fade{from{opacity:0}to{opacity:1}}
+@keyframes magnet-grow{from{transform:scaleY(.04)}to{transform:scaleY(1)}}
+@media(max-width:720px){
+ .dashboard-page{padding:13px;border-radius:15px}.dashboard-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .dashboard-kpi{padding:13px}.dashboard-insight-grid{grid-template-columns:1fr}
+ .dashboard-tabs{position:static;overflow-x:auto;flex-wrap:nowrap}.dashboard-tabs button,.dashboard-date-presets button{white-space:nowrap}
+ .dashboard-filter-row{align-items:stretch}.dashboard-filter-row label{flex-basis:calc(50% - 8px)}
+ .dashboard-page .dashboard-panel{padding:13px}.dashboard-bars{height:185px}
+}
+@media(prefers-reduced-motion:reduce){.dashboard-page *{animation:none!important;transition:none!important}}
