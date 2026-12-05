@@ -227,7 +227,9 @@ details.sec>div{margin-top:14px}
 
 /* MAGNET daily sales dashboard — existing graphite / yellow design language */
 .dashboard-page{max-width:1180px;margin:0 auto}.dashboard-intro{margin:8px 0 24px}.dashboard-intro h1{margin:8px 0;font-size:clamp(28px,4vw,42px);line-height:1.1}.dashboard-intro h1 em{font-style:normal;color:var(--warn)}.dashboard-intro p{max-width:720px;color:var(--mut);margin:0}.dashboard-filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}.dashboard-filters label{display:grid;gap:5px;color:var(--mut);font-size:12px;font-weight:800}.dashboard-filters input{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--ink);font:inherit}.dashboard-filters button{min-height:42px;padding:8px 18px;border:1px solid var(--y);border-radius:999px;background:var(--y);color:#111;font:inherit;font-weight:800;cursor:pointer}.dashboard-history,.dashboard-muted{color:var(--mut);font-size:12px}.dashboard-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:16px 0}.dashboard-summary article,.dashboard-panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}.dashboard-summary article{padding:18px}.dashboard-summary small{display:block;color:var(--mut);font-size:12px;font-weight:700}.dashboard-summary strong{display:block;margin-top:5px;font-size:clamp(22px,3vw,30px);font-weight:800}.dashboard-panel{padding:20px;margin:14px 0}.dashboard-panel>header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}.dashboard-panel h2{margin:3px 0 0;font-size:20px}.dashboard-empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);text-align:center}.dashboard-table-wrap{width:100%;overflow-x:auto}.dashboard-table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}.dashboard-table th,.dashboard-table td{padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}.dashboard-table th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}.dashboard-table tbody tr:last-child td{border-bottom:0}.dashboard-day-link{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:800;text-decoration:underline;text-decoration-color:var(--y);text-underline-offset:4px;cursor:pointer}.dashboard-footnote{margin:14px 2px;color:var(--mut);font-size:12px}@media(max-width:900px){.dashboard-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:640px){.dashboard-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-filters{align-items:stretch}.dashboard-filters label{flex:1 1 140px}.dashboard-history{flex-basis:100%}.dashboard-panel{padding:14px}.dashboard-table{font-size:12px}.dashboard-table th,.dashboard-table td{padding:10px 8px}}
-\n.site-footer .footer-dashboard-link{padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:800;letter-spacing:.08em;cursor:pointer;text-decoration:underline;text-decoration-color:var(--y);text-underline-offset:4px}.site-footer .footer-dashboard-link:hover{color:var(--y)}.site-footer .footer-dashboard-link:focus-visible{outline:2px solid var(--y);outline-offset:4px;border-radius:3px}\n
+
+.site-footer .footer-dashboard-link{padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:800;letter-spacing:.08em;cursor:pointer;text-decoration:underline;text-decoration-color:var(--y);text-underline-offset:4px}.site-footer .footer-dashboard-link:hover{color:var(--y)}.site-footer .footer-dashboard-link:focus-visible{outline:2px solid var(--y);outline-offset:4px;border-radius:3px}
+
 
 /* MAGNET — premium dark analytics dashboard */
 .dashboard-page{
@@ -284,3 +286,25 @@ details.sec>div{margin-top:14px}
  .dashboard-page .dashboard-panel{padding:13px}.dashboard-bars{height:185px}
 }
 @media(prefers-reduced-motion:reduce){.dashboard-page *{animation:none!important;transition:none!important}}
+
+
+/* Dashboard access and mobile navigation */
+.dashboard-page .dashboard-login{
+ max-width:560px;margin:26px auto 34px;padding:clamp(22px,4vw,34px);
+ background:linear-gradient(145deg,#202329,#17191d);border:1px solid #41454d;
+ border-radius:20px;box-shadow:0 18px 50px #0007
+}
+.dashboard-page .dashboard-login h2{font-size:clamp(23px,3vw,30px);margin:0 0 8px}
+.dashboard-page .dashboard-login>p{color:var(--dash-muted);margin:8px 0 18px}
+.dashboard-page #dashboard-login-form{display:flex;gap:10px;align-items:stretch}
+.dashboard-page #dashboard-key{flex:1;min-width:0;font-size:16px}
+.dashboard-page #dashboard-login-form button{background:var(--dash-yellow);color:#111;border-color:var(--dash-yellow);font-weight:800;padding-inline:22px}
+.dashboard-page #dashboard-login-status{min-height:1.3em;color:var(--dash-yellow);font-size:13px;margin:12px 0 0}
+.dashboard-page [hidden]{display:none!important}
+@media(max-width:720px){
+ .dashboard-page #dashboard-login-form{flex-direction:column}
+ .dashboard-page #dashboard-login-form button{width:100%;min-height:48px}
+ .dashboard-page .dashboard-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:7px}
+ .dashboard-page .dashboard-tabs button{white-space:normal;min-width:0;padding:11px 7px;font-size:13px;line-height:1.2}
+ .dashboard-page .dashboard-intro p{font-size:16px;line-height:1.55}
+}
