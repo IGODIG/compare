@@ -12,7 +12,7 @@ function json(data, status = 200, origin = ALLOWED_ORIGIN) {
       "cache-control": "no-store",
       "access-control-allow-origin": origin,
       "access-control-allow-methods": "GET, OPTIONS",
-      "access-control-allow-headers": "Accept, Content-Type, ",
+      "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
       "vary": "Origin"
     }
   });
@@ -153,7 +153,11 @@ async function handle(request, env) {
   if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
   }
-const url = new URL(request.url);
+const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
+  if (suppliedKey !== env.DASHBOARD_ACCESS_KEY) {
+    return json({ error: "Parolă incorectă." }, 401);
+  }
+  const url = new URL(request.url);
   if (url.searchParams.get("action") === "diagnostics") {
     try {
       const company = await cloudshopGet("/company", {}, env.CLOUDSHOP_API_TOKEN);
