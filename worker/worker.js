@@ -150,7 +150,7 @@ async function handle(request, env) {
     });
   }
   if (request.method !== "GET") return json({ error: "Metodă nepermisă." }, 405);
-  if (!env.CLOUDSHOP_API_TOKEN) {
+  if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
   }
 const url = new URL(request.url);
