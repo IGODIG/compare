@@ -1,0 +1,223 @@
+const API_BASE = "https://connect-api.cloudshop.ru/api/v4";
+const ALLOWED_ORIGIN = "https://igodig.github.io";
+const TIME_ZONE = "Europe/Chisinau";
+const MAX_RANGE_DAYS = 120;
+const PAGE_SIZE = 100;
+
+function json(data, status = 200, origin = ALLOWED_ORIGIN) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "access-control-allow-origin": origin,
+      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
+      "vary": "Origin"
+    }
+  });
+}
+
+function validDate(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value || "") &&
+    !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+}
+
+function addDays(date, days) {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function dateInZone(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(d);
+  const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+  return p.year + "-" + p.month + "-" + p.day;
+}
+
+function timeInZone(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("ro-MD", {
+    timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hour12: false
+  }).format(d);
+}
+
+function unwrapRows(payload) {
+  if (Array.isArray(payload)) return payload;
+  for (const key of ["data", "documents", "sales", "items", "results"]) {
+    if (Array.isArray(payload?.[key])) return payload[key];
+  }
+  return [];
+}
+
+async function cloudshopGet(path, params, token) {
+  const url = new URL(API_BASE + path);
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") {
+      url.searchParams.set(key, String(value));
+    }
+  }
+  const response = await fetch(url, {
+    headers: { "X-CloudShop-API-Access-Token": token, "Accept": "application/json" }
+  });
+  if (!response.ok) {
+    const message = response.status === 401 ? "Cheia CloudShop este invalidă." :
+      response.status === 403 ? "Cheia CloudShop nu are permisiunile necesare." :
+      "CloudShop a răspuns cu HTTP " + response.status + ".";
+    throw new Error(message);
+  }
+  return response.json();
+}
+
+async function fetchPaged(path, params, token) {
+  const all = [];
+  for (let offset = 0; offset < 10000; offset += PAGE_SIZE) {
+    const payload = await cloudshopGet(path, { ...params, limit: PAGE_SIZE, offset }, token);
+    const rows = unwrapRows(payload);
+    all.push(...rows);
+    if (rows.length < PAGE_SIZE) break;
+    if (offset + PAGE_SIZE >= 10000) throw new Error("Prea multe documente pentru o singură interogare. Restrânge intervalul.");
+  }
+  return all;
+}
+
+async function fetchStores(token) {
+  const payload = await cloudshopGet("/stores", { limit: 1000, offset: 0 }, token);
+  const rows = Array.isArray(payload?.shops) ? payload.shops : unwrapRows(payload);
+  return new Map(rows.map(store => [String(store.id), store.name || store.address || String(store.id)]));
+}
+
+function number(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function normalizeDocument(doc, stores) {
+  const timestamp = doc.processed_at || doc.timeline?.processed_at ||
+    doc.created_at || doc.timeline?.created_at;
+  const date = dateInZone(timestamp);
+  if (!date) return null;
+
+  const lines = Array.isArray(doc.line_items) ? doc.line_items : [];
+  const items = lines.reduce((sum, line) => sum + Math.abs(number(line.quantity)), 0);
+  const storeId = doc.location_id || doc.references?.store?.id ||
+    doc.references?.store_id || "";
+  const employee = doc.actor?.name || doc.actor?.email ||
+    doc.user?.name || doc.user_name || doc.user_id || "—";
+
+  return {
+    id: String(doc.id || doc.uuid || doc.order_number || doc.name || ""),
+    date,
+    time: timeInZone(timestamp),
+    total: number(doc.total_price),
+    items,
+    receipt: doc.order_number || doc.name || doc.id || "—",
+    employee,
+    store: stores.get(String(storeId)) || doc.references?.store?.name || "—",
+    lines: lines.map(line => ({
+      product: line.title || line.name || "Produs",
+      quantity: Math.abs(number(line.quantity)),
+      price: number(line.price) * Math.abs(number(line.quantity))
+    }))
+  };
+}
+
+async function handle(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin nepermis." }, 403, ALLOWED_ORIGIN);
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "access-control-allow-origin": ALLOWED_ORIGIN,
+        "access-control-allow-methods": "GET, OPTIONS",
+        "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
+        "access-control-max-age": "86400",
+        "vary": "Origin"
+      }
+    });
+  }
+  if (request.method !== "GET") return json({ error: "Metodă nepermisă." }, 405);
+  if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
+    return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
+  }
+  if (request.headers.get("X-Dashboard-Key") !== env.DASHBOARD_ACCESS_KEY) {
+    return json({ error: "Acces neautorizat." }, 401);
+  }
+
+  const url = new URL(request.url);
+  const from = url.searchParams.get("from");
+  const to = url.searchParams.get("to");
+  if (!validDate(from) || !validDate(to) || from < "2026-09-01" || from > to) {
+    return json({ error: "Interval invalid. Data minimă este 2026-09-01." }, 400);
+  }
+  const rangeDays = Math.floor((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000) + 1;
+  if (rangeDays > MAX_RANGE_DAYS) return json({ error: "Intervalul solicitat este prea mare." }, 400);
+
+  try {
+    const stores = await fetchStores(env.CLOUDSHOP_API_TOKEN);
+    const documents = [];
+    for (let start = from; start <= to;) {
+      const end = [addDays(start, 30), to].sort()[0];
+      const batch = await fetchPaged("/documents/sales", {
+        time_start: start + " 00:00:00",
+        time_end: end + " 23:59:59",
+        include_inventory_movements: true
+      }, env.CLOUDSHOP_API_TOKEN);
+      documents.push(...batch);
+      start = addDays(end, 1);
+    }
+
+    const normalized = documents
+      .filter(doc => !doc.deleted && doc.document_flags?.deleted !== true)
+      .map(doc => normalizeDocument(doc, stores))
+      .filter(doc => doc && doc.date >= from && doc.date <= to);
+
+    const byDay = new Map();
+    for (const doc of normalized) {
+      const day = byDay.get(doc.date) || { date: doc.date, total: 0, receipts: 0, items: 0 };
+      day.total += doc.total;
+      day.receipts += 1;
+      day.items += doc.items;
+      byDay.set(doc.date, day);
+    }
+    const days = [];
+    for (let date = from; date <= to; date = addDays(date, 1)) {
+      const day = byDay.get(date);
+      days.push(day || { date, total: 0, receipts: 0, items: 0 });
+    }
+
+    const transactions = normalized.flatMap(doc => {
+      const lines = doc.lines.length ? doc.lines : [{ product: "Vânzare", quantity: doc.items, price: doc.total }];
+      return lines.map(line => ({
+        time: doc.time, product: line.product, quantity: line.quantity,
+        price: line.price, employee: doc.employee, store: doc.store, receipt: doc.receipt
+      }));
+    }).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+
+    return json({
+      summary: {
+        total_sales: normalized.reduce((sum, doc) => sum + doc.total, 0),
+        receipts: normalized.length,
+        items: normalized.reduce((sum, doc) => sum + doc.items, 0)
+      },
+      days,
+      transactions,
+      meta: { from, to, timezone: TIME_ZONE, source: "CloudShop" }
+    });
+  } catch (error) {
+    return json({ error: error.message || "Eroare la citirea datelor CloudShop." }, 502);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    return handle(request, env);
+  }
+};
