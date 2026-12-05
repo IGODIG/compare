@@ -124,6 +124,7 @@ function normalizeDocument(doc, stores, isReturn = false) {
     receipt: doc.order_number || doc.name || doc.id || "—",
     employee,
     store: stores.get(String(storeId)) || doc.references?.store?.name || "—",
+    storeId: String(storeId || ""),
     lines: lines.map(line => ({
       product: line.title || line.name || "Produs",
       quantity: Math.abs(number(line.quantity)),
@@ -191,8 +192,8 @@ async function handle(request, env) {
   }
   const from = url.searchParams.get("from");
   const to = url.searchParams.get("to");
-  if (!validDate(from) || !validDate(to) || from < "2026-09-01" || from > to) {
-    return json({ error: "Interval invalid. Data minimă este 2026-09-01." }, 400);
+  if (!validDate(from) || !validDate(to) || from > to) {
+    return json({ error: "Interval invalid. Verifică datele selectate." }, 400);
   }
   const rangeDays = Math.floor((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000) + 1;
   if (rangeDays > MAX_RANGE_DAYS) return json({ error: "Intervalul solicitat este prea mare." }, 400);
@@ -253,10 +254,10 @@ async function handle(request, env) {
     const transactions = normalized.flatMap(doc => {
       const lines = doc.lines.length ? doc.lines : [{ product: doc.isReturn ? "Retur" : "Vânzare", quantity: doc.items, price: doc.total }];
       return lines.map(line => ({
-        time: doc.time, product: line.product, quantity: line.quantity,
+        date: doc.date, time: doc.time, product: line.product, quantity: line.quantity,
         price: doc.isReturn ? -Math.abs(line.price) : Math.abs(line.price),
         type: doc.isReturn ? "return" : "sale",
-        employee: doc.employee, store: doc.store, receipt: doc.receipt
+        employee: doc.employee, store: doc.store, storeId: doc.storeId || "", receipt: doc.receipt
       }));
     }).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
 
