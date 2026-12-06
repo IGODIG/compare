@@ -68,3 +68,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(min-width:700px){.parts{grid-template-columns:1fr 1fr 1fr}.level-stats{grid-template-columns:repeat(4,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .embed .top-row{display:none}.embed .top{position:static;border:0;background:none}.embed .store-tabs{padding:0 0 4px}.embed .wrap{padding:12px 0 8px}
+.plan-line{margin:10px 0 0;font-size:13px}
+.cal-day.plan{background:transparent;border:1.5px dashed #22e6df99;color:var(--ink)}
+.cal-day.plan i{color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:0}
+.cal-day.missed{background:#2a1d1d;border-color:#5a2d2d}
+.cal-day.worked:not(.l1):not(.l2):not(.l3):not(.l4) i{color:var(--cyan)}
+.team-scroll{overflow-x:auto;margin:0 -6px;padding:0 6px 4px;-webkit-overflow-scrolling:touch}
+.team{border-collapse:separate;border-spacing:3px;font-size:12px}
+.team th{font-weight:800;color:var(--muted);text-align:center;min-width:28px}.team th small{font-weight:600;font-size:10px}
+.team tbody th{position:sticky;left:0;background:var(--panel);color:var(--ink);padding-right:4px}
+.team td{width:28px;height:30px;text-align:center;border-radius:8px;font-weight:800}
+.team .c-me{background:var(--yellow);color:#111}.team .c-o{background:var(--panel-2);color:var(--muted)}.team .c-x{background:#3a1f22;color:#f87171}
+.team .t{outline:2px solid var(--cyan);outline-offset:-1px}.team th.t{color:var(--cyan);outline:0}
+.legend{font-size:12px;margin:8px 0 0}
+.wrap>*{min-width:0}.team-scroll{max-width:100%}

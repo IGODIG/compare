@@ -8,7 +8,7 @@ const lei = (v) => Math.round(Number(v) || 0).toLocaleString("ro-MD") + " L";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");
-const state = { data: null, store: localStorage.getItem("salary-store") || "", selected: null, shown: new Map(), lastLevel: new Map(), error: "" };
+const state = { data: null, person: localStorage.getItem("salary-person") || "", scrolled: false, selected: null, shown: new Map(), lastLevel: new Map(), error: "" };
 
 async function load() {
   try {
@@ -16,7 +16,6 @@ async function load() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Nu s-au putut încărca datele.");
     state.data = data; state.error = "";
-    if (!state.data.stores.some((s) => s.store === state.store)) state.store = state.data.stores[0]?.store || "";
   } catch (err) { state.error = err.message; }
   render();
 }
@@ -24,83 +23,104 @@ async function load() {
 function levelOf(net, levels) { let l = 0; levels.forEach((v, i) => { if (net >= v) l = i + 1; }); return l; }
 const dayLabel = (iso, opts) => new Intl.DateTimeFormat("ro-MD", { timeZone: "UTC", ...opts }).format(new Date(iso + "T12:00:00Z"));
 
+const shortStore = (s) => s.replace(/^MAGNET\s*/i, "M");
+function people() {
+  const d = state.data, staff = d.staff || {};
+  return Object.entries(staff).filter(([c]) => (d.schedule || []).some((e) => e.code === c));
+}
 function renderTabs() {
-  const stores = state.data?.stores || [];
-  $("#store-tabs").innerHTML = stores.map((s) => `<button type="button" data-store="${esc(s.store)}" aria-pressed="${s.store === state.store}">${esc(s.store)}</button>`).join("");
+  const list = state.data ? people() : [];
+  $("#store-tabs").style.gridTemplateColumns = `repeat(${Math.max(1, list.length)},1fr)`;
+  $("#store-tabs").innerHTML = list.map(([c, name]) => `<button type="button" data-person="${esc(c)}" aria-pressed="${c === state.person}">${esc(name)}</button>`).join("");
+}
+
+// Pay for one shift: fixed + % of that store's day sales + bonus per level.
+function shiftPay(d, store, date) {
+  const st = d.stores.find((x) => x.store === store); if (!st) return null;
+  const row = st.days.find((x) => x.date === date) || { net: 0, worked: false };
+  const lvl = levelOf(row.net, d.levels), B = d.levelBonus ?? 25;
+  return { st, net: row.net, worked: row.worked, lvl, fixed: st.daily, share: row.net * st.percent / 100, bonus: lvl * B, pay: row.worked ? st.daily + row.net * st.percent / 100 + lvl * B : 0 };
 }
 
 function render() {
-  renderTabs();
   const view = $("#view");
-  if (!state.data) { view.innerHTML = state.error ? `<section class="card"><h2>Momentan nu se pot afișa datele</h2><p class="muted">${esc(state.error)}</p></section>` : view.innerHTML; return; }
-  const d = state.data, s = d.stores.find((x) => x.store === state.store);
-  if (!s) return;
-  const levels = d.levels, top = levels[levels.length - 1], B = d.levelBonus ?? 25;
-  const bonusOf = (net) => levelOf(net, levels) * B;
-  const todayRow = s.days.find((x) => x.date === d.today) || { date: d.today, net: 0, worked: false };
-  const todayEarn = todayRow.worked ? s.daily + todayRow.net * s.percent / 100 + bonusOf(todayRow.net) : 0;
-  const lvl = levelOf(todayRow.net, levels), next = levels[lvl];
-  const pctBar = Math.min(100, todayRow.net / top * 100);
-  const fixed = s.daysWorked * s.daily, share = s.monthNet * s.percent / 100, bonus = s.bonus ?? s.days.reduce((a, x) => a + (x.worked ? bonusOf(x.net) : 0), 0);
+  if (!state.data) { renderTabs(); if (state.error) view.innerHTML = `<section class="card"><h2>Momentan nu se pot afișa datele</h2><p class="muted">${esc(state.error)}</p></section>`; return; }
+  const d = state.data, list = people();
+  if (!list.some(([c]) => c === state.person)) state.person = list[0]?.[0] || "";
+  renderTabs();
+  if (!state.person) { view.innerHTML = `<section class="card"><h2>Graficul lunii nu e încă publicat</h2></section>`; return; }
+  const name = d.staff[state.person], levels = d.levels, top = levels[levels.length - 1], B = d.levelBonus ?? 25;
+  const mine = (d.schedule || []).filter((e) => e.code === state.person);
+  const shifts = mine.map((e) => ({ ...e, past: e.date <= d.today, ...(e.date <= d.today ? shiftPay(d, e.store, e.date) : {}) }));
+  const done = shifts.filter((x) => x.past), future = shifts.filter((x) => !x.past);
+  const total = done.reduce((s, x) => s + (x.pay || 0), 0);
+  const sum = (k) => done.reduce((s, x) => s + (x.worked ? x[k] : 0), 0);
   const monthName = dayLabel(d.today, { month: "long" });
+  const todayShift = shifts.find((x) => x.date === d.today);
+  const nextShift = future[0];
 
-  // celebrate a new level reached while the page is open
-  const prevLvl = state.lastLevel.get(s.store);
-  if (prevLvl != null && lvl > prevLvl) celebrate();
-  state.lastLevel.set(s.store, lvl);
-
-  // calendar
-  const first = new Date(d.month + "-01T12:00:00Z"), daysIn = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-  const offset = (first.getUTCDay() + 6) % 7;
-  const byDate = new Map(s.days.map((x) => [x.date, x]));
-  let cells = "";
-  for (let i = 0; i < offset; i++) cells += `<span class="cal-empty"></span>`;
-  for (let n = 1; n <= daysIn; n++) {
-    const iso = `${d.month}-${String(n).padStart(2, "0")}`, row = byDate.get(iso), future = iso > d.today;
-    const l = row?.worked ? levelOf(row.net, levels) : -1;
-    cells += `<button type="button" class="cal-day ${future ? "future" : row?.worked ? "worked l" + l : "off"}${iso === d.today ? " today" : ""}${state.selected === iso ? " sel" : ""}" data-day="${iso}" ${future ? "disabled" : ""}><b>${n}</b>${row?.worked && l > 0 ? `<i>${"★".repeat(l)}</i>` : ""}</button>`;
+  let todayHtml;
+  if (todayShift) {
+    const t = todayShift, lvl = t.lvl, next = levels[lvl], pctBar = Math.min(100, t.net / top * 100);
+    const prev = state.lastLevel.get(state.person); if (prev != null && lvl > prev) celebrate(); state.lastLevel.set(state.person, lvl);
+    todayHtml = `<section class="card today-card">
+    <div class="row-head"><h2>Azi · ${esc(t.store)}</h2><span class="muted">${t.worked ? "tura e deschisă" : "tura nu e deschisă încă"}</span></div>
+    <div class="today-net"><span data-count="today-${esc(state.person)}" data-value="${t.net}">${lei(t.net)}</span><small>vânzări</small></div>
+    <div class="levels"><div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
+      ${levels.map((v, i) => `<span class="mark${t.net >= v ? " hit" : ""}" style="left:${(v / top * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join("")}</div>
+      <div class="ticks">${levels.map((v) => `<span style="left:${(v / top * 100).toFixed(2)}%">${(v / 1000).toLocaleString("ro-MD")}k</span>`).join("")}</div></div>
+    <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : "Primul nivel: " + lei(levels[0])}${next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} L)` : " · nivel maxim! 🔥"}</p>
+    <div class="earn">Azi câștigi <b class="gold">${lei(t.pay)}</b>${t.worked ? ` <span class="muted">(${lei(t.fixed)} + ${t.st.percent}% din vânzări${lvl ? " + bonus " + lei(t.bonus) : ""})</span>` : ""}</div>
+  </section>`;
+  } else {
+    todayHtml = `<section class="card today-card"><div class="row-head"><h2>Azi ești liberă 🌿</h2></div><p class="muted">${nextShift ? `Următoarea tură: <b>${esc(dayLabel(nextShift.date, { weekday: "long", day: "numeric", month: "long" }))}</b> la ${esc(nextShift.store)}.` : "Nu mai ai ture luna aceasta."}</p></section>`;
   }
-  const sel = state.selected && byDate.get(state.selected);
-  const selHtml = state.selected ? (sel?.worked
-    ? `<b>${esc(dayLabel(state.selected, { weekday: "long", day: "numeric", month: "long" }))}</b> · vânzări ${lei(sel.net)} · câștig <b class="gold">${lei(s.daily + sel.net * s.percent / 100 + bonusOf(sel.net))}</b>${levelOf(sel.net, levels) ? ` · nivel ${lei(levels[levelOf(sel.net, levels) - 1])}` : ""}`
-    : `<b>${esc(dayLabel(state.selected, { weekday: "long", day: "numeric", month: "long" }))}</b> · zi fără tură`) : "Atinge o zi ca să vezi cât ai câștigat.";
-  const counts = levels.map((v) => s.days.filter((x) => x.worked && x.net >= v).length);
 
-  $("#view").innerHTML = `
+  // calendar of my shifts
+  const first = new Date(d.month + "-01T12:00:00Z"), daysIn = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const offset = (first.getUTCDay() + 6) % 7, byDate = new Map(shifts.map((x) => [x.date, x]));
+  let cells = ""; for (let i = 0; i < offset; i++) cells += `<span class="cal-empty"></span>`;
+  for (let n = 1; n <= daysIn; n++) {
+    const iso = `${d.month}-${String(n).padStart(2, "0")}`, x = byDate.get(iso);
+    const cls = !x ? "off" : !x.past ? "plan" : x.worked ? "worked l" + x.lvl : "missed";
+    cells += `<button type="button" class="cal-day ${cls}${iso === d.today ? " today" : ""}${state.selected === iso ? " sel" : ""}" data-day="${iso}"><b>${n}</b>${x ? `<i>${x.past && x.worked && x.lvl ? "★".repeat(x.lvl) : shortStore(x.store)}</i>` : ""}</button>`;
+  }
+  const sx = state.selected && byDate.get(state.selected), sl = state.selected && dayLabel(state.selected, { weekday: "long", day: "numeric", month: "long" });
+  const selHtml = !state.selected ? "Atinge o zi ca să vezi cât ai câștigat." : !sx ? `<b>${esc(sl)}</b> · zi liberă`
+    : !sx.past ? `<b>${esc(sl)}</b> · tură planificată la ${esc(sx.store)}`
+    : sx.worked ? `<b>${esc(sl)}</b> · ${esc(sx.store)} · vânzări ${lei(sx.net)} · câștig <b class="gold">${lei(sx.pay)}</b>${sx.lvl ? ` (bonus ${lei(sx.bonus)})` : ""}` : `<b>${esc(sl)}</b> · ${esc(sx.store)} · fără vânzări`;
+
+  // team schedule (whole month)
+  const stores = [...new Set((d.schedule || []).map((e) => e.store))].sort();
+  const sched = new Map((d.schedule || []).map((e) => [e.date + "|" + e.store, e.code]));
+  const dates = Array.from({ length: daysIn }, (_, i) => `${d.month}-${String(i + 1).padStart(2, "0")}`);
+  const team = `<div class="team-scroll"><table class="team"><thead><tr><th></th>${dates.map((x) => `<th class="${x === d.today ? "t" : ""}">${Number(x.slice(8))}<br><small>${esc(dayLabel(x, { weekday: "narrow" }))}</small></th>`).join("")}</tr></thead><tbody>${stores.map((st) => `<tr><th>${esc(shortStore(st))}</th>${dates.map((x) => { const c = sched.get(x + "|" + st) || ""; return `<td class="c-${c === "X" ? "x" : c === state.person ? "me" : c ? "o" : "n"}${x === d.today ? " t" : ""}">${c === "X" ? "–" : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="muted legend">${Object.entries(d.staff).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" · ")} · – închis</p>`;
+
+  view.innerHTML = `
   <section class="card hero">
-    <span class="kicker">Salariul de ${esc(monthName)} · ${esc(s.store)}</span>
-    <div class="big"><span data-count="salary-${esc(s.store)}" data-value="${s.salary}">${lei(s.salary)}</span></div>
+    <span class="kicker">Salariul de ${esc(monthName)} · ${esc(name)}</span>
+    <div class="big"><span data-count="salary-${esc(state.person)}" data-value="${total}">${lei(total)}</span></div>
     <div class="parts">
-      <span><b>${s.daysWorked}</b> ${s.daysWorked === 1 ? "zi" : "zile"} × ${lei(s.daily)} = <b>${lei(fixed)}</b></span>
-      <span><b>${s.percent}%</b> din ${lei(s.monthNet)} = <b>${lei(share)}</b></span>
-      <span>🏆 bonus niveluri = <b class="gold">${lei(bonus)}</b> <small class="muted">(${B} L / nivel / zi)</small></span>
+      <span><b>${done.filter((x) => x.worked).length}</b> ture × fix = <b>${lei(sum("fixed"))}</b></span>
+      <span>% din vânzări = <b>${lei(sum("share"))}</b></span>
+      <span>🏆 bonus niveluri = <b class="gold">${lei(sum("bonus"))}</b></span>
     </div>
+    <p class="muted plan-line">${future.length ? `Mai ai <b>${future.length}</b> ${future.length === 1 ? "tură" : "ture"} în ${esc(monthName)} — fiecare aduce minim ${[...new Set(future.map((x) => lei((d.stores.find((s) => s.store === x.store) || {}).daily)))].join(" / ")} + procent + bonus.` : "Toate turele lunii sunt încheiate."}</p>
   </section>
-
-  <section class="card today-card">
-    <div class="row-head"><h2>Azi</h2><span class="muted">${todayRow.worked ? "tura e deschisă" : "tura nu e deschisă încă"}</span></div>
-    <div class="today-net"><span data-count="today-${esc(s.store)}" data-value="${todayRow.net}">${lei(todayRow.net)}</span><small>vânzări</small></div>
-    <div class="levels">
-      <div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
-        ${levels.map((v, i) => `<span class="mark${todayRow.net >= v ? " hit" : ""}" style="left:${(v / top * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join("")}
-      </div>
-      <div class="ticks">${levels.map((v) => `<span style="left:${(v / top * 100).toFixed(2)}%">${(v / 1000).toLocaleString("ro-MD")}k</span>`).join("")}</div>
-    </div>
-    <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> atins · bonus <b class="gold">+${lei(lvl * B)}</b>` : "Primul nivel: " + lei(levels[0])}${next ? ` · mai ai <b>${lei(next - todayRow.net)}</b> până la ${lei(next)} (+${B} L)` : " · nivel maxim! 🔥"}</p>
-    <div class="earn">Azi câștigi <b class="gold">${lei(todayEarn)}</b>${todayRow.worked ? ` <span class="muted">(${lei(s.daily)} + ${s.percent}% din vânzări${lvl ? " + bonus " + lei(lvl * B) : ""})</span>` : ""}</div>
-  </section>
-
+  ${todayHtml}
   <section class="card">
-    <div class="row-head"><h2>Luna ${esc(monthName)}</h2><span class="muted">★ = nivel atins</span></div>
+    <div class="row-head"><h2>Turele mele · ${esc(monthName)}</h2><span class="muted">${shifts.length} ture</span></div>
     <div class="cal-head">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div>
     <div class="cal">${cells}</div>
     <p class="sel-line">${selHtml}</p>
-    <div class="level-stats">${levels.map((v, i) => `<span class="ls l${i + 1}"><b>${counts[i]}</b> ${counts[i] === 1 ? "zi" : "zile"} peste ${lei(v)}</span>`).join("")}</div>
   </section>
-  <p class="foot muted">Se actualizează singur la fiecare minut. Salariul = zile lucrate × ${lei(s.daily)} + ${s.percent}% din vânzările lunii + ${B} L pentru fiecare nivel atins într-o zi.</p>`;
+  <section class="card"><div class="row-head"><h2>Graficul echipei</h2></div>${team}</section>
+  <p class="foot muted">Se actualizează singur la fiecare minut. Câștigul unei ture = fix (MAGNET 1: 150 L, MAGNET 2: 200 L) + procent (7% / 5%) din vânzările magazinului în ziua respectivă + ${B} L pentru fiecare nivel atins.</p>`;
 
   $("#updated").textContent = d.updatedAt ? "Actualizat " + new Date(d.updatedAt.replace(" ", "T") + "Z").toLocaleTimeString("ro-MD", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Chisinau" }) : "";
   animate();
+  const tt = document.querySelector(".team th.t"); if (tt && !state.scrolled) { state.scrolled = true; tt.closest(".team-scroll").scrollLeft = tt.offsetLeft - 60; }
 }
 
 function animate() {
@@ -123,8 +143,8 @@ function celebrate() {
 }
 
 document.addEventListener("click", (e) => {
-  const tab = e.target.closest("[data-store]");
-  if (tab) { state.store = tab.dataset.store; localStorage.setItem("salary-store", state.store); state.selected = null; render(); return; }
+  const tab = e.target.closest("[data-person]");
+  if (tab) { state.person = tab.dataset.person; localStorage.setItem("salary-person", state.person); state.selected = null; render(); return; }
   const day = e.target.closest("[data-day]");
   if (day && !day.disabled) { state.selected = state.selected === day.dataset.day ? null : day.dataset.day; render(); }
 });
