@@ -34,11 +34,11 @@ function renderTabs() {
   $("#store-tabs").innerHTML = list.map(([c, name]) => `<button type="button" data-person="${esc(c)}" aria-pressed="${c === state.person}">${esc(name)}</button>`).join("");
 }
 
-// Pay for one shift: fixed + % of that store's day sales + bonus per level.
+// Pay for one shift comes ready from the Worker.
 function shiftPay(d, store, date) {
   const st = d.stores.find((x) => x.store === store); if (!st) return null;
   const row = st.days.find((x) => x.date === date) || { net: 0, worked: false };
-  const p = d.pay?.[date + "|" + store] || { fixed: 0, share: 0, bonus: 0, pay: 0 };
+  const p = d.pay?.[date + "|" + store] || { bonus: 0, pay: 0 };
   return { st, net: row.net, worked: row.worked, lvl: levelOf(row.net, d.levels), ...p };
 }
 
@@ -70,7 +70,7 @@ function render() {
       ${levels.map((v, i) => `<span class="mark${t.net >= v ? " hit" : ""}" style="left:${(v / top * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join("")}</div>
       <div class="ticks">${levels.map((v) => `<span style="left:${(v / top * 100).toFixed(2)}%">${(v / 1000).toLocaleString("ro-MD")}k</span>`).join("")}</div></div>
     <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : "Primul nivel: " + lei(levels[0])}${next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} L)` : " · nivel maxim! 🔥"}</p>
-    <div class="earn">Azi câștigi <b class="gold">${lei(t.pay)}</b>${t.worked ? ` <span class="muted">(${lei(t.fixed)} fix + ${lei(t.share)} din vânzări${lvl ? " + bonus " + lei(t.bonus) : ""})</span>` : ""}</div>
+    <div class="earn">Azi câștigi <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ""}</div>
   </section>`;
   } else {
     todayHtml = `<section class="card today-card"><div class="row-head"><h2>Azi ești liberă 🌿</h2></div><p class="muted">${nextShift ? `Următoarea tură: <b>${esc(dayLabel(nextShift.date, { weekday: "long", day: "numeric", month: "long" }))}</b> la ${esc(nextShift.store)}.` : "Nu mai ai ture luna aceasta."}</p></section>`;
@@ -105,11 +105,10 @@ function render() {
     <span class="kicker">Salariul de ${esc(monthName)} · ${esc(name)}</span>
     <div class="big"><span data-count="salary-${esc(state.person)}" data-value="${total}">${lei(total)}</span></div>
     <div class="parts">
-      <span><b>${done.filter((x) => x.worked).length}</b> ture × fix = <b>${lei(sum("fixed"))}</b></span>
-      <span>din vânzări = <b>${lei(sum("share"))}</b></span>
-      <span>🏆 bonus niveluri = <b class="gold">${lei(sum("bonus"))}</b></span>
+      <span><b>${done.filter((x) => x.worked).length}</b> ${done.filter((x) => x.worked).length === 1 ? "tură lucrată" : "ture lucrate"}</span>
+      <span>🏆 din care bonus niveluri: <b class="gold">${lei(sum("bonus"))}</b></span>
     </div>
-    <p class="muted plan-line">${future.length ? `Mai ai <b>${future.length}</b> ${future.length === 1 ? "tură" : "ture"} în ${esc(monthName)} — fiecare aduce fix + vânzări + bonus.` : "Toate turele lunii sunt încheiate."}</p>
+    <p class="muted plan-line">${future.length ? `Mai ai <b>${future.length}</b> ${future.length === 1 ? "tură" : "ture"} în ${esc(monthName)}. Cu cât vinzi mai mult, cu atât câștigi mai mult.` : "Toate turele lunii sunt încheiate."}</p>
   </section>
   ${todayHtml}
   <section class="card">
@@ -119,7 +118,7 @@ function render() {
     <p class="sel-line">${selHtml}</p>
   </section>
   <section class="card"><div class="row-head"><h2>Graficul echipei</h2></div>${team}</section>
-  <p class="foot muted">Se actualizează singur la fiecare minut. Câștigul unei ture = fix + partea ta din vânzările magazinului în ziua respectivă + ${B} L pentru fiecare nivel atins.</p>`;
+  <p class="foot muted">Se actualizează singur la fiecare minut. Câștigul crește cu fiecare vânzare din tura ta, plus ${B} L bonus pentru fiecare nivel atins.</p>`;
 
   $("#updated").textContent = d.updatedAt ? "Actualizat " + new Date(d.updatedAt.replace(" ", "T") + "Z").toLocaleTimeString("ro-MD", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Chisinau" }) : "";
   animate();
