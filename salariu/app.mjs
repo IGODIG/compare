@@ -62,18 +62,23 @@ function render() {
   const todayShift = shifts.find((x) => x.date === d.today);
   const nextShift = future[0];
 
+  // The day card follows the tapped shift; otherwise it shows today.
+  const picked = state.selected && state.selected !== d.today ? shifts.find((x) => x.date === state.selected && x.past) : null;
+  const focus = picked || todayShift;
   let todayHtml;
-  if (todayShift) {
-    const t = todayShift, closed = CLOSE_HOUR[t.store] != null && chisinauHour() >= CLOSE_HOUR[t.store], lvl = t.lvl, next = levels[lvl], pctBar = Math.min(100, t.net / top * 100);
-    const prev = state.lastLevel.get(state.person); if (prev != null && lvl > prev) celebrate(); state.lastLevel.set(state.person, lvl);
+  if (focus) {
+    const t = focus, isToday = t.date === d.today;
+    const closed = !isToday || (CLOSE_HOUR[t.store] != null && chisinauHour() >= CLOSE_HOUR[t.store]), lvl = t.lvl, next = levels[lvl], pctBar = Math.min(100, t.net / top * 100);
+    if (isToday) { const prev = state.lastLevel.get(state.person); if (prev != null && lvl > prev) celebrate(); state.lastLevel.set(state.person, lvl); }
+    const title = isToday ? "Azi" : dayLabel(t.date, { weekday: "long", day: "numeric", month: "long" });
     todayHtml = `<section class="card today-card">
-    <div class="row-head"><h2>Azi · ${esc(t.store)}</h2><span class="muted">${closed ? "tura s-a închis la " + CLOSE_HOUR[t.store] + ":00" : t.worked ? "tura e deschisă · până la " + (CLOSE_HOUR[t.store] ?? "") + ":00" : "tura nu e deschisă încă"}</span></div>
-    <div class="today-net"><span data-count="today-${esc(state.person)}" data-value="${t.net}">${lei(t.net)}</span><small>vânzări</small></div>
+    <div class="row-head"><h2>${esc(title)} · ${esc(t.store)}</h2><span class="muted">${!isToday ? (t.worked ? "tură încheiată" : "fără vânzări") : closed ? "tura s-a închis la " + CLOSE_HOUR[t.store] + ":00" : t.worked ? "tura e deschisă · până la " + (CLOSE_HOUR[t.store] ?? "") + ":00" : "tura nu e deschisă încă"}</span></div>
+    <div class="today-net"><span data-count="day-${esc(state.person)}-${t.date}" data-value="${t.net}">${lei(t.net)}</span><small>vânzări</small></div>
     <div class="levels"><div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
       ${levels.map((v, i) => `<span class="mark${t.net >= v ? " hit" : ""}" style="left:${(v / top * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join("")}</div>
       <div class="ticks">${levels.map((v) => `<span style="left:${(v / top * 100).toFixed(2)}%">${(v / 1000).toLocaleString("ro-MD")}k</span>`).join("")}</div></div>
     <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : "Primul nivel: " + lei(levels[0])}${closed ? (lvl ? " · felicitări! 🎉" : "") : next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} L)` : " · nivel maxim! 🔥"}</p>
-    <div class="earn">${closed ? "Azi ai câștigat" : "Azi câștigi"} <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ""}</div>
+    ${picked ? `<button type="button" class="back-today" data-day="${esc(t.date)}">${todayShift ? "← Înapoi la azi" : "Închide"}</button>` : ""}<div class="earn">${!isToday ? "În ziua asta ai câștigat" : closed ? "Azi ai câștigat" : "Azi câștigi"} <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ""}</div>
   </section>`;
   } else {
     todayHtml = `<section class="card today-card"><div class="row-head"><h2>Azi ești liberă 🌿</h2></div><p class="muted">${nextShift ? `Următoarea tură: <b>${esc(dayLabel(nextShift.date, { weekday: "long", day: "numeric", month: "long" }))}</b> la ${esc(nextShift.store)}.` : "Nu mai ai ture luna aceasta."}</p></section>`;
@@ -151,7 +156,10 @@ document.addEventListener("click", (e) => {
   const tab = e.target.closest("[data-person]");
   if (tab) { state.person = tab.dataset.person; localStorage.setItem("salary-person", state.person); state.selected = null; render(); return; }
   const day = e.target.closest("[data-day]");
-  if (day && !day.disabled) { state.selected = state.selected === day.dataset.day ? null : day.dataset.day; render(); }
+  if (day && !day.disabled) {
+    state.selected = state.selected === day.dataset.day ? null : day.dataset.day; render();
+    document.querySelector(".today-card")?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 
