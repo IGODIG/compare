@@ -571,7 +571,9 @@ function renderPayroll() {
   const p = state.pay, d = p.data;
   const month = p.month || chisinauNow().date.slice(0, 7);
   const monthLabel = new Intl.DateTimeFormat("ro-MD", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month + "-15T12:00:00Z"));
-  const isCurrent = month >= chisinauNow().date.slice(0, 7);
+  // Schedules can be planned up to 2 months ahead.
+  const maxMonth = (() => { const [y, m] = chisinauNow().date.slice(0, 7).split("-").map(Number); return new Date(Date.UTC(y, m + 1, 1)).toISOString().slice(0, 7); })();
+  const isCurrent = month >= maxMonth;
   if (d && !d.rules[p.store]) p.store = Object.keys(d.rules)[0];
   const head = `<section class="card pay-head">
     <div class="pay-month"><button type="button" class="pay-nav" data-pay-month="-1" aria-label="Luna trecută">‹</button><b>${esc(monthLabel)}</b><button type="button" class="pay-nav" data-pay-month="1" ${isCurrent ? "disabled" : ""} aria-label="Luna următoare">›</button></div>
@@ -581,6 +583,7 @@ function renderPayroll() {
   if (p.loading || (!d && !p.error)) return head + `<section class="card"><p class="muted">Se calculează pontajul…</p></section>`;
   if (p.error) return head + `<section class="card"><p>${esc(p.error)}</p></section>`;
   if (!d.rules[p.store]) p.store = Object.keys(d.rules)[0];
+  if (month > chisinauNow().date.slice(0, 7)) return head + `<section class="card"><p class="muted" style="margin:0">Luna nu a început încă: aici faci graficul din timp. Consultanții îl văd pe pagina lor ca „luna viitoare”.</p></section>` + renderScheduleEditor(d);
   const m = payrollModel(d, p.store), r = m.rule;
   const dl = (iso) => new Intl.DateTimeFormat("ro-MD", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
   const hm = (t) => (t || "").slice(0, 5);

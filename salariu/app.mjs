@@ -105,14 +105,20 @@ function render() {
     : !sx.past ? `<b>${esc(sl)}</b> · tură planificată la ${esc(sx.store)}${(() => { const h = shiftHours(sx.store, sx.date); return h ? ", " + hhmm(h[0]) + "–" + hhmm(h[1]) : ""; })()}`
     : sx.worked ? `<b>${esc(sl)}</b> · ${esc(sx.store)} · vânzări ${lei(sx.net)} · câștig <b class="gold">${lei(sx.pay)}</b>${sx.lvl ? ` (bonus ${lei(sx.bonus)})` : ""}` : `<b>${esc(sl)}</b> · ${esc(sx.store)} · fără vânzări`;
 
-  // team schedule (whole month)
-  const stores = [...new Set((d.schedule || []).map((e) => e.store))].sort();
-  const sched = new Map((d.schedule || []).map((e) => [e.date + "|" + e.store, e.code]));
-  const dates = Array.from({ length: daysIn }, (_, i) => `${d.month}-${String(i + 1).padStart(2, "0")}`);
-  const dow = (x) => new Date(x + "T12:00:00Z").getUTCDay();
-  const dcls = (x) => [dow(x) === 0 || dow(x) === 6 ? "we" : "", dow(x) === 1 && x.slice(8) !== "01" ? "wk" : "", x === d.today ? "t" : ""].filter(Boolean).join(" ");
-  const gap = (x, tag) => (dow(x) === 1 && x.slice(8) !== "01" ? `<${tag} class="gap"></${tag}>` : "");
-  const team = `<div class="team-scroll"><table class="team"><thead><tr><th></th>${dates.map((x) => gap(x, "th") + `<th class="${dcls(x)}">${Number(x.slice(8))}<br><small>${esc(dayLabel(x, { weekday: "narrow" }))}</small></th>`).join("")}</tr></thead><tbody>${stores.map((st) => `<tr><th>${esc(shortStore(st))}</th>${dates.map((x) => { const c = sched.get(x + "|" + st) || ""; return gap(x, "td") + `<td class="c-${c === "X" ? "x" : c === state.person ? "me" : (d.roles || {})[c] ? "adm" : c ? "o" : "n"} ${dcls(x)}">${c === "X" ? "–" : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+  // team schedule (whole month); the same table renders next month read-only
+  const teamTable = (month, schedule) => {
+    const nDays = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+    const stores = [...new Set(schedule.map((e) => e.store))].sort();
+    const sched = new Map(schedule.map((e) => [e.date + "|" + e.store, e.code]));
+    const dates = Array.from({ length: nDays }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+    const dow = (x) => new Date(x + "T12:00:00Z").getUTCDay();
+    const dcls = (x) => [dow(x) === 0 || dow(x) === 6 ? "we" : "", x === d.today ? "t" : ""].filter(Boolean).join(" ");
+    const gap = (x, tag) => (dow(x) === 1 && x.slice(8) !== "01" ? `<${tag} class="gap"></${tag}>` : "");
+    return `<div class="team-scroll"><table class="team"><thead><tr><th></th>${dates.map((x) => gap(x, "th") + `<th class="${dcls(x)}">${Number(x.slice(8))}<br><small>${esc(dayLabel(x, { weekday: "narrow" }))}</small></th>`).join("")}</tr></thead><tbody>${stores.map((st) => `<tr><th>${esc(shortStore(st))}</th>${dates.map((x) => { const c = sched.get(x + "|" + st) || ""; return gap(x, "td") + `<td class="c-${c === "X" ? "x" : c === state.person ? "me" : (d.roles || {})[c] ? "adm" : c ? "o" : "n"} ${dcls(x)}">${c === "X" ? "–" : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+  };
+  const nextMine = (d.nextSchedule || []).filter((e) => e.code === state.person).length;
+  const nextHtml = d.nextSchedule?.length ? `<section class="card"><div class="row-head"><h2>Graficul pentru ${esc(dayLabel(d.nextMonth + "-15", { month: "long" }))}</h2><span class="muted">${nextMine} ${nextMine === 1 ? "tură" : "ture"} ale tale</span></div>${teamTable(d.nextMonth, d.nextSchedule)}</section>` : "";
+  const team = teamTable(d.month, d.schedule || []) + `
     <p class="muted legend">${Object.entries({ ...d.staff, ...(d.roles || {}) }).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" · ")} · – închis</p>
     <p class="muted legend">Program: <b>M1</b> Ma–V 09–17, S–L 09–15 · <b>M2</b> 10–19</p>`;
 
@@ -134,6 +140,7 @@ function render() {
     <p class="sel-line">${selHtml}</p>
   </section>
   <section class="card"><div class="row-head"><h2>Graficul echipei</h2></div>${team}</section>
+  ${nextHtml}
   <p class="foot muted">Se actualizează singur la fiecare minut. Câștigul crește cu fiecare vânzare din tura ta, plus ${B} L bonus pentru fiecare nivel atins.</p>`;
 
   $("#updated").textContent = d.updatedAt ? "Actualizat " + new Date(d.updatedAt.replace(" ", "T") + "Z").toLocaleTimeString("ro-MD", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Chisinau" }) : "";
