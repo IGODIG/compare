@@ -406,3 +406,12 @@ details.sec>div{margin-top:14px}
 .top5-panel{overflow:hidden}
 .t5-dates{color:#fff;font-weight:700}.dash-period-note{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--dash-muted,#a4a9b2)}
 .t5-dates{display:inline-block;font-size:17px;margin:4px 0 2px}
+/* Top 5 controls: period types and navigation share the full width */
+.t5-head{display:block}
+.t5-controls{display:grid;gap:8px;margin-top:12px;width:100%}
+.t5-controls .analytics-switch{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;overflow:visible}
+.t5-controls .analytics-switch button{width:100%;padding:8px 4px;text-align:center}
+.t5-nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;width:100%}
+.t5-nav button{width:100%;min-height:38px;border-radius:12px;font-size:13px}
+@media(min-width:860px){.t5-controls{max-width:560px}}
+.t5-controls .analytics-switch{grid-template-columns:.8fr 1.6fr 1fr 1.15fr .8fr}.t5-controls .analytics-switch button{padding:8px 2px;font-size:13px;white-space:nowrap}
