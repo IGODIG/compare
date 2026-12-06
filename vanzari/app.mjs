@@ -568,6 +568,7 @@ function renderPayroll() {
   const month = p.month || chisinauNow().date.slice(0, 7);
   const monthLabel = new Intl.DateTimeFormat("ro-MD", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month + "-15T12:00:00Z"));
   const isCurrent = month >= chisinauNow().date.slice(0, 7);
+  if (d && !d.rules[p.store]) p.store = Object.keys(d.rules)[0];
   const head = `<section class="card pay-head">
     <div class="pay-month"><button type="button" class="pay-nav" data-pay-month="-1" aria-label="Luna trecută">‹</button><b>${esc(monthLabel)}</b><button type="button" class="pay-nav" data-pay-month="1" ${isCurrent ? "disabled" : ""} aria-label="Luna următoare">›</button></div>
     ${d ? `<div class="pay-stores">${Object.keys(d.rules).map((st) => `<button type="button" data-pay-store="${esc(st)}" aria-pressed="${st === p.store}">${esc(st)}</button>`).join("")}</div>` : ""}
