@@ -488,6 +488,25 @@ const SALARY_PERCENT = { M: 5, D: 7 }; // Masha junior 5%, Dumitrița middle 7%
 const SALARY_ADMINS = { A: "Admin" };
 const publicStaff = () => Object.fromEntries(Object.entries(SALARY_STAFF).filter(([c]) => !SALARY_ADMINS[c]));
 const SALARY_LEVEL_BONUS = 25; // lei per level reached in a day (level 3 = 75 lei)
+// Bonus system is configurable from the dashboard (app_settings "salary_bonus").
+const BONUS_DEFAULT = { enabled: true, levels: SALARY_LEVELS, amount: SALARY_LEVEL_BONUS };
+async function bonusConfig(env) {
+  const c = await getSetting(env.DB, "salary_bonus", null).catch(() => null);
+  const levels = Array.isArray(c?.levels) ? c.levels.map(Number).filter(v => v > 0).sort((a, b) => a - b).slice(0, 8) : BONUS_DEFAULT.levels;
+  return { enabled: c?.enabled ?? BONUS_DEFAULT.enabled, levels: levels.length ? levels : BONUS_DEFAULT.levels, amount: Number(c?.amount ?? BONUS_DEFAULT.amount) || 0 };
+}
+async function handleBonusSettings(request, env) {
+  if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
+  if (request.method === "POST") {
+    let b; try { b = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
+    const levels = (Array.isArray(b.levels) ? b.levels : []).map(Number).filter(v => Number.isFinite(v) && v > 0).sort((x, y) => x - y).slice(0, 8);
+    const amount = Number(b.amount);
+    if (!levels.length || !(amount >= 0)) return json({ error: "Pune cel puțin un prag și o sumă de bonus." }, 400);
+    try { await setSetting(env.DB, "salary_bonus", { enabled: !!b.enabled, levels, amount }); }
+    catch (err) { return json({ error: "Nu s-a salvat: " + (err.message || err) }, 503); }
+  }
+  return json(await bonusConfig(env));
+}
 
 // Work schedule (grafic): one consultant code per store and day, or "X" = closed.
 async function ensureSchedule(env) {
@@ -530,17 +549,17 @@ async function handleSchedule(request, url, env) {
 }
 
 // Pay per past shift, computed here so the rates themselves are not published.
-function shiftPays(stores, schedule, today) {
+function shiftPays(stores, schedule, today, cfg) {
   const out = {};
   for (const e of schedule) {
     if (!SALARY_STAFF[e.code] || SALARY_ADMINS[e.code] || e.date > today) continue;
     const st = stores.find(s => s.store === e.store); if (!st) continue;
     const row = st.days.find(x => x.date === e.date) || { net: 0, worked: false };
     const rule = SALARY_RULES[e.store]; if (!rule) continue;
-    const lvl = SALARY_LEVELS.filter(v => row.net >= v).length, pct = SALARY_PERCENT[e.code] ?? rule.percent;
+    const lvl = cfg.enabled ? cfg.levels.filter(v => row.net >= v).length : 0, pct = SALARY_PERCENT[e.code] ?? rule.percent;
     const r2 = (v) => Math.round(v * 100) / 100;
     out[e.date + "|" + e.store] = row.worked
-      ? { bonus: lvl * SALARY_LEVEL_BONUS, pay: r2(rule.daily + row.net * pct / 100 + lvl * SALARY_LEVEL_BONUS) }
+      ? { bonus: lvl * cfg.amount, pay: r2(rule.daily + row.net * pct / 100 + lvl * cfg.amount) }
       : { bonus: 0, pay: 0 };
   }
   return out;
@@ -564,16 +583,16 @@ async function handleSalary(env) {
     }));
     const monthNet = days.reduce((s, d) => s + d.net, 0);
     const daysWorked = days.filter(d => d.worked).length;
-    const bonus = days.reduce((s, d) => s + (d.worked ? SALARY_LEVELS.filter(v => d.net >= v).length * SALARY_LEVEL_BONUS : 0), 0);
     return {
       store: name, days, monthNet, daysWorked
     };
   });
   const schedule = await readSchedule(env, today.slice(0, 7)).catch(() => []);
+  const cfg = await bonusConfig(env);
   // Next month's schedule, read-only for the consultants (no pay).
   const nm = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7), 1)).toISOString().slice(0, 7);
   const nextSchedule = await readSchedule(env, nm).catch(() => []);
-  return json({ nextMonth: nm, nextSchedule, month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: publicStaff(), roles: SALARY_ADMINS, pay: shiftPays(stores, schedule, today), schedule, updatedAt: updated?.at || null, stores });
+  return json({ nextMonth: nm, nextSchedule, month: today.slice(0, 7), today, levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, staff: publicStaff(), roles: SALARY_ADMINS, pay: shiftPays(stores, schedule, today, cfg), schedule, updatedAt: updated?.at || null, stores });
 }
 
 // Protected payroll: per store and day, who sold (pontaj) with first/last receipt
@@ -591,7 +610,8 @@ async function handlePayroll(url, env) {
     "WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id, d.employee_name ORDER BY d.document_date"
   ).bind(from, to).all();
   const schedule = await readSchedule(env, month).catch(() => []);
-  return json({ month, today, rules: SALARY_RULES, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: SALARY_STAFF, roles: SALARY_ADMINS, percents: SALARY_PERCENT, schedule, rows: rows.results || [] });
+  const cfg = await bonusConfig(env);
+  return json({ month, today, rules: SALARY_RULES, levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, staff: SALARY_STAFF, roles: SALARY_ADMINS, percents: SALARY_PERCENT, schedule, rows: rows.results || [] });
 }
 
 // Monthly sales goals live in D1 so every device sees the same target.
@@ -652,6 +672,7 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
   if (url.searchParams.get("action") === "payroll") return handlePayroll(url, env);
   if (url.searchParams.get("action") === "schedule") return handleSchedule(request, url, env);
+  if (url.searchParams.get("action") === "bonus") return handleBonusSettings(request, env);
   if (url.searchParams.get("action") === "telegram-summary") {
     try { await sendDailySummary(env); return json({ ok: true }); } catch (error) { return json({ error: String(error.message || error) }, 502); }
   }

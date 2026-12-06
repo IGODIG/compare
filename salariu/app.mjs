@@ -49,7 +49,7 @@ function shiftPay(d, store, date) {
   const st = d.stores.find((x) => x.store === store); if (!st) return null;
   const row = st.days.find((x) => x.date === date) || { net: 0, worked: false };
   const p = d.pay?.[date + "|" + store] || { bonus: 0, pay: 0 };
-  return { st, net: row.net, worked: row.worked, lvl: levelOf(row.net, d.levels), ...p };
+  return { st, net: row.net, worked: row.worked, lvl: d.bonusEnabled === false ? 0 : levelOf(row.net, d.levels), ...p };
 }
 
 function render() {
@@ -59,7 +59,7 @@ function render() {
   if (!list.some(([c]) => c === state.person)) state.person = list[0]?.[0] || "";
   renderTabs();
   if (!state.person) { view.innerHTML = `<section class="card"><h2>Graficul lunii nu e încă publicat</h2></section>`; return; }
-  const name = d.staff[state.person], levels = d.levels, top = levels[levels.length - 1], B = d.levelBonus ?? 25;
+  const name = d.staff[state.person], levels = d.levels, top = levels[levels.length - 1], B = d.levelBonus ?? 25, bonusOn = d.bonusEnabled !== false;
   const mine = (d.schedule || []).filter((e) => e.code === state.person);
   const shifts = mine.map((e) => ({ ...e, past: e.date <= d.today, ...(e.date <= d.today ? shiftPay(d, e.store, e.date) : {}) }));
   const done = shifts.filter((x) => x.past), future = shifts.filter((x) => !x.past);
@@ -81,10 +81,10 @@ function render() {
     todayHtml = `<section class="card today-card">
     <div class="row-head"><h2>${esc(title)} · ${esc(t.store)}</h2><span class="muted">${hrs ? hhmm(hrs[0]) + "–" + hhmm(hrs[1]) + " · " : ""}${!isToday ? (t.worked ? "tură încheiată" : "fără vânzări") : closed ? "tura s-a închis" : t.worked ? "tura e deschisă" : "tura nu e deschisă încă"}</span></div>
     <div class="today-net"><span data-count="day-${esc(state.person)}-${t.date}" data-value="${t.net}">${lei(t.net)}</span><small>vânzări</small></div>
-    <div class="levels"><div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
+    ${bonusOn ? `<div class="levels"><div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
       ${levels.map((v, i) => `<span class="mark${t.net >= v ? " hit" : ""}" style="left:${(v / top * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join("")}</div>
       <div class="ticks">${levels.map((v) => `<span style="left:${(v / top * 100).toFixed(2)}%">${(v / 1000).toLocaleString("ro-MD")}k</span>`).join("")}</div></div>
-    <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : "Primul nivel: " + lei(levels[0])}${closed ? (lvl ? " · felicitări! 🎉" : "") : next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} L)` : " · nivel maxim! 🔥"}</p>
+    <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : "Primul nivel: " + lei(levels[0])}${closed ? (lvl ? " · felicitări! 🎉" : "") : next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} L)` : " · nivel maxim! 🔥"}</p>` : ""}
     ${picked ? `<button type="button" class="back-today" data-day="${esc(t.date)}">${todayShift ? "← Înapoi la azi" : "Închide"}</button>` : ""}<div class="earn">${!isToday ? "În ziua asta ai câștigat" : closed ? "Azi ai câștigat" : "Azi câștigi"} <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ""}</div>
   </section>`;
   } else {
@@ -128,7 +128,7 @@ function render() {
     <div class="big"><span data-count="salary-${esc(state.person)}" data-value="${total}">${lei(total)}</span></div>
     <div class="parts">
       <span><b>${done.filter((x) => x.worked).length}</b> ${done.filter((x) => x.worked).length === 1 ? "tură lucrată" : "ture lucrate"}</span>
-      <span>🏆 din care bonus niveluri: <b class="gold">${lei(sum("bonus"))}</b></span>
+      ${bonusOn ? `<span>🏆 din care bonus niveluri: <b class="gold">${lei(sum("bonus"))}</b></span>` : ""}
     </div>
     <p class="muted plan-line">${future.length ? `Mai ai <b>${future.length}</b> ${future.length === 1 ? "tură" : "ture"} în ${esc(monthName)}. Cu cât vinzi mai mult, cu atât câștigi mai mult.` : "Toate turele lunii sunt încheiate."}</p>
   </section>
@@ -141,7 +141,7 @@ function render() {
   </section>
   <section class="card"><div class="row-head"><h2>Graficul echipei</h2></div>${team}</section>
   ${nextHtml}
-  <p class="foot muted">Se actualizează singur la fiecare minut. Câștigul crește cu fiecare vânzare din tura ta, plus ${B} L bonus pentru fiecare nivel atins.</p>`;
+  <p class="foot muted">Se actualizează singur la fiecare minut. Câștigul crește cu fiecare vânzare din tura ta${bonusOn ? `, plus ${B} L bonus pentru fiecare nivel atins` : ""}.</p>`;
 
   $("#updated").textContent = d.updatedAt ? "Actualizat " + new Date(d.updatedAt.replace(" ", "T") + "Z").toLocaleTimeString("ro-MD", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Chisinau" }) : "";
   animate();
