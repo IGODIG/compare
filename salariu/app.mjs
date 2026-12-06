@@ -23,8 +23,15 @@ async function load() {
 function levelOf(net, levels) { let l = 0; levels.forEach((v, i) => { if (net >= v) l = i + 1; }); return l; }
 const dayLabel = (iso, opts) => new Intl.DateTimeFormat("ro-MD", { timeZone: "UTC", ...opts }).format(new Date(iso + "T12:00:00Z"));
 
-// Shift closing hour per store (Chisinau time).
-const CLOSE_HOUR = { "MAGNET 1": 18, "MAGNET 2": 20 };
+// Working hours per store (Chisinau time). MAGNET 2: 10-19 every open day.
+// MAGNET 1: Tue-Fri 9-17; Sat, Sun, Mon 9-15.
+function shiftHours(store, date) {
+  const dow = new Date(date + "T12:00:00Z").getUTCDay();
+  if (store === "MAGNET 2") return [10, 19];
+  if (store === "MAGNET 1") return dow >= 2 && dow <= 5 ? [9, 17] : [9, 15];
+  return null;
+}
+const hhmm = (h) => String(h).padStart(2, "0") + ":00";
 const chisinauHour = () => Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Chisinau" }).format(new Date()));
 const shortStore = (s) => s.replace(/^MAGNET\s*/i, "M");
 function people() {
@@ -68,11 +75,11 @@ function render() {
   let todayHtml;
   if (focus) {
     const t = focus, isToday = t.date === d.today;
-    const closed = !isToday || (CLOSE_HOUR[t.store] != null && chisinauHour() >= CLOSE_HOUR[t.store]), lvl = t.lvl, next = levels[lvl], pctBar = Math.min(100, t.net / top * 100);
+    const hrs = shiftHours(t.store, t.date), closed = !isToday || (hrs && chisinauHour() >= hrs[1]), lvl = t.lvl, next = levels[lvl], pctBar = Math.min(100, t.net / top * 100);
     if (isToday) { const prev = state.lastLevel.get(state.person); if (prev != null && lvl > prev) celebrate(); state.lastLevel.set(state.person, lvl); }
     const title = isToday ? "Azi" : dayLabel(t.date, { weekday: "long", day: "numeric", month: "long" });
     todayHtml = `<section class="card today-card">
-    <div class="row-head"><h2>${esc(title)} · ${esc(t.store)}</h2><span class="muted">${!isToday ? (t.worked ? "tură încheiată" : "fără vânzări") : closed ? "tura s-a închis la " + CLOSE_HOUR[t.store] + ":00" : t.worked ? "tura e deschisă · până la " + (CLOSE_HOUR[t.store] ?? "") + ":00" : "tura nu e deschisă încă"}</span></div>
+    <div class="row-head"><h2>${esc(title)} · ${esc(t.store)}</h2><span class="muted">${hrs ? hhmm(hrs[0]) + "–" + hhmm(hrs[1]) + " · " : ""}${!isToday ? (t.worked ? "tură încheiată" : "fără vânzări") : closed ? "tura s-a închis" : t.worked ? "tura e deschisă" : "tura nu e deschisă încă"}</span></div>
     <div class="today-net"><span data-count="day-${esc(state.person)}-${t.date}" data-value="${t.net}">${lei(t.net)}</span><small>vânzări</small></div>
     <div class="levels"><div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
       ${levels.map((v, i) => `<span class="mark${t.net >= v ? " hit" : ""}" style="left:${(v / top * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join("")}</div>
@@ -81,7 +88,7 @@ function render() {
     ${picked ? `<button type="button" class="back-today" data-day="${esc(t.date)}">${todayShift ? "← Înapoi la azi" : "Închide"}</button>` : ""}<div class="earn">${!isToday ? "În ziua asta ai câștigat" : closed ? "Azi ai câștigat" : "Azi câștigi"} <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ""}</div>
   </section>`;
   } else {
-    todayHtml = `<section class="card today-card"><div class="row-head"><h2>Azi ești liberă 🌿</h2></div><p class="muted">${nextShift ? `Următoarea tură: <b>${esc(dayLabel(nextShift.date, { weekday: "long", day: "numeric", month: "long" }))}</b> la ${esc(nextShift.store)}.` : "Nu mai ai ture luna aceasta."}</p></section>`;
+    todayHtml = `<section class="card today-card"><div class="row-head"><h2>Azi ești liberă 🌿</h2></div><p class="muted">${nextShift ? `Următoarea tură: <b>${esc(dayLabel(nextShift.date, { weekday: "long", day: "numeric", month: "long" }))}</b> la ${esc(nextShift.store)}, ${(() => { const h = shiftHours(nextShift.store, nextShift.date); return h ? hhmm(h[0]) + "–" + hhmm(h[1]) : ""; })()}.` : "Nu mai ai ture luna aceasta."}</p></section>`;
   }
 
   // calendar of my shifts
@@ -95,7 +102,7 @@ function render() {
   }
   const sx = state.selected && byDate.get(state.selected), sl = state.selected && dayLabel(state.selected, { weekday: "long", day: "numeric", month: "long" });
   const selHtml = !state.selected ? "Atinge o zi ca să vezi cât ai câștigat." : !sx ? `<b>${esc(sl)}</b> · zi liberă`
-    : !sx.past ? `<b>${esc(sl)}</b> · tură planificată la ${esc(sx.store)}`
+    : !sx.past ? `<b>${esc(sl)}</b> · tură planificată la ${esc(sx.store)}${(() => { const h = shiftHours(sx.store, sx.date); return h ? ", " + hhmm(h[0]) + "–" + hhmm(h[1]) : ""; })()}`
     : sx.worked ? `<b>${esc(sl)}</b> · ${esc(sx.store)} · vânzări ${lei(sx.net)} · câștig <b class="gold">${lei(sx.pay)}</b>${sx.lvl ? ` (bonus ${lei(sx.bonus)})` : ""}` : `<b>${esc(sl)}</b> · ${esc(sx.store)} · fără vânzări`;
 
   // team schedule (whole month)
@@ -106,7 +113,8 @@ function render() {
   const dcls = (x) => [dow(x) === 0 || dow(x) === 6 ? "we" : "", dow(x) === 1 && x.slice(8) !== "01" ? "wk" : "", x === d.today ? "t" : ""].filter(Boolean).join(" ");
   const gap = (x, tag) => (dow(x) === 1 && x.slice(8) !== "01" ? `<${tag} class="gap"></${tag}>` : "");
   const team = `<div class="team-scroll"><table class="team"><thead><tr><th></th>${dates.map((x) => gap(x, "th") + `<th class="${dcls(x)}">${Number(x.slice(8))}<br><small>${esc(dayLabel(x, { weekday: "narrow" }))}</small></th>`).join("")}</tr></thead><tbody>${stores.map((st) => `<tr><th>${esc(shortStore(st))}</th>${dates.map((x) => { const c = sched.get(x + "|" + st) || ""; return gap(x, "td") + `<td class="c-${c === "X" ? "x" : c === state.person ? "me" : (d.roles || {})[c] ? "adm" : c ? "o" : "n"} ${dcls(x)}">${c === "X" ? "–" : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="muted legend">${Object.entries({ ...d.staff, ...(d.roles || {}) }).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" · ")} · – închis</p>`;
+    <p class="muted legend">${Object.entries({ ...d.staff, ...(d.roles || {}) }).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" · ")} · – închis</p>
+    <p class="muted legend">Program: <b>M1</b> Ma–V 09–17, S–L 09–15 · <b>M2</b> 10–19</p>`;
 
   view.innerHTML = `
   <section class="card hero">
