@@ -138,7 +138,15 @@ async function persistDocuments(db, normalized, stores) {
   if (!db || !normalized.length) return;
   const statements = [];
   const storeRows = [...stores.entries()];
-  if (!storeRows.some(([id]) => String(id) === "")) storeRows.push(["", "—"]);
+  const knownStoreIds = new Set(storeRows.map(([id]) => String(id)));
+  for (const doc of normalized) {
+    const id = String(doc.storeId || "");
+    if (!knownStoreIds.has(id)) {
+      storeRows.push([id, doc.store || "—"]);
+      knownStoreIds.add(id);
+    }
+  }
+  if (!knownStoreIds.has("")) storeRows.push(["", "—"]);
   for (const [id, name] of storeRows) {
     statements.push(db.prepare(
       "INSERT INTO stores (store_id, name, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) " +
