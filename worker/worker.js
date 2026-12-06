@@ -11,7 +11,7 @@ function json(data, status = 200, origin = ALLOWED_ORIGIN) {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
       "access-control-allow-origin": origin,
-      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
       "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
       "vary": "Origin"
     }
@@ -263,6 +263,30 @@ async function readFromD1(db, from, to) {
   };
 }
 
+// Monthly sales goals live in D1 so every device sees the same target.
+// period is "default" (applies to every month) or a specific "YYYY-MM".
+async function handleGoals(request, env) {
+  if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker (binding DB)." }, 503);
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS sales_goals (period TEXT PRIMARY KEY, amount REAL NOT NULL CHECK (amount > 0), " +
+    "updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+  ).run();
+  if (request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
+    const period = String(body?.period || "default");
+    const amount = Number(body?.amount);
+    if (period !== "default" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return json({ error: "Perioadă invalidă." }, 400);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) return json({ error: "Obiectiv invalid." }, 400);
+    await env.DB.prepare(
+      "INSERT INTO sales_goals (period, amount, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) " +
+      "ON CONFLICT(period) DO UPDATE SET amount=excluded.amount, updated_at=CURRENT_TIMESTAMP"
+    ).bind(period, amount).run();
+  }
+  const rows = await env.DB.prepare("SELECT period, amount, updated_at FROM sales_goals ORDER BY period").all();
+  return json({ goals: rows.results || [] });
+}
+
 async function handle(request, env) {
   const origin = request.headers.get("Origin") || "";
   if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin nepermis." }, 403, ALLOWED_ORIGIN);
@@ -272,14 +296,14 @@ async function handle(request, env) {
       status: 204,
       headers: {
         "access-control-allow-origin": ALLOWED_ORIGIN,
-        "access-control-allow-methods": "GET, OPTIONS",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
         "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
         "access-control-max-age": "86400",
         "vary": "Origin"
       }
     });
   }
-  if (request.method !== "GET") return json({ error: "Metodă nepermisă." }, 405);
+  if (request.method !== "GET" && request.method !== "POST") return json({ error: "Metodă nepermisă." }, 405);
   if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
   }
@@ -288,6 +312,8 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
     return json({ error: "Parolă incorectă." }, 401);
   }
   const url = new URL(request.url);
+  if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
+  if (request.method !== "GET") return json({ error: "Metodă nepermisă." }, 405);
   if (url.searchParams.get("action") === "diagnostics") {
     // The Worker has already validated X-Dashboard-Key above.
     // Login verification must not depend on CloudShop API permissions or latency.
