@@ -471,6 +471,45 @@ async function sendDailySummary(env) {
   }
 }
 
+// ---------- Public salary page ----------
+// Pay per store: fixed amount for every day worked + a share of the month's
+// sales. A day counts as worked when the store has at least one sale that
+// day (CloudShop opens a shift with the first receipt; the API has no list
+// of shifts). Daily levels are the sales thresholds shown as bonus steps.
+const SALARY_RULES = {
+  "MAGNET 1": { daily: 150, percent: 7 },
+  "MAGNET 2": { daily: 200, percent: 5 },
+};
+const SALARY_LEVELS = [2000, 3000, 4000, 5000];
+const SALARY_LEVEL_BONUS = 25; // lei per level reached in a day (level 3 = 75 lei)
+
+async function handleSalary(env) {
+  if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
+  const today = dateInZone(new Date().toISOString());
+  const from = today.slice(0, 8) + "01";
+  const rows = await env.DB.prepare(
+    "SELECT d.document_date AS date, COALESCE(st.name, '') AS store, " +
+    "ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, " +
+    "SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE 1 END) AS receipts " +
+    "FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id " +
+    "WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id ORDER BY d.document_date"
+  ).bind(from, today).all();
+  const updated = await env.DB.prepare("SELECT MAX(synced_at) AS at FROM sales_documents WHERE document_date = ?").bind(today).first().catch(() => null);
+  const stores = Object.entries(SALARY_RULES).map(([name, rule]) => {
+    const days = (rows.results || []).filter(r => r.store === name).map(r => ({
+      date: r.date, net: Number(r.net) || 0, worked: Number(r.receipts) > 0
+    }));
+    const monthNet = days.reduce((s, d) => s + d.net, 0);
+    const daysWorked = days.filter(d => d.worked).length;
+    const bonus = days.reduce((s, d) => s + (d.worked ? SALARY_LEVELS.filter(v => d.net >= v).length * SALARY_LEVEL_BONUS : 0), 0);
+    return {
+      store: name, daily: rule.daily, percent: rule.percent, days, monthNet, daysWorked, bonus,
+      salary: Math.round((daysWorked * rule.daily + monthNet * rule.percent / 100 + bonus) * 100) / 100
+    };
+  });
+  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, updatedAt: updated?.at || null, stores });
+}
+
 // Monthly sales goals live in D1 so every device sees the same target.
 // period is "default" (applies to every month) or a specific "YYYY-MM".
 async function handleGoals(request, env) {
@@ -516,6 +555,8 @@ async function handle(request, env) {
     });
   }
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "Metodă nepermisă." }, 405);
+  // Public salary page: only daily totals per store for the current month.
+  if (new URL(request.url).searchParams.get("action") === "salary") return handleSalary(env);
   if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
   }

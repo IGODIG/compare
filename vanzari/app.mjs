@@ -34,6 +34,7 @@ const state = {
 const TABS = [
   ["today", "Azi", '<path d="M3 12h4l3-8 4 16 3-8h4"/>'],
   ["sales", "Vânzări", '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'],
+  ["team", "Angajați", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.3 1.9 5 5.4"/>'],
   ["plan", "Plan", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'],
 ];
 
@@ -189,12 +190,13 @@ function render() {
   renderTabs();
   renderLivePill();
   $("#filterbar").hidden = state.tab === "sales" || !getKey();
-  // The full dashboard lives in an iframe; keep it alive across live refreshes.
-  if (state.tab === "sales" && $("#dash-frame")) return;
+  // Embedded pages live in iframes; keep them alive across live refreshes.
+  if ((state.tab === "sales" || state.tab === "team") && $("#dash-frame")?.dataset.tab === state.tab) return;
   const view = $("#view");
   if (state.tab === "today") { view.innerHTML = renderToday(); afterTodayRender(); }
   else if (state.tab === "plan") view.innerHTML = renderPlan();
   else if (state.tab === "sales") { view.innerHTML = renderSalesFrame(); bindSalesFrame(); }
+  else if (state.tab === "team") { view.innerHTML = `<iframe id="dash-frame" data-tab="team" class="dash-frame" src="../salariu/?embed=1" title="Salariu angajați"></iframe>`; bindSalesFrame(); }
   else { state.tab = "today"; view.innerHTML = renderToday(); afterTodayRender(); }
 }
 
@@ -256,7 +258,7 @@ function bindChartCursor() {
 
 // 'Vânzări' = the complete dashboard (same login), without the site header/footer.
 function renderSalesFrame() {
-  return `<iframe id="dash-frame" class="dash-frame" src="../?dashboard&embed=1" title="Dashboard vânzări" loading="eager"></iframe>`;
+  return `<iframe id="dash-frame" data-tab="sales" class="dash-frame" src="../?dashboard&embed=1" title="Dashboard vânzări" loading="eager"></iframe>`;
 }
 function bindSalesFrame() {
   const frame = $("#dash-frame");
