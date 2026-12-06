@@ -29,6 +29,7 @@ const state = {
   error: "",
   timer: null,
   ticker: null,
+  pay: { month: null, store: null, data: null, loading: false, error: "" },
 };
 
 const TABS = [
@@ -189,14 +190,14 @@ function renderLivePill() {
 function render() {
   renderTabs();
   renderLivePill();
-  $("#filterbar").hidden = state.tab === "sales" || !getKey();
+  $("#filterbar").hidden = state.tab === "sales" || state.tab === "team" || !getKey();
   // Embedded pages live in iframes; keep them alive across live refreshes.
-  if ((state.tab === "sales" || state.tab === "team") && $("#dash-frame")?.dataset.tab === state.tab) return;
+  if (state.tab === "sales" && $("#dash-frame")?.dataset.tab === state.tab) return;
   const view = $("#view");
   if (state.tab === "today") { view.innerHTML = renderToday(); afterTodayRender(); }
   else if (state.tab === "plan") view.innerHTML = renderPlan();
   else if (state.tab === "sales") { view.innerHTML = renderSalesFrame(); bindSalesFrame(); }
-  else if (state.tab === "team") { view.innerHTML = `<iframe id="dash-frame" data-tab="team" class="dash-frame" src="../salariu/?embed=1" title="Salariu angajați"></iframe>`; bindSalesFrame(); }
+  else if (state.tab === "team") { view.innerHTML = renderPayroll(); if (!state.pay.data && !state.pay.loading && !state.pay.error) loadPayroll(); }
   else { state.tab = "today"; view.innerHTML = renderToday(); afterTodayRender(); }
 }
 
@@ -512,6 +513,71 @@ function monthNetByStore(ym, today) {
   return by;
 }
 
+// ---------- Angajați: pontaj + calcul salariu (protejat) ----------
+// A store day is worked when it has receipts. Day pay = fixed + % of the store's
+// day sales + 25 L per level; split equally if several consultants sold that day.
+async function loadPayroll() {
+  const p = state.pay;
+  p.month ||= chisinauNow().date.slice(0, 7);
+  p.loading = true; p.error = "";
+  try { p.data = await api({ action: "payroll", month: p.month }); }
+  catch (err) { p.error = err.message; p.data = null; }
+  p.loading = false;
+  if (state.tab === "team") render();
+}
+function payrollModel(data, store) {
+  const rule = data.rules[store] || { daily: 0, percent: 0 }, levels = data.levels, B = data.levelBonus;
+  const byDay = new Map();
+  for (const r of data.rows.filter((r) => r.store === store)) {
+    if (!byDay.has(r.date)) byDay.set(r.date, { date: r.date, net: 0, people: [] });
+    const d = byDay.get(r.date); d.net += Number(r.net) || 0;
+    if (Number(r.receipts) > 0) d.people.push({ name: r.employee || "—", net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
+  }
+  const days = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => d.people.length);
+  const emp = new Map();
+  for (const d of days) {
+    d.level = levels.filter((v) => d.net >= v).length;
+    d.fixed = rule.daily; d.share = d.net * rule.percent / 100; d.bonus = d.level * B; d.pay = d.fixed + d.share + d.bonus;
+    const n = d.people.length;
+    for (const p of d.people) {
+      if (!emp.has(p.name)) emp.set(p.name, { name: p.name, days: 0, shared: 0, own: 0, fixed: 0, share: 0, bonus: 0, pay: 0 });
+      const e = emp.get(p.name); e.days += 1; if (n > 1) e.shared += 1; e.own += p.net;
+      e.fixed += d.fixed / n; e.share += d.share / n; e.bonus += d.bonus / n; e.pay += d.pay / n;
+    }
+  }
+  const sum = (k) => days.reduce((s, d) => s + d[k], 0);
+  return { rule, B, days, employees: [...emp.values()].sort((a, b) => b.pay - a.pay), total: { net: sum("net"), fixed: sum("fixed"), share: sum("share"), bonus: sum("bonus"), pay: sum("pay") } };
+}
+function renderPayroll() {
+  const p = state.pay, d = p.data;
+  const month = p.month || chisinauNow().date.slice(0, 7);
+  const monthLabel = new Intl.DateTimeFormat("ro-MD", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month + "-15T12:00:00Z"));
+  const isCurrent = month >= chisinauNow().date.slice(0, 7);
+  const head = `<section class="card pay-head">
+    <div class="pay-month"><button type="button" class="pay-nav" data-pay-month="-1" aria-label="Luna trecută">‹</button><b>${esc(monthLabel)}</b><button type="button" class="pay-nav" data-pay-month="1" ${isCurrent ? "disabled" : ""} aria-label="Luna următoare">›</button></div>
+    ${d ? `<div class="pay-stores">${Object.keys(d.rules).map((st) => `<button type="button" data-pay-store="${esc(st)}" aria-pressed="${st === p.store}">${esc(st)}</button>`).join("")}</div>` : ""}
+    <a class="pay-public" href="../salariu/" target="_blank" rel="noopener">Pagina consultanților ↗</a>
+  </section>`;
+  if (p.loading || (!d && !p.error)) return head + `<section class="card"><p class="muted">Se calculează pontajul…</p></section>`;
+  if (p.error) return head + `<section class="card"><p>${esc(p.error)}</p></section>`;
+  if (!d.rules[p.store]) p.store = Object.keys(d.rules)[0];
+  const m = payrollModel(d, p.store), r = m.rule;
+  const dl = (iso) => new Intl.DateTimeFormat("ro-MD", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
+  const hm = (t) => (t || "").slice(0, 5);
+  const empRows = m.employees.map((e) => `<tr><td><b>${esc(e.name)}</b>${e.shared ? `<small>${e.shared} ${e.shared === 1 ? "zi împărțită" : "zile împărțite"}</small>` : ""}</td><td data-l="Zile">${e.days}</td><td data-l="Fix">${lei(e.fixed)}</td><td data-l="${r.percent}%">${lei(e.share)}</td><td data-l="Bonus">${lei(e.bonus)}</td><td data-l="De plată"><b class="pay-amt">${lei(e.pay)}</b></td></tr>`).join("");
+  const dayRows = m.days.slice().reverse().map((x) => `<tr><td><b>${esc(dl(x.date))}</b></td><td>${x.people.map((q) => `${esc(q.name)} <small>${hm(q.first)}–${hm(q.last)}</small>`).join("<br>")}</td><td class="num">${lei(x.net)}</td><td class="num">${x.level ? "★".repeat(x.level) : "—"}</td><td class="num"><b>${lei(x.pay)}</b></td></tr>`).join("");
+  return head + `
+  <section class="card">
+    <div class="pay-total"><span>Total salarii ${esc(p.store)}</span><b>${lei(m.total.pay)}</b><small>${m.days.length} zile × ${lei(r.daily)} + ${r.percent}% din ${lei(m.total.net)} + bonus ${lei(m.total.bonus)}</small></div>
+    <div class="table-wrap"><table class="pay-table"><thead><tr><th>Consultant</th><th>Zile</th><th>Fix</th><th>${r.percent}%</th><th>Bonus</th><th>De plată</th></tr></thead><tbody>${empRows || `<tr><td colspan="6" class="muted">Nicio tură în luna aceasta.</td></tr>`}</tbody></table></div>
+    <p class="muted pay-note">Ziua se pontează când există bonuri. Câștigul zilei = ${lei(r.daily)} + ${r.percent}% din vânzările magazinului + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}). Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
+  </section>
+  <section class="card">
+    <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>
+    <div class="table-wrap"><table class="pay-days"><thead><tr><th>Zi</th><th>Consultant · tura</th><th class="num">Vânzări</th><th class="num">Nivel</th><th class="num">Câștig</th></tr></thead><tbody>${dayRows}</tbody></table></div>
+  </section>`;
+}
+
 function renderPlan() {
   const { date: today } = chisinauNow();
   const month = today.slice(0, 7);
@@ -611,6 +677,13 @@ document.addEventListener("click", (e) => {
   if (store) { state.store = store.dataset.store; state.drawn = false; prevValues.clear(); renderStoreFilter(); render(); return; }
   const forecast = e.target.closest("[data-action=open-forecast]");
   if (forecast) { sessionStorage.setItem("magnet-dashboard-view", "forecast"); state.tab = "sales"; render(); window.scrollTo({ top: 0 }); history.replaceState(null, "", "#sales"); return; }
+  const payStore = e.target.closest("[data-pay-store]");
+  if (payStore) { state.pay.store = payStore.dataset.payStore; render(); return; }
+  const payMonth = e.target.closest("[data-pay-month]");
+  if (payMonth && !payMonth.disabled) {
+    const [y, mo] = (state.pay.month || chisinauNow().date.slice(0, 7)).split("-").map(Number), dt = new Date(Date.UTC(y, mo - 1 + Number(payMonth.dataset.payMonth), 1));
+    state.pay.month = dt.toISOString().slice(0, 7); state.pay.data = null; render(); return;
+  }
   const receipt = e.target.closest("[data-receipt]");
   if (receipt) { state.openReceipt = state.openReceipt === receipt.dataset.receipt ? null : receipt.dataset.receipt; render(); return; }
   if (e.target.closest("[data-action=refresh]") || e.target.closest("#live-pill")) { refresh(); return; }

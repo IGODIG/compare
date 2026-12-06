@@ -510,6 +510,23 @@ async function handleSalary(env) {
   return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, updatedAt: updated?.at || null, stores });
 }
 
+// Protected payroll: per store and day, who sold (pontaj) with first/last receipt
+// time, so the owner can calculate salaries for any month.
+async function handlePayroll(url, env) {
+  if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
+  const today = dateInZone(new Date().toISOString());
+  const month = /^\d{4}-\d{2}$/.test(url.searchParams.get("month") || "") ? url.searchParams.get("month") : today.slice(0, 7);
+  const from = month + "-01", to = month + "-31";
+  const rows = await env.DB.prepare(
+    "SELECT d.document_date AS date, COALESCE(st.name, '') AS store, COALESCE(d.employee_name, '') AS employee, " +
+    "ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, " +
+    "SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE 1 END) AS receipts, MIN(d.document_time) AS first, MAX(d.document_time) AS last " +
+    "FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id " +
+    "WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id, d.employee_name ORDER BY d.document_date"
+  ).bind(from, to).all();
+  return json({ month, today, rules: SALARY_RULES, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, rows: rows.results || [] });
+}
+
 // Monthly sales goals live in D1 so every device sees the same target.
 // period is "default" (applies to every month) or a specific "YYYY-MM".
 async function handleGoals(request, env) {
@@ -566,6 +583,7 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   }
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
+  if (url.searchParams.get("action") === "payroll") return handlePayroll(url, env);
   if (url.searchParams.get("action") === "telegram-summary") {
     try { await sendDailySummary(env); return json({ ok: true }); } catch (error) { return json({ error: String(error.message || error) }, 502); }
   }
