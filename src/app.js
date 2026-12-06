@@ -17,7 +17,7 @@ const [EMBEDDED_DATA,MODEL_CODES,IMAGE_FALLBACKS,IMAGE_MANIFEST]=await Promise.a
 });
 const EMBEDDED_BUNDLES={};
 const $=s=>document.querySelector(s), main=$('#main'), q=$('#q');
-let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',section=location.hash?'compare':'start',limit=60;
+let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',section=new URLSearchParams(location.search).has('dashboard')?'dashboard':location.hash?'compare':'start',limit=60;
 let compareIds=[null,null,null],compareValues=['','',''],compareErrors=['','',''];
 const BR=['Toate','Apple','Samsung','Xiaomi','Oppo','Realme','Honor','Huawei','OnePlus'];
 
