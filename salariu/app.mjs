@@ -23,6 +23,9 @@ async function load() {
 function levelOf(net, levels) { let l = 0; levels.forEach((v, i) => { if (net >= v) l = i + 1; }); return l; }
 const dayLabel = (iso, opts) => new Intl.DateTimeFormat("ro-MD", { timeZone: "UTC", ...opts }).format(new Date(iso + "T12:00:00Z"));
 
+// Shift closing hour per store (Chisinau time).
+const CLOSE_HOUR = { "MAGNET 1": 18, "MAGNET 2": 20 };
+const chisinauHour = () => Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Chisinau" }).format(new Date()));
 const shortStore = (s) => s.replace(/^MAGNET\s*/i, "M");
 function people() {
   const d = state.data, staff = d.staff || {};
@@ -61,16 +64,16 @@ function render() {
 
   let todayHtml;
   if (todayShift) {
-    const t = todayShift, lvl = t.lvl, next = levels[lvl], pctBar = Math.min(100, t.net / top * 100);
+    const t = todayShift, closed = CLOSE_HOUR[t.store] != null && chisinauHour() >= CLOSE_HOUR[t.store], lvl = t.lvl, next = levels[lvl], pctBar = Math.min(100, t.net / top * 100);
     const prev = state.lastLevel.get(state.person); if (prev != null && lvl > prev) celebrate(); state.lastLevel.set(state.person, lvl);
     todayHtml = `<section class="card today-card">
-    <div class="row-head"><h2>Azi · ${esc(t.store)}</h2><span class="muted">${t.worked ? "tura e deschisă" : "tura nu e deschisă încă"}</span></div>
+    <div class="row-head"><h2>Azi · ${esc(t.store)}</h2><span class="muted">${closed ? "tura s-a închis la " + CLOSE_HOUR[t.store] + ":00" : t.worked ? "tura e deschisă · până la " + (CLOSE_HOUR[t.store] ?? "") + ":00" : "tura nu e deschisă încă"}</span></div>
     <div class="today-net"><span data-count="today-${esc(state.person)}" data-value="${t.net}">${lei(t.net)}</span><small>vânzări</small></div>
     <div class="levels"><div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
       ${levels.map((v, i) => `<span class="mark${t.net >= v ? " hit" : ""}" style="left:${(v / top * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join("")}</div>
       <div class="ticks">${levels.map((v) => `<span style="left:${(v / top * 100).toFixed(2)}%">${(v / 1000).toLocaleString("ro-MD")}k</span>`).join("")}</div></div>
-    <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : "Primul nivel: " + lei(levels[0])}${next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} L)` : " · nivel maxim! 🔥"}</p>
-    <div class="earn">Azi câștigi <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ""}</div>
+    <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : "Primul nivel: " + lei(levels[0])}${closed ? (lvl ? " · felicitări! 🎉" : "") : next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} L)` : " · nivel maxim! 🔥"}</p>
+    <div class="earn">${closed ? "Azi ai câștigat" : "Azi câștigi"} <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ""}</div>
   </section>`;
   } else {
     todayHtml = `<section class="card today-card"><div class="row-head"><h2>Azi ești liberă 🌿</h2></div><p class="muted">${nextShift ? `Următoarea tură: <b>${esc(dayLabel(nextShift.date, { weekday: "long", day: "numeric", month: "long" }))}</b> la ${esc(nextShift.store)}.` : "Nu mai ai ture luna aceasta."}</p></section>`;
