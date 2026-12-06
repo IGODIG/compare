@@ -533,6 +533,15 @@ function payrollModel(data, store) {
     const d = byDay.get(r.date); d.net += Number(r.net) || 0;
     if (Number(r.receipts) > 0) d.people.push({ name: r.employee || "—", net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
   }
+  // The schedule (grafic) decides who worked; receipts only give sales and shift times.
+  const sched = new Map((data.schedule || []).filter((e) => e.store === store).map((e) => [e.date, e.code]));
+  for (const d of byDay.values()) {
+    const code = sched.get(d.date);
+    if (code && data.staff?.[code]) {
+      const times = d.people.map((q) => [q.first, q.last]).flat().filter(Boolean).sort();
+      d.people = d.people.length ? [{ name: data.staff[code], net: d.net, receipts: d.people.reduce((a, q) => a + q.receipts, 0), first: times[0], last: times[times.length - 1] }] : [];
+    }
+  }
   const days = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => d.people.length);
   const emp = new Map();
   for (const d of days) {
@@ -575,6 +584,24 @@ function renderPayroll() {
   <section class="card">
     <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>
     <div class="table-wrap"><table class="pay-days"><thead><tr><th>Zi</th><th>Consultant · tura</th><th class="num">Vânzări</th><th class="num">Nivel</th><th class="num">Câștig</th></tr></thead><tbody>${dayRows}</tbody></table></div>
+  </section>
+  ${renderScheduleEditor(d)}`;
+}
+const SCHED_CYCLE = (staff) => [...Object.keys(staff), "X", ""];
+function renderScheduleEditor(d) {
+  const p = state.pay; p.edit ||= {};
+  const daysIn = new Date(Date.UTC(+d.month.slice(0, 4), +d.month.slice(5, 7), 0)).getUTCDate();
+  const dates = Array.from({ length: daysIn }, (_, i) => `${d.month}-${String(i + 1).padStart(2, "0")}`);
+  const base = new Map((d.schedule || []).map((e) => [e.date + "|" + e.store, e.code]));
+  const val = (k) => (k in p.edit ? p.edit[k] : base.get(k) || "");
+  const wd = (x) => new Intl.DateTimeFormat("ro-MD", { weekday: "narrow", timeZone: "UTC" }).format(new Date(x + "T12:00:00Z"));
+  const dirty = Object.keys(p.edit).length;
+  return `<section class="card">
+    <div class="card-head"><h2 class="pay-h">Grafic · ${esc(d.month)}</h2></div>
+    <p class="muted pay-note" style="margin:0 0 8px">Atinge o căsuță ca să schimbi: ${Object.entries(d.staff).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" → ")} → <b>–</b> închis → gol.</p>
+    <div class="sched-scroll"><table class="sched"><thead><tr><th></th>${dates.map((x) => `<th>${+x.slice(8)}<br><small>${esc(wd(x))}</small></th>`).join("")}</tr></thead>
+    <tbody>${Object.keys(d.rules).map((st) => `<tr><th>${esc(st.replace(/^MAGNET\s*/, "M"))}</th>${dates.map((x) => { const k = x + "|" + st, c = val(k); return `<td><button type="button" data-sched="${esc(k)}" class="sc-${c === "X" ? "x" : c ? c : "n"}${k in p.edit ? " ch" : ""}">${c === "X" ? "–" : esc(c)}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+    <div class="sched-actions"><button type="button" class="btn-primary" data-sched-save ${dirty ? "" : "disabled"}>Salvează graficul${dirty ? ` (${dirty})` : ""}</button><span id="sched-status" class="muted">${esc(p.schedMsg || "")}</span></div>
   </section>`;
 }
 
@@ -677,12 +704,30 @@ document.addEventListener("click", (e) => {
   if (store) { state.store = store.dataset.store; state.drawn = false; prevValues.clear(); renderStoreFilter(); render(); return; }
   const forecast = e.target.closest("[data-action=open-forecast]");
   if (forecast) { sessionStorage.setItem("magnet-dashboard-view", "forecast"); state.tab = "sales"; render(); window.scrollTo({ top: 0 }); history.replaceState(null, "", "#sales"); return; }
+  const sc = e.target.closest("[data-sched]");
+  if (sc && state.pay.data) {
+    const d = state.pay.data, k = sc.dataset.sched, cyc = SCHED_CYCLE(d.staff);
+    const base = (d.schedule || []).find((x) => x.date + "|" + x.store === k)?.code || "";
+    const cur = k in state.pay.edit ? state.pay.edit[k] : base, nxt = cyc[(cyc.indexOf(cur) + 1) % cyc.length];
+    if (nxt === base) delete state.pay.edit[k]; else state.pay.edit[k] = nxt;
+    state.pay.schedMsg = ""; const y = window.scrollY, sl = document.querySelector(".sched-scroll")?.scrollLeft; render(); window.scrollTo({ top: y }); const el = document.querySelector(".sched-scroll"); if (el) el.scrollLeft = sl; return;
+  }
+  if (e.target.closest("[data-sched-save]") && state.pay.data) {
+    const d = state.pay.data, map = new Map((d.schedule || []).map((x) => [x.date + "|" + x.store, x.code]));
+    for (const [k, v] of Object.entries(state.pay.edit)) map.set(k, v);
+    const entries = [...map].filter(([, c]) => c).map(([k, code]) => { const [date, store] = k.split("|"); return { date, store, code }; });
+    const btn = e.target.closest("[data-sched-save]"); btn.disabled = true; $("#sched-status").textContent = "Se salvează…";
+    fetch(API + "?action=schedule", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify({ month: d.month, entries }) })
+      .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Eroare " + r.status); d.schedule = j.schedule; state.pay.edit = {}; state.pay.schedMsg = "Salvat ✓ — consultanții îl văd imediat."; render(); })
+      .catch((err) => { state.pay.schedMsg = err.message; render(); });
+    return;
+  }
   const payStore = e.target.closest("[data-pay-store]");
   if (payStore) { state.pay.store = payStore.dataset.payStore; render(); return; }
   const payMonth = e.target.closest("[data-pay-month]");
   if (payMonth && !payMonth.disabled) {
     const [y, mo] = (state.pay.month || chisinauNow().date.slice(0, 7)).split("-").map(Number), dt = new Date(Date.UTC(y, mo - 1 + Number(payMonth.dataset.payMonth), 1));
-    state.pay.month = dt.toISOString().slice(0, 7); state.pay.data = null; render(); return;
+    state.pay.month = dt.toISOString().slice(0, 7); state.pay.data = null; state.pay.edit = {}; state.pay.schedMsg = ""; render(); return;
   }
   const receipt = e.target.closest("[data-receipt]");
   if (receipt) { state.openReceipt = state.openReceipt === receipt.dataset.receipt ? null : receipt.dataset.receipt; render(); return; }

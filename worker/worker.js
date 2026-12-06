@@ -481,7 +481,48 @@ const SALARY_RULES = {
   "MAGNET 2": { daily: 200, percent: 5 },
 };
 const SALARY_LEVELS = [2000, 3000, 4000, 5000];
+const SALARY_STAFF = { A: "Alina", M: "Masha", D: "Dumitrița" };
 const SALARY_LEVEL_BONUS = 25; // lei per level reached in a day (level 3 = 75 lei)
+
+// Work schedule (grafic): one consultant code per store and day, or "X" = closed.
+async function ensureSchedule(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS work_schedule (date TEXT NOT NULL, store TEXT NOT NULL, code TEXT NOT NULL, " +
+    "updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (date, store))").run();
+}
+// Built-in fallback, one letter per day (X = closed), used until the month is saved in D1.
+const SCHEDULE_SEED = {
+  "2026-12": { "MAGNET 1": "DDADDDDDADDDADDDDADDDADDDDAADDD", "MAGNET 2": "MMMAMMXMMMAMMXMMAMMMXMMMAMMXMMA" },
+};
+function seedSchedule(month) {
+  const seed = SCHEDULE_SEED[month] || {}, out = [];
+  for (const [store, codes] of Object.entries(seed)) [...codes].forEach((code, i) => out.push({ date: `${month}-${String(i + 1).padStart(2, "0")}`, store, code }));
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+async function readSchedule(env, month) {
+  try {
+    await ensureSchedule(env);
+    const r = await env.DB.prepare("SELECT date, store, code FROM work_schedule WHERE date >= ? AND date <= ? ORDER BY date")
+      .bind(month + "-01", month + "-31").all();
+    if (r.results?.length) return r.results;
+  } catch (_) { /* table missing or D1 limit: fall back */ }
+  return seedSchedule(month);
+}
+async function handleSchedule(request, url, env) {
+  if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
+  if (request.method === "POST") {
+    let body; try { body = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
+    const month = String(body.month || "");
+    if (!/^\d{4}-\d{2}$/.test(month) || !Array.isArray(body.entries)) return json({ error: "Date invalide." }, 400);
+    await ensureSchedule(env);
+    const ok = (e) => String(e.date || "").startsWith(month + "-") && SALARY_RULES[e.store] && (SALARY_STAFF[e.code] || e.code === "X");
+    const stmts = [env.DB.prepare("DELETE FROM work_schedule WHERE date >= ? AND date <= ?").bind(month + "-01", month + "-31")];
+    for (const e of body.entries.filter(ok)) stmts.push(env.DB.prepare("INSERT INTO work_schedule (date, store, code) VALUES (?, ?, ?)").bind(e.date, e.store, e.code));
+    try { await env.DB.batch(stmts); }
+    catch (err) { return json({ error: "Graficul nu s-a salvat: " + (err.message || err) }, 503); }
+  }
+  const month = /^\d{4}-\d{2}$/.test(url.searchParams.get("month") || "") ? url.searchParams.get("month") : dateInZone(new Date().toISOString()).slice(0, 7);
+  return json({ month, staff: SALARY_STAFF, schedule: await readSchedule(env, month) });
+}
 
 async function handleSalary(env) {
   if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
@@ -507,7 +548,8 @@ async function handleSalary(env) {
       salary: Math.round((daysWorked * rule.daily + monthNet * rule.percent / 100 + bonus) * 100) / 100
     };
   });
-  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, updatedAt: updated?.at || null, stores });
+  const schedule = await readSchedule(env, today.slice(0, 7)).catch(() => []);
+  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: SALARY_STAFF, schedule, updatedAt: updated?.at || null, stores });
 }
 
 // Protected payroll: per store and day, who sold (pontaj) with first/last receipt
@@ -524,7 +566,8 @@ async function handlePayroll(url, env) {
     "FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id " +
     "WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id, d.employee_name ORDER BY d.document_date"
   ).bind(from, to).all();
-  return json({ month, today, rules: SALARY_RULES, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, rows: rows.results || [] });
+  const schedule = await readSchedule(env, month).catch(() => []);
+  return json({ month, today, rules: SALARY_RULES, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: SALARY_STAFF, schedule, rows: rows.results || [] });
 }
 
 // Monthly sales goals live in D1 so every device sees the same target.
@@ -584,6 +627,7 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
   if (url.searchParams.get("action") === "payroll") return handlePayroll(url, env);
+  if (url.searchParams.get("action") === "schedule") return handleSchedule(request, url, env);
   if (url.searchParams.get("action") === "telegram-summary") {
     try { await sendDailySummary(env); return json({ ok: true }); } catch (error) { return json({ error: String(error.message || error) }, 502); }
   }
