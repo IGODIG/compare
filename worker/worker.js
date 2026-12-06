@@ -160,32 +160,19 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "diagnostics") {
     try {
-      const company = await cloudshopGet("/company", {}, env.CLOUDSHOP_API_TOKEN);
+      // CloudShop API keys may not have access to /company.
+      // /stores is also used by the actual sales-data request, so it is the relevant permission check.
       const storeMap = await fetchStores(env.CLOUDSHOP_API_TOKEN);
-      const currentUser = company?.currentUser || {};
       return json({
         ok: true,
-        checks: {
-          company: true,
-          stores: true
-        },
-        company: {
-          id: company?.id || null,
-          name: company?.settings?.company?.name || null,
-          currency: company?.settings?.company?.currency_iso || null,
-          timezone_offset_seconds: company?.settings?.company?.timezone ?? null
-        },
-        access: {
-          user_type: currentUser.type || null,
-          accessible_store_ids: Array.isArray(currentUser.stores) ? currentUser.stores : []
-        },
+        checks: { stores: true },
         stores: Array.from(storeMap, ([id, name]) => ({ id, name })),
         meta: { source: "CloudShop API", checked_at: new Date().toISOString() }
       });
     } catch (error) {
       return json({
         ok: false,
-        checks: { company: false, stores: false },
+        checks: { stores: false },
         error: error.message || "Eroare la verificarea conexiunii CloudShop."
       }, 502);
     }
