@@ -1,0 +1,424 @@
+// Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
+// Data comes from the magnet-sales-api Worker:
+//   ?from=&to=            live from CloudShop (also saves new receipts to D1)
+//   ?action=database      history from D1
+//   ?action=goals         monthly goals from D1
+//   ?action=diagnostics   password check
+
+const API = "https://magnet-sales-api.igdigori.workers.dev/";
+const KEY_STORAGE = "magnet-dashboard-key";
+const LIVE_INTERVAL_MS = 60_000;
+const BASELINE_WEEKS = 4;
+
+const state = {
+  tab: "today",
+  store: "all",
+  live: null,          // { transactions, fetchedAt }
+  baseline: null,      // D1 transactions for the comparison window and month to date
+  goals: null,
+  seenReceipts: new Set(),
+  freshReceipts: new Set(),
+  loading: false,
+  error: "",
+  timer: null,
+  ticker: null,
+};
+
+const TABS = [
+  ["today", "Azi", '<path d="M3 12h4l3-8 4 16 3-8h4"/>'],
+  ["sales", "Vânzări", '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'],
+  ["products", "Produse", '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'],
+  ["team", "Echipa", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.3 1.9 5 5.4"/>'],
+  ["plan", "Plan", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'],
+];
+
+// ---------- helpers ----------
+const $ = (sel) => document.querySelector(sel);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lei = (v, digits = 0) => Number(v || 0).toLocaleString("ro-MD", { maximumFractionDigits: digits, minimumFractionDigits: digits }) + " L";
+const num = (v) => Number(v || 0).toLocaleString("ro-MD", { maximumFractionDigits: 1 });
+const pct = (v) => (v == null || !Number.isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(0) + "%");
+
+function chisinauNow() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Chisinau", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  }).formatToParts(new Date());
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  const hour = p.hour === "24" ? "00" : p.hour;
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${hour}:${p.minute}` };
+}
+function addDays(iso, days) {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function weekday(iso) { return new Date(iso + "T12:00:00Z").getUTCDay(); }
+function minutes(time) { const [h, m] = String(time || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); }
+function longDate(iso) {
+  return new Intl.DateTimeFormat("ro-MD", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+    .format(new Date(iso + "T12:00:00Z"));
+}
+function weekdayPlural(iso) {
+  return ["duminici", "zile de luni", "zile de marți", "zile de miercuri", "zile de joi", "zile de vineri", "sâmbete"][weekday(iso)];
+}
+
+function getKey() { return localStorage.getItem(KEY_STORAGE) || sessionStorage.getItem(KEY_STORAGE) || ""; }
+function setKey(key, remember) {
+  sessionStorage.setItem(KEY_STORAGE, key);
+  if (remember) localStorage.setItem(KEY_STORAGE, key); else localStorage.removeItem(KEY_STORAGE);
+}
+function clearKey() { sessionStorage.removeItem(KEY_STORAGE); localStorage.removeItem(KEY_STORAGE); }
+
+async function api(params, key = getKey()) {
+  const url = new URL(API);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const res = await fetch(url, { headers: { Accept: "application/json", "X-Dashboard-Key": key }, cache: "no-store" });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { const e = new Error(data.error || "Parolă incorectă."); e.auth = true; throw e; }
+  if (!res.ok) throw new Error(data.error || "Eroare la încărcarea datelor (" + res.status + ").");
+  return data;
+}
+
+// ---------- data ----------
+async function loadBaseline() {
+  const { date: today } = chisinauNow();
+  const monthStart = today.slice(0, 8) + "01";
+  const from = [addDays(today, -7 * BASELINE_WEEKS), monthStart].sort()[0];
+  const to = addDays(today, -1);
+  if (to < from) { state.baseline = []; return; }
+  const data = await api({ from, to, action: "database" });
+  state.baseline = data.transactions || [];
+}
+async function loadGoals() {
+  try {
+    const data = await api({ action: "goals" });
+    state.goals = Object.fromEntries((data.goals || []).map((g) => [g.period, Number(g.amount)]));
+  } catch (_) { state.goals = {}; }
+}
+async function loadLive() {
+  const { date: today } = chisinauNow();
+  const data = await api({ from: today, to: today });
+  const tx = data.transactions || [];
+  const keys = new Set(tx.map(receiptKey));
+  state.freshReceipts = state.live ? new Set([...keys].filter((k) => !state.seenReceipts.has(k))) : new Set();
+  state.seenReceipts = keys;
+  state.live = { transactions: tx, fetchedAt: Date.now(), date: today };
+}
+const receiptKey = (t) => t.date + "|" + t.receipt + "|" + t.time + "|" + t.store;
+
+async function refresh({ full = false } = {}) {
+  if (state.loading) return;
+  state.loading = true; state.error = "";
+  renderLivePill();
+  try {
+    const jobs = [loadLive()];
+    const { date: today } = chisinauNow();
+    if (full || !state.baseline || (state.live && state.live.date !== today)) jobs.push(loadBaseline());
+    if (full || !state.goals) jobs.push(loadGoals());
+    await Promise.all(jobs);
+  } catch (err) {
+    if (err.auth) { logout(err.message); return; }
+    state.error = err.message;
+  } finally {
+    state.loading = false;
+  }
+  renderStoreFilter();
+  render();
+}
+
+function startLive() {
+  stopLive();
+  state.timer = setInterval(() => { if (!document.hidden && state.tab === "today") refresh(); }, LIVE_INTERVAL_MS);
+  state.ticker = setInterval(renderLivePill, 5_000);
+}
+function stopLive() { clearInterval(state.timer); clearInterval(state.ticker); }
+
+// ---------- filtering ----------
+function storeMatch(t) { return state.store === "all" || t.store === state.store; }
+function aggregate(rows) {
+  const receipts = new Set(), out = { net: 0, gross: 0, returns: 0, items: 0, receipts: 0 };
+  for (const t of rows) {
+    const value = Math.abs(Number(t.price) || 0);
+    if (t.type === "return") { out.returns += value; out.net -= value; }
+    else { out.gross += value; out.net += value; out.items += Math.abs(Number(t.quantity) || 0); receipts.add(receiptKey(t)); }
+  }
+  out.receipts = receipts.size;
+  out.avg = out.receipts ? out.gross / out.receipts : 0;
+  return out;
+}
+
+// ---------- rendering ----------
+function renderTabs() {
+  const nav = $("#tabs");
+  nav.innerHTML = TABS.map(([id, label, icon]) =>
+    `<button type="button" data-tab="${id}" aria-current="${state.tab === id ? "page" : "false"}">` +
+    `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>` +
+    `<span>${label}</span></button>`).join("");
+}
+function renderStoreFilter() {
+  const names = [...new Set([...(state.live?.transactions || []), ...(state.baseline || [])].map((t) => t.store).filter((s) => s && s !== "—"))].sort();
+  const options = [["all", "Toate"], ...names.map((n) => [n, n.replace(/^MAGNET\s*/i, "MAGNET ")])];
+  $("#store-filter").innerHTML = options.map(([v, l]) =>
+    `<button type="button" data-store="${esc(v)}" aria-pressed="${state.store === v}">${esc(l)}</button>`).join("");
+}
+function renderLivePill() {
+  const pill = $("#live-pill"), text = $("#live-text");
+  if (!state.live && !state.loading) { pill.hidden = true; return; }
+  pill.hidden = false;
+  pill.classList.toggle("is-error", !!state.error);
+  pill.classList.toggle("is-loading", state.loading);
+  if (state.loading) { text.textContent = "Se actualizează…"; return; }
+  if (state.error) { text.textContent = "Eroare · reîncearcă"; return; }
+  const s = Math.round((Date.now() - state.live.fetchedAt) / 1000);
+  text.textContent = "Live · " + (s < 10 ? "acum" : s < 60 ? `acum ${s} s` : `acum ${Math.round(s / 60)} min`);
+}
+
+function render() {
+  renderTabs();
+  renderLivePill();
+  const view = $("#view");
+  if (state.tab === "today") view.innerHTML = renderToday();
+  else if (state.tab === "plan") view.innerHTML = renderPlan();
+  else view.innerHTML = renderSoon(state.tab);
+}
+
+function renderSoon(tab) {
+  const label = TABS.find(([id]) => id === tab)?.[1] || "";
+  return `<section class="card soon"><h2>${esc(label)}</h2><p>Secțiunea se mută aici în pasul următor. Până atunci o găsești în dashboard-ul complet.</p><a class="btn-ghost" href="../?dashboard">Deschide dashboard-ul complet</a></section>`;
+}
+
+function todayModel() {
+  const { date: today, time: now } = chisinauNow();
+  const liveRows = (state.live?.transactions || []).filter(storeMatch);
+  const base = (state.baseline || []).filter(storeMatch);
+  const nowMin = minutes(now);
+  const wd = weekday(today);
+  const sameDays = [];
+  for (let w = 1; w <= BASELINE_WEEKS; w++) sameDays.push(addDays(today, -7 * w));
+  const perDay = sameDays.map((d) => {
+    const rows = base.filter((t) => t.date === d);
+    return { date: d, rows, soFar: aggregate(rows.filter((t) => minutes(t.time) <= nowMin)).net, full: aggregate(rows).net };
+  }).filter((d) => d.rows.length);
+  const avgSoFar = perDay.length ? perDay.reduce((s, d) => s + d.soFar, 0) / perDay.length : null;
+  const avgFull = perDay.length ? perDay.reduce((s, d) => s + d.full, 0) / perDay.length : null;
+  const agg = aggregate(liveRows);
+  const projection = avgFull != null && avgSoFar != null ? agg.net + Math.max(0, avgFull - avgSoFar) : null;
+
+  // Cumulative by 15-minute step for chart: today vs average same weekday.
+  const opening = Math.min(9 * 60, ...[...liveRows, ...perDay.flatMap((d) => d.rows)].map((t) => minutes(t.time)));
+  const closing = Math.max(19 * 60, ...[...liveRows, ...perDay.flatMap((d) => d.rows)].map((t) => minutes(t.time)));
+  const start = Math.floor(opening / 60) * 60, end = Math.ceil(closing / 60) * 60;
+  const steps = [];
+  for (let m = start; m <= end; m += 15) steps.push(m);
+  const cum = (rows, m) => aggregate(rows.filter((t) => minutes(t.time) <= m)).net;
+  const avgSeries = perDay.length ? steps.map((m) => perDay.reduce((s, d) => s + cum(d.rows, m), 0) / perDay.length) : [];
+  const todaySeries = steps.filter((m) => m <= nowMin + 15).map((m) => cum(liveRows, m));
+
+  // Store split today
+  const stores = new Map();
+  for (const t of liveRows) { const s = t.store || "—"; stores.set(s, (stores.get(s) || 0) + (t.type === "return" ? -1 : 1) * Math.abs(Number(t.price) || 0)); }
+
+  // Receipts feed
+  const receipts = new Map();
+  for (const t of liveRows) {
+    const k = receiptKey(t);
+    if (!receipts.has(k)) receipts.set(k, { key: k, time: t.time, store: t.store, employee: t.employee, type: t.type, total: 0, lines: [] });
+    const r = receipts.get(k);
+    r.total += (t.type === "return" ? -1 : 1) * Math.abs(Number(t.price) || 0);
+    r.lines.push(t);
+  }
+  const feed = [...receipts.values()].sort((a, b) => minutes(b.time) - minutes(a.time));
+
+  // Month and goal
+  const month = today.slice(0, 7);
+  const monthNet = aggregate(base.filter((t) => t.date.startsWith(month))).net + agg.net;
+  const goal = state.goals ? (state.goals[month] || state.goals.default || 0) : 0;
+  const daysInMonth = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0).getDate();
+  const daysLeft = daysInMonth - Number(today.slice(8, 10)) + 1;
+  const neededPerDay = goal > monthNet ? (goal - monthNet) / daysLeft : 0;
+
+  return { today, now, nowMin, wd, agg, avgSoFar, avgFull, projection, perDay, steps, avgSeries, todaySeries, stores, feed, monthNet, goal, daysLeft, neededPerDay };
+}
+
+function renderToday() {
+  if (!state.live) {
+    return state.error ? `<section class="card error-card"><h2>Nu s-au putut încărca datele</h2><p>${esc(state.error)}</p><button type="button" class="btn-primary" data-action="refresh">Reîncearcă</button></section>`
+      : `<section class="card skeleton"><div></div><div></div><div></div></section>`;
+  }
+  const m = todayModel();
+  const delta = m.avgSoFar ? (m.agg.net - m.avgSoFar) / m.avgSoFar * 100 : null;
+  const deltaClass = delta == null ? "" : delta >= 0 ? "up" : "down";
+  const goalPct = m.goal ? Math.min(100, m.monthNet / m.goal * 100) : 0;
+
+  const hero = `
+  <section class="card hero-card o1">
+    <div class="hero-head"><span class="kicker">${esc(longDate(m.today))}</span><button type="button" class="link-btn" data-action="refresh">Actualizează</button></div>
+    <div class="hero-value">${lei(m.agg.net)}</div>
+    <div class="hero-sub">${m.avgSoFar != null
+      ? `<b class="${deltaClass}">${pct(delta)}</b> față de media ultimelor ${m.perDay.length} ${weekdayPlural(m.today)} până la ${esc(m.now)} (${lei(m.avgSoFar)})`
+      : "Nu există încă zile comparabile în istoric."}</div>
+    <div class="hero-stats">
+      <div><small>Bonuri</small><strong>${num(m.agg.receipts)}</strong></div>
+      <div><small>Bon mediu</small><strong>${lei(m.agg.avg)}</strong></div>
+      <div><small>Produse</small><strong>${num(m.agg.items)} buc</strong></div>
+      <div><small>Estimat la închidere</small><strong>${m.projection != null ? lei(m.projection) : "—"}</strong></div>
+    </div>
+  </section>`;
+
+  const goal = `
+  <section class="card goal-card o2">
+    <div class="goal-ring" style="--p:${goalPct.toFixed(1)}"><span>${m.goal ? goalPct.toFixed(0) + "%" : "—"}</span></div>
+    <div class="goal-body">
+      <span class="kicker">Obiectiv ${esc(new Intl.DateTimeFormat("ro-MD", { month: "long", timeZone: "UTC" }).format(new Date(m.today + "T12:00:00Z")))}</span>
+      <strong>${lei(m.monthNet)} <small>/ ${m.goal ? lei(m.goal) : "nesetat"}</small></strong>
+      <p>${!m.goal ? "Setează obiectivul în tab-ul Plan." : m.monthNet >= m.goal ? "Obiectiv atins. 🎉" : `Rămân ${lei(m.goal - m.monthNet)} · ~${lei(m.neededPerDay)} pe zi în următoarele ${m.daysLeft} zile`}</p>
+    </div>
+  </section>`;
+
+  const chart = renderDayChart(m);
+
+  const storeTotal = [...m.stores.values()].reduce((s, v) => s + Math.max(0, v), 0) || 1;
+  const stores = state.store === "all" && m.stores.size > 1 ? `
+  <section class="card o4">
+    <h2>Pe magazine azi</h2>
+    <div class="split">${[...m.stores.entries()].sort((a, b) => b[1] - a[1]).map(([s, v], i) =>
+      `<div class="split-row"><span>${esc(s)}</span><div class="bar"><i class="c${i % 3}" style="width:${(Math.max(0, v) / storeTotal * 100).toFixed(1)}%"></i></div><b>${lei(v)}</b></div>`).join("")}</div>
+  </section>` : "";
+
+  const feed = `
+  <section class="card o5">
+    <div class="card-head"><h2>Ultimele vânzări</h2><span class="muted">${m.feed.length} bonuri azi</span></div>
+    ${m.feed.length ? `<ol class="feed">${m.feed.slice(0, 20).map((r) => `
+      <li class="${state.freshReceipts.has(r.key) ? "is-new" : ""}${r.type === "return" ? " is-return" : ""}">
+        <time>${esc(r.time)}</time>
+        <div class="feed-main">
+          <div class="feed-products">${r.lines.slice(0, 3).map((l) => esc(l.product) + (Number(l.quantity) > 1 ? ` <span>×${num(l.quantity)}</span>` : "")).join(" · ")}${r.lines.length > 3 ? ` <span>+${r.lines.length - 3}</span>` : ""}</div>
+          <div class="feed-meta">${esc(r.store)} · ${esc(r.employee)}${r.type === "return" ? " · retur" : ""}</div>
+        </div>
+        <b>${lei(r.total)}</b>
+      </li>`).join("")}</ol>` : `<p class="muted">Încă nicio vânzare azi.</p>`}
+  </section>`;
+
+  const err = state.error ? `<div class="notice">⚠ ${esc(state.error)} Afișez ultimele date primite.</div>` : "";
+  return err + `<div class="grid-today"><div class="col">${hero}${chart}${stores}</div><div class="col">${goal}${feed}</div></div>`;
+}
+
+function renderDayChart(m) {
+  if (!m.steps.length) return "";
+  const W = 640, H = 220, L = 44, R = 10, T = 12, B = 26;
+  const pw = W - L - R, ph = H - T - B;
+  const max = Math.max(1, ...m.avgSeries, ...m.todaySeries) * 1.1;
+  const x = (i) => L + (i / (m.steps.length - 1)) * pw;
+  const y = (v) => T + ph - (Math.max(0, v) / max) * ph;
+  const path = (series) => series.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1)).join("");
+  const area = m.todaySeries.length ? path(m.todaySeries) + `L${x(m.todaySeries.length - 1).toFixed(1)},${(T + ph).toFixed(1)}L${x(0).toFixed(1)},${(T + ph).toFixed(1)}Z` : "";
+  const hours = m.steps.map((s, i) => [s, i]).filter(([s]) => s % 120 === 0);
+  const grid = [0.5, 1].map((p) => `<line x1="${L}" x2="${W - R}" y1="${y(max * p / 1.1).toFixed(1)}" y2="${y(max * p / 1.1).toFixed(1)}"/><text x="${L - 6}" y="${(y(max * p / 1.1) + 4).toFixed(1)}" text-anchor="end">${Math.round(max * p / 1.1 / 1000 * 10) / 10}k</text>`).join("");
+  const nowIdx = m.todaySeries.length - 1;
+  return `
+  <section class="card o3">
+    <div class="card-head"><h2>Cum merge ziua</h2><div class="legend"><span><i class="lg-today"></i>Azi</span><span><i class="lg-avg"></i>Media ${esc(weekdayPlural(m.today))}</span></div></div>
+    <svg class="day-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vânzări cumulate azi față de media zilelor similare">
+      <defs><linearGradient id="todayFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd400" stop-opacity=".35"/><stop offset="1" stop-color="#ffd400" stop-opacity="0"/></linearGradient></defs>
+      <g class="grid">${grid}</g>
+      ${m.avgSeries.length ? `<path class="avg-line" d="${path(m.avgSeries)}"/>` : ""}
+      ${area ? `<path d="${area}" fill="url(#todayFill)"/><path class="today-line" d="${path(m.todaySeries)}"/>` : ""}
+      ${nowIdx >= 0 ? `<circle class="now-dot" cx="${x(nowIdx).toFixed(1)}" cy="${y(m.todaySeries[nowIdx]).toFixed(1)}" r="5"/>` : ""}
+      <g class="axis">${hours.map(([s, i]) => `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === m.steps.length - 1 ? "end" : "middle"}">${String(s / 60).padStart(2, "0")}:00</text>`).join("")}</g>
+    </svg>
+  </section>`;
+}
+
+function renderPlan() {
+  const { date: today } = chisinauNow();
+  const month = today.slice(0, 7);
+  const goal = state.goals ? (state.goals[month] || state.goals.default || 0) : 0;
+  const own = state.goals?.[month];
+  return `
+  <section class="card plan-card">
+    <h2>Obiectiv lunar</h2>
+    <p class="muted">Se salvează în baza MAGNET și apare la fel pe toate dispozitivele.</p>
+    <form id="goal-form" class="goal-form">
+      <label>Suma (lei)<input id="goal-amount" type="number" inputmode="numeric" min="1" step="500" value="${goal || ""}" placeholder="ex. 150000" required></label>
+      <label class="check"><input type="checkbox" id="goal-month-only" ${own ? "checked" : ""}> Doar pentru luna aceasta</label>
+      <button type="submit" class="btn-primary">Salvează</button>
+      <p class="muted" id="goal-status">${own ? "Luna aceasta are un obiectiv separat." : goal ? "Obiectivul se aplică fiecărei luni." : ""}</p>
+    </form>
+  </section>
+  <section class="card soon"><h2>Prognoza anului</h2><p>Se mută aici în pasul următor. Până atunci e în dashboard-ul complet, tab-ul „Prognoză”.</p><a class="btn-ghost" href="../?dashboard">Deschide dashboard-ul complet</a></section>`;
+}
+
+// ---------- auth & events ----------
+function showApp(on) {
+  $("#login").hidden = on;
+  $("#tabs").hidden = !on;
+  $("#filterbar").hidden = !on;
+  $("#logout-btn").hidden = !on;
+  if (!on) { $("#view").innerHTML = ""; $("#live-pill").hidden = true; }
+}
+function logout(message = "") {
+  stopLive(); clearKey();
+  Object.assign(state, { live: null, baseline: null, goals: null, seenReceipts: new Set(), freshReceipts: new Set(), error: "" });
+  showApp(false);
+  $("#login-error").textContent = message;
+}
+async function enter() {
+  showApp(true);
+  render();
+  await refresh({ full: true });
+  startLive();
+}
+
+document.addEventListener("submit", async (e) => {
+  if (e.target.id === "login-form") {
+    e.preventDefault();
+    const key = $("#login-key").value.trim(), btn = e.target.querySelector("button");
+    if (!key) return;
+    btn.disabled = true; $("#login-error").textContent = "";
+    try {
+      await api({ action: "diagnostics" }, key);
+      setKey(key, $("#remember").checked);
+      $("#login-key").value = "";
+      await enter();
+    } catch (err) {
+      $("#login-error").textContent = err.message;
+    } finally { btn.disabled = false; }
+  }
+  if (e.target.id === "goal-form") {
+    e.preventDefault();
+    const amount = Number($("#goal-amount").value), status = $("#goal-status");
+    const period = $("#goal-month-only").checked ? chisinauNow().date.slice(0, 7) : "default";
+    status.textContent = "Se salvează…";
+    try {
+      const res = await fetch(API + "?action=goals", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify({ period, amount }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Nu s-a putut salva.");
+      state.goals = Object.fromEntries((data.goals || []).map((g) => [g.period, Number(g.amount)]));
+      status.textContent = "Salvat ✓";
+    } catch (err) { status.textContent = err.message + " Obiectivul NU a fost salvat."; }
+  }
+});
+
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab]");
+  if (tab) { state.tab = tab.dataset.tab; render(); window.scrollTo({ top: 0 }); history.replaceState(null, "", "#" + state.tab); return; }
+  const store = e.target.closest("[data-store]");
+  if (store) { state.store = store.dataset.store; renderStoreFilter(); render(); return; }
+  if (e.target.closest("[data-action=refresh]") || e.target.closest("#live-pill")) { refresh(); return; }
+  if (e.target.closest("#logout-btn")) logout();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && getKey() && state.live && Date.now() - state.live.fetchedAt > LIVE_INTERVAL_MS) refresh();
+});
+
+// ---------- boot ----------
+const fromHash = location.hash.slice(1);
+if (TABS.some(([id]) => id === fromHash)) state.tab = fromHash;
+renderTabs();
+if (getKey()) {
+  api({ action: "diagnostics" }).then(enter).catch((err) => err.auth ? logout("Sesiunea a expirat. Introdu parola din nou.") : enter());
+} else {
+  showApp(false);
+}
