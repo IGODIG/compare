@@ -597,11 +597,14 @@ function renderScheduleEditor(d) {
   const val = (k) => (k in p.edit ? p.edit[k] : base.get(k) || "");
   const wd = (x) => new Intl.DateTimeFormat("ro-MD", { weekday: "narrow", timeZone: "UTC" }).format(new Date(x + "T12:00:00Z"));
   const dirty = Object.keys(p.edit).length;
+  const dow = (x) => new Date(x + "T12:00:00Z").getUTCDay();
+  const gap = (x, tag) => (dow(x) === 1 && x.slice(8) !== "01" ? `<${tag} class="gap"></${tag}>` : "");
+  const dcl = (x) => [dow(x) === 0 || dow(x) === 6 ? "we" : "", dow(x) === 1 && x.slice(8) !== "01" ? "wk" : ""].filter(Boolean).join(" ");
   return `<section class="card">
     <div class="card-head"><h2 class="pay-h">Grafic · ${esc(d.month)}</h2></div>
     <p class="muted pay-note" style="margin:0 0 8px">Atinge o căsuță ca să schimbi: ${Object.entries(d.staff).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" → ")} → <b>–</b> închis → gol.</p>
-    <div class="sched-scroll"><table class="sched"><thead><tr><th></th>${dates.map((x) => `<th>${+x.slice(8)}<br><small>${esc(wd(x))}</small></th>`).join("")}</tr></thead>
-    <tbody>${Object.keys(d.rules).map((st) => `<tr><th>${esc(st.replace(/^MAGNET\s*/, "M"))}</th>${dates.map((x) => { const k = x + "|" + st, c = val(k); return `<td><button type="button" data-sched="${esc(k)}" class="sc-${c === "X" ? "x" : c ? c : "n"}${k in p.edit ? " ch" : ""}">${c === "X" ? "–" : esc(c)}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+    <div class="sched-scroll"><table class="sched"><thead><tr><th></th>${dates.map((x) => gap(x, "th") + `<th class="${dcl(x)}">${+x.slice(8)}<br><small>${esc(wd(x))}</small></th>`).join("")}</tr></thead>
+    <tbody>${Object.keys(d.rules).map((st) => `<tr><th>${esc(st.replace(/^MAGNET\s*/, "M"))}</th>${dates.map((x) => { const k = x + "|" + st, c = val(k); return gap(x, "td") + `<td class="${dcl(x)}"><button type="button" data-sched="${esc(k)}" class="sc-${c === "X" ? "x" : c ? c : "n"}${k in p.edit ? " ch" : ""}">${c === "X" ? "–" : esc(c)}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
     <div class="sched-actions"><button type="button" class="btn-primary" data-sched-save ${dirty ? "" : "disabled"}>Salvează graficul${dirty ? ` (${dirty})` : ""}</button><span id="sched-status" class="muted">${esc(p.schedMsg || "")}</span></div>
   </section>`;
 }

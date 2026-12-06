@@ -94,7 +94,10 @@ function render() {
   const stores = [...new Set((d.schedule || []).map((e) => e.store))].sort();
   const sched = new Map((d.schedule || []).map((e) => [e.date + "|" + e.store, e.code]));
   const dates = Array.from({ length: daysIn }, (_, i) => `${d.month}-${String(i + 1).padStart(2, "0")}`);
-  const team = `<div class="team-scroll"><table class="team"><thead><tr><th></th>${dates.map((x) => `<th class="${x === d.today ? "t" : ""}">${Number(x.slice(8))}<br><small>${esc(dayLabel(x, { weekday: "narrow" }))}</small></th>`).join("")}</tr></thead><tbody>${stores.map((st) => `<tr><th>${esc(shortStore(st))}</th>${dates.map((x) => { const c = sched.get(x + "|" + st) || ""; return `<td class="c-${c === "X" ? "x" : c === state.person ? "me" : c ? "o" : "n"}${x === d.today ? " t" : ""}">${c === "X" ? "–" : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+  const dow = (x) => new Date(x + "T12:00:00Z").getUTCDay();
+  const dcls = (x) => [dow(x) === 0 || dow(x) === 6 ? "we" : "", dow(x) === 1 && x.slice(8) !== "01" ? "wk" : "", x === d.today ? "t" : ""].filter(Boolean).join(" ");
+  const gap = (x, tag) => (dow(x) === 1 && x.slice(8) !== "01" ? `<${tag} class="gap"></${tag}>` : "");
+  const team = `<div class="team-scroll"><table class="team"><thead><tr><th></th>${dates.map((x) => gap(x, "th") + `<th class="${dcls(x)}">${Number(x.slice(8))}<br><small>${esc(dayLabel(x, { weekday: "narrow" }))}</small></th>`).join("")}</tr></thead><tbody>${stores.map((st) => `<tr><th>${esc(shortStore(st))}</th>${dates.map((x) => { const c = sched.get(x + "|" + st) || ""; return gap(x, "td") + `<td class="c-${c === "X" ? "x" : c === state.person ? "me" : (d.roles || {})[c] ? "adm" : c ? "o" : "n"} ${dcls(x)}">${c === "X" ? "–" : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
     <p class="muted legend">${Object.entries({ ...d.staff, ...(d.roles || {}) }).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" · ")} · – închis</p>`;
 
   view.innerHTML = `

@@ -330,3 +330,8 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .sched .sc-x{background:#3a1f22;color:#f87171;border-color:#5a2d2d}.sched .ch{outline:2px solid var(--yellow,#ffd400);outline-offset:1px}
 .sched-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .sched-actions .btn-primary{min-height:42px;padding:0 16px;border-radius:12px;border:0;background:var(--yellow,#ffd400);color:#111;font-weight:800}.sched-actions .btn-primary:disabled{opacity:.4}
+.sched th.we{color:#ffb4a8}.sched td.we button:not(.sc-A):not(.sc-x){box-shadow:inset 0 0 0 99px #ff8a7a14}
+.sched .wk{box-shadow:-5px 0 0 -3px #ffd40066}
+.sched .sc-A{background:#ff6b9d33;border-color:#ff6b9d88;color:#ff8fb6}.sched .sc-M{background:#8b5cf633}.sched .sc-D{background:#22e6df26}
+.sched .gap{min-width:2px;width:2px;padding:0;background:#ffd40055;border-radius:2px}.sched .wk{box-shadow:none}
+.sched th.we{background:#3a2a2e;border-radius:8px}.sched td.we button.sc-D,.sched td.we button.sc-M,.sched td.we button.sc-n{box-shadow:inset 0 0 0 99px #ff8a7a22}
