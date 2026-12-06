@@ -287,28 +287,31 @@ function dashboardFiltered(){const store=document.querySelector('#dash-store')?.
 function dashboardOptions(id,values,label){const el=document.querySelector('#'+id);if(!el)return;const old=el.value;el.innerHTML='<option value="all">Toate '+label+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(values.includes(old))el.value=old}
 let dashboardChartMode='day';
 function dashboardChartMarkup(rows){
- const modes={day:'Pe zile',weekday:'Zilele săptămânii',month:'Pe luni',hour:'Pe ore'};
- const sums=new Map(),labels=[];
- const weekdays=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'];
+ const modes={day:'Pe zile',week:'Pe săptămâni',weekday:'Zilele săptămânii',month:'Pe luni',period:'Perioadele lunii',hour:'Pe ore'};
+ const sums=new Map(),weekdays=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'];
  for(const t of rows){
   if(!t.date)continue;
-  let key,label;
-  if(dashboardChartMode==='weekday'){const d=new Date(t.date+'T12:00:00');key=String(d.getDay());label=weekdays[d.getDay()]}
-  else if(dashboardChartMode==='month'){key=t.date.slice(0,7);label=new Intl.DateTimeFormat('ro-MD',{month:'short',year:'2-digit'}).format(new Date(t.date+'T12:00:00'))}
-  else if(dashboardChartMode==='hour'){key=String(Number((t.time||'').slice(0,2)));if(!/^\\d{1,2}$/.test(key))continue;label=key.padStart(2,'0')+':00'}
+  const d=new Date(t.date+'T12:00:00');let key,label;
+  if(dashboardChartMode==='weekday'){key=String(d.getDay());label=weekdays[d.getDay()]}
+  else if(dashboardChartMode==='month'){key=t.date.slice(0,7);label=new Intl.DateTimeFormat('ro-MD',{month:'short',year:'2-digit'}).format(d)}
+  else if(dashboardChartMode==='period'){const day=d.getDate(),bucket=Math.floor((day-1)/5);key=t.date.slice(0,7)+'-'+bucket;const from=bucket*5+1,to=Math.min(bucket*5+5,new Date(d.getFullYear(),d.getMonth()+1,0).getDate());label=String(from).padStart(2,'0')+'–'+String(to).padStart(2,'0')}
+  else if(dashboardChartMode==='hour'){const hour=Number((t.time||'').slice(0,2));if(!Number.isInteger(hour)||hour<9||hour>19)continue;key=String(hour);label=String(hour).padStart(2,'0')+':00'}
+  else if(dashboardChartMode==='week'){const monday=new Date(d);monday.setDate(d.getDate()-(d.getDay()+6)%7);key=dashboardISO(monday);const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);label=dashboardISO(monday).slice(5)+' – '+dashboardISO(sunday).slice(5)}
   else{key=t.date;label=t.date.slice(5)}
   if(!sums.has(key))sums.set(key,{label,value:0});
   sums.get(key).value+=(t.type==='return'?-1:1)*Math.abs(Number(t.price)||0);
  }
  let data=[...sums.entries()].map(([key,v])=>({key,...v}));
  if(dashboardChartMode==='weekday')data.sort((x,y)=>Number(x.key)-Number(y.key));
- else if(dashboardChartMode==='hour'){data=Array.from({length:24},(_,i)=>({key:String(i),label:String(i).padStart(2,'0')+':00',value:sums.get(String(i))?.value||0}))}
+ else if(dashboardChartMode==='hour')data=Array.from({length:11},(_,i)=>{const h=i+9;return {key:String(h),label:String(h).padStart(2,'0')+':00',value:sums.get(String(h))?.value||0}});
  else data.sort((x,y)=>x.key.localeCompare(y.key));
  if(dashboardChartMode==='day')data=data.slice(-31);
+ if(dashboardChartMode==='week')data=data.slice(-26);
  if(dashboardChartMode==='month')data=data.slice(-24);
  const max=Math.max(1,...data.map(x=>Math.max(0,x.value))),W=900,H=270,L=42,R=18,T=18,B=48,plotW=W-L-R,plotH=H-T-B,step=plotW/Math.max(1,data.length),bw=Math.min(38,step*.62);
  const bars=data.map((d,i)=>{const h=Math.max(2,Math.max(0,d.value)/max*plotH),x=L+i*step+(step-bw)/2,y=T+plotH-h;return '<g class="analytics-bar"><title>'+esc(d.label)+': '+dashboardMoney(d.value)+'</title><rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="5" fill="url(#magnetChartGradient)"><animate attributeName="height" from="0" to="'+h.toFixed(1)+'" dur=".65s" fill="freeze"/><animate attributeName="y" from="'+(T+plotH).toFixed(1)+'" to="'+y.toFixed(1)+'" dur=".65s" fill="freeze"/></rect><text x="'+(L+i*step+step/2).toFixed(1)+'" y="'+(H-17)+'" text-anchor="middle">'+esc(d.label)+'</text></g>'}).join('');
- return '<section class="dashboard-panel analytics-panel"><header><div><span class="category-kicker">ANALIZĂ VÂNZĂRI</span><h2>Performanță în timp</h2><p>Valori nete calculate din tranzacțiile CloudShop filtrate</p></div><div class="analytics-switch">'+Object.entries(modes).map(([k,v])=>'<button type="button" data-chart-mode="'+k+'" aria-pressed="'+(dashboardChartMode===k)+'">'+v+'</button>').join('')+'</div></header><div class="analytics-chart-wrap">'+(data.length?'<svg class="analytics-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafic vânzări '+modes[dashboardChartMode]+'"><defs><linearGradient id="magnetChartGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e6df"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>'+[0,1,2,3].map(i=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+i*plotH/3)+'" y2="'+(T+i*plotH/3)+'" stroke="#39445a" stroke-width="1"/>').join('')+bars+'</svg>':'<p class="dashboard-empty">Nu există tranzacții în intervalul selectat.</p>')+'</div></section>';
+ const note=dashboardChartMode==='hour'?'Program de analiză: 09:00–19:00. Tranzacțiile în afara acestui interval nu intră în grafic.':dashboardChartMode==='period'?'Comparație între intervale de câte 5 zile din fiecare lună.':'Alege perioada de analiză folosind filtrele „De la” și „Până la”.';
+ return '<section class="dashboard-panel analytics-panel"><header><div><span class="category-kicker">ANALIZĂ VÂNZĂRI</span><h2>Performanță în timp</h2><p>Vânzări nete calculate din tranzacțiile CloudShop filtrate</p><p>'+note+'</p></div><div class="analytics-switch">'+Object.entries(modes).map(([k,v])=>'<button type="button" data-chart-mode="'+k+'" aria-pressed="'+(dashboardChartMode===k)+'">'+v+'</button>').join('')+'</div></header><div class="analytics-chart-wrap">'+(data.length?'<svg class="analytics-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafic vânzări '+modes[dashboardChartMode]+'"><defs><linearGradient id="magnetChartGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e6df"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>'+[0,1,2,3].map(i=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+i*plotH/3)+'" y2="'+(T+i*plotH/3)+'" stroke="#39445a" stroke-width="1"/>').join('')+bars+'</svg>':'<p class="dashboard-empty">Nu există tranzacții pentru intervalul selectat.</p>')+'</div></section>';
 }
 function dashboardSetView(view){dashboardView=view;document.querySelectorAll('[data-dash-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dashView===view?'true':'false'));dashboardRenderPanels()}
 function dashboardRenderPanels(){
