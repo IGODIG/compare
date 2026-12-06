@@ -444,3 +444,5 @@ details.sec>div{margin-top:14px}
 .embed [data-dash-view="goals"],.embed #dash-import-all{display:none!important}
 .embed .dashboard-page{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;margin:0!important;max-width:none!important}
 a.footer-dashboard-link{text-decoration:none}
+.store-forecast small{color:var(--dash-muted,#a4a9b2);font-weight:600}.store-forecast td:not(:first-child),.store-forecast th:not(:first-child){text-align:right;white-space:nowrap}
+@media(max-width:640px){.store-forecast,.store-forecast tbody{display:block;min-width:0!important}.store-forecast thead{display:none}.store-forecast tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 10px;padding:12px;border-top:1px solid #2c3038}.store-forecast td{display:block;padding:0;border:0;text-align:left!important;white-space:normal!important}.store-forecast td:first-child{grid-column:1/-1}.store-forecast td[data-label]::before{content:attr(data-label);display:block;font-size:10px;font-weight:700;color:#a4a9b2}.store-forecast .dashboard-table-wrap,.dashboard-table-wrap:has(.store-forecast){overflow:visible}}

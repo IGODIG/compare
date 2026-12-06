@@ -473,13 +473,43 @@ function dashboardMonthCompareMarkup(rows,f){
  const cards=stats.map((s,i)=>{const prev=stats[i-1],upto=s.partial?Number(today.slice(8,10)):null,prevNet=prev?(upto?prev.cum[Math.min(upto,prev.cum.length)-1]||0:prev.net):0,d=prev&&prevNet?(s.net-prevNet)/prevNet*100:null;return '<article class="dashboard-kpi forecast-year-card" style="--year-color:'+colors[(colors.length-stats.length+i)%colors.length]+'"><small>'+s.y+(s.partial?' · până azi':'')+'</small><strong>'+dashboardMoney(s.net)+'</strong><span>'+s.receipts.toLocaleString('ro-MD')+' bonuri · '+s.items.toLocaleString('ro-MD')+' buc · bon mediu '+dashboardMoney(s.avg)+(d==null?'':' · <b class="'+(d>=0?'forecast-up':'forecast-down')+'">'+(d>=0?'+':'')+d.toFixed(0)+'% față de '+prev.y+(upto?' (aceleași '+upto+' zile: '+dashboardMoney(prevNet)+')':'')+'</b>')+'</span></article>'}).join('');
  return '<section class="dashboard-panel analytics-panel"><header><div><span class="category-kicker">COMPARĂ O LUNĂ</span><h2>'+new Intl.DateTimeFormat('ro-MD',{month:'long'}).format(new Date(2024,m-1,15))+' în fiecare an</h2><p>Vânzări nete cumulate pe zilele lunii. Linia groasă e anul cel mai recent.</p></div><label class="forecast-month">Luna<select id="dash-compare-month">'+opts+'</select></label></header><div class="forecast-legend">'+stats.map((s,i)=>'<span><i style="background:'+colors[(colors.length-stats.length+i)%colors.length]+'"></i>'+s.y+'</span>').join('')+'</div><div class="analytics-chart-wrap"><svg class="analytics-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Comparație pe ani pentru luna aleasă">'+grid+lines+'</svg></div>'+dashboardTodayInPastYears(rows,stats,m)+'<div class="dashboard-summary forecast-kpis">'+cards+'</div></section>';
 }
+// Forecast per store; the shop total is the sum. A store without past-year
+// history (opened this year) uses its own average day of the last 8 weeks.
+function dashboardStoreForecast(rows,storeName){
+ const sr=rows.filter(t=>t.store===storeName),model=dashboardForecastModel(sr);
+ if(model.pastYears.length)return {store:storeName,kind:'history',growth:model.growth,months:model.months.map(x=>x.value),ytd:model.ytd,total:model.total,model};
+ const today=dashboardToday(),Y=Number(today.slice(0,4)),curM=Number(today.slice(5,7)),dom=Number(today.slice(8,10));
+ const net=t=>(t.type==='return'?-1:1)*Math.abs(Number(t.price)||0),from=(()=>{const d=new Date(today+'T12:00:00');d.setDate(d.getDate()-56);return dashboardISO(d)})();
+ const first=sr.reduce((m,t)=>t.date<m?t.date:m,today),recent=sr.filter(t=>t.date>=from&&t.date<today),span=Math.max(1,Math.round((Date.parse(today)-Date.parse(first>from?first:from))/864e5));
+ const avgDay=recent.reduce((s,t)=>s+net(t),0)/span,byM=new Map();
+ for(const t of sr)if(t.date.startsWith(String(Y)))byM.set(Number(t.date.slice(5,7)),(byM.get(Number(t.date.slice(5,7)))||0)+net(t));
+ const months=Array.from({length:12},(_,i)=>{const m=i+1,dim=new Date(Y,m,0).getDate();if(m<curM)return byM.get(m)||0;if(m===curM)return (byM.get(m)||0)+avgDay*(dim-dom);return avgDay*dim});
+ return {store:storeName,kind:'recent',avgDay,first,months,ytd:[...byM.values()].reduce((a,b)=>a+b,0),total:months.reduce((a,b)=>a+b,0)};
+}
+function dashboardStoreForecastMarkup(parts,model){
+ const curM=model.curM,sum=(f)=>parts.reduce((s,p)=>s+f(p),0),pct=v=>(v>=0?'+':'')+v.toFixed(0)+'%';
+ const monthName=new Intl.DateTimeFormat('ro-MD',{month:'long'}).format(new Date(model.Y,curM-1,15));
+ const rowsHtml=parts.map(p=>'<tr><td><b>'+esc(p.store)+'</b><br><small>'+(p.kind==='history'?'ritm '+pct((p.growth-1)*100)+' față de anii trecuți':'deschis din '+p.first.split('-').reverse().join('.')+' · media lui pe zi '+dashboardMoney(p.avgDay))+'</small></td><td data-label="Estimat '+esc(monthName)+'">'+dashboardMoney(p.months[curM-1])+'</td><td data-label="Realizat '+model.Y+'">'+dashboardMoney(p.ytd)+'</td><td data-label="Estimat '+model.Y+'"><b>'+dashboardMoney(p.total)+'</b></td></tr>').join('');
+ return '<section class="dashboard-panel"><header><div><span class="category-kicker">PROGNOZĂ PE MAGAZINE · '+model.Y+'</span><h2>MAGNET 1 + MAGNET 2 = total</h2><p>Fiecare magazin e estimat separat; totalul de mai jos și graficul sunt suma lor.</p></div></header><div class="dashboard-table-wrap"><table class="dashboard-table store-forecast"><thead><tr><th>Magazin</th><th>Estimat '+esc(monthName)+'</th><th>Realizat '+model.Y+'</th><th>Estimat '+model.Y+'</th></tr></thead><tbody>'+rowsHtml+'<tr class="forecast-current"><td><b>Total</b></td><td data-label="Estimat '+esc(monthName)+'"><b>'+dashboardMoney(sum(p=>p.months[curM-1]))+'</b></td><td data-label="Realizat '+model.Y+'"><b>'+dashboardMoney(sum(p=>p.ytd))+'</b></td><td data-label="Estimat '+model.Y+'"><b>'+dashboardMoney(sum(p=>p.total))+'</b></td></tr></tbody></table></div></section>';
+}
 async function dashboardRenderForecast(out){
  out.innerHTML='<div class="dashboard-empty">Se încarcă istoricul complet din baza MAGNET…</div>';
  try{
   const all=await dashboardLoadHistory();if(dashboardView!=='forecast')return;
   const store=document.querySelector('#dash-store')?.value||'all',employee=document.querySelector('#dash-employee')?.value||'all',q=(document.querySelector('#dash-product')?.value||'').toLocaleLowerCase('ro');
   const rows=all.filter(t=>(store==='all'||t.store===store)&&(employee==='all'||t.employee===employee)&&(!q||(t.product||'').toLocaleLowerCase('ro').includes(q)));
-  const model=dashboardForecastModel(rows);out.innerHTML=dashboardMonthCompareMarkup(rows,model)+dashboardForecastMarkup(model);
+  const model=dashboardForecastModel(rows);let storesHtml='';
+  if(store==='all'){
+   const names=[...new Set(rows.map(t=>t.store))].filter(n=>n&&n!=='—').sort();
+   const parts=names.map(n=>dashboardStoreForecast(rows,n));
+   if(parts.length>1){
+    // The total is the sum of the stores, month by month.
+    model.months.forEach((x,i)=>{if(x.kind!=='real'){x.value=parts.reduce((s,p)=>s+p.months[i],0);x.diff=x.avg?(x.value-x.avg)/x.avg*100:null}});
+    model.total=model.months.reduce((s,x)=>s+x.value,0);
+    storesHtml=dashboardStoreForecastMarkup(parts,model);
+   }
+  }
+  out.innerHTML=storesHtml+dashboardMonthCompareMarkup(rows,model)+dashboardForecastMarkup(model);
  }catch(err){if(dashboardView==='forecast')out.innerHTML='<div class="dashboard-empty">'+esc(err.message)+'</div>'}
 }
 function dashboardSetView(view){dashboardView=view;sessionStorage.setItem('magnet-dashboard-view',view);document.querySelectorAll('[data-dash-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dashView===view?'true':'false'));dashboardRenderPanels()}
