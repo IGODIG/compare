@@ -180,7 +180,7 @@ async function existingFingerprints(db, ids) {
 }
 
 async function persistDocuments(db, normalized, stores) {
-  if (!db || !normalized.length) return { written: 0, skipped: 0 };
+  if (!db || !normalized.length) return { written: 0, skipped: 0, created: [] };
   const known = await existingFingerprints(db, normalized.map(doc => String(doc.id)));
   const changed = normalized.filter(doc => known.get(String(doc.id)) !== documentFingerprint(doc));
   const total = normalized.length;
@@ -842,7 +842,7 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
     if (env.DB) {
       try {
         const saved = await persistDocuments(env.DB, normalized, stores);
-        if (saved.created.length) await notifyNewSales(env, saved.created).catch(() => {});
+        if (saved.created?.length) await notifyNewSales(env, saved.created).catch(() => {});
       } catch (err) { storageError = String(err.message || err).slice(0, 200); }
     }
 
