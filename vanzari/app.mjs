@@ -263,7 +263,8 @@ function estimatorFor(today, todayNet) {
     byDate.set(r.date, (byDate.get(r.date) || 0) + Number(r.net || 0));
   }
   // Days with no sales are real zeros, not missing data.
-  for (let d = HISTORY_START; d < today; d = addDays(d, 1)) if (!byDate.has(d)) byDate.set(d, 0);
+  const first = state.daily.reduce((m, r) => (r.date < m ? r.date : m), today);
+  for (let d = first; d < today; d = addDays(d, 1)) if (!byDate.has(d)) byDate.set(d, 0);
   return createEstimator(byDate, today, todayNet);
 }
 const shortDate = (iso) => iso.slice(8, 10) + "." + iso.slice(5, 7) + "." + iso.slice(0, 4);
