@@ -539,8 +539,8 @@ function shiftPays(stores, schedule, today) {
     const lvl = SALARY_LEVELS.filter(v => row.net >= v).length, pct = SALARY_PERCENT[e.code] ?? st.percent;
     const r2 = (v) => Math.round(v * 100) / 100;
     out[e.date + "|" + e.store] = row.worked
-      ? { fixed: st.daily, share: r2(row.net * pct / 100), bonus: lvl * SALARY_LEVEL_BONUS, pay: r2(st.daily + row.net * pct / 100 + lvl * SALARY_LEVEL_BONUS) }
-      : { fixed: 0, share: 0, bonus: 0, pay: 0 };
+      ? { bonus: lvl * SALARY_LEVEL_BONUS, pay: r2(st.daily + row.net * pct / 100 + lvl * SALARY_LEVEL_BONUS) }
+      : { bonus: 0, pay: 0 };
   }
   return out;
 }
@@ -565,8 +565,7 @@ async function handleSalary(env) {
     const daysWorked = days.filter(d => d.worked).length;
     const bonus = days.reduce((s, d) => s + (d.worked ? SALARY_LEVELS.filter(v => d.net >= v).length * SALARY_LEVEL_BONUS : 0), 0);
     return {
-      store: name, daily: rule.daily, days, monthNet, daysWorked, bonus,
-      salary: Math.round((daysWorked * rule.daily + monthNet * rule.percent / 100 + bonus) * 100) / 100
+      store: name, days, monthNet, daysWorked
     };
   });
   const schedule = await readSchedule(env, today.slice(0, 7)).catch(() => []);
