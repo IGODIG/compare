@@ -46,7 +46,7 @@ button{cursor:pointer}
 .grid-today{display:grid;gap:12px}
 .col{display:grid;gap:12px;align-content:start}
 /* Phones: one column in priority order (today, goal, chart, stores, feed) */
-@media (max-width:859px){.grid-today .col{display:contents}.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}}
+@media (max-width:859px){.grid-today .col{display:contents}.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
 .card h2{margin:0;font-size:16px;font-weight:800}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
@@ -160,3 +160,18 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
   .card{padding:20px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* estimates */
+.est-card{display:grid;gap:0}
+.pace{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line)}
+.est-row{padding:12px 0;border-top:1px solid var(--line)}
+.est-row:first-of-type{border-top:0;padding-top:0}
+.est-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.est-top span{font-weight:800;font-size:14px}
+.est-top strong{font-size:18px;font-weight:800}
+.est-bar{height:8px;border-radius:6px;background:var(--panel-2);overflow:hidden;margin:8px 0 6px}
+.est-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--yellow),#ffb800)}
+.est-sub{font-size:12px;color:var(--muted);line-height:1.5}
+.est-sub b{color:var(--ink);font-weight:700}
+.est-note{margin:8px 0 0;font-size:11px;color:#7d838f}
+.goal-body p b{color:inherit}

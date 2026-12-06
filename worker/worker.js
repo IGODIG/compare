@@ -391,6 +391,24 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
     return json({ error: "Interval invalid. Verifică datele selectate." }, 400);
   }
   const rangeDays = Math.floor((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000) + 1;
+
+  // Daily totals per store from D1, computed in SQL. Light enough to return
+  // the whole history at once; used for estimates based on past years.
+  if (url.searchParams.get("action") === "daily") {
+    if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker (binding DB)." }, 503);
+    if (rangeDays > 2000) return json({ error: "Intervalul solicitat este prea mare." }, 400);
+    const rows = await env.DB.prepare(
+      "SELECT d.document_date AS date, d.store_id AS store_id, COALESCE(st.name, '—') AS store, " +
+      "ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, " +
+      "SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE 1 END) AS receipts, " +
+      "SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE d.item_quantity END) AS items " +
+      "FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id " +
+      "WHERE d.document_date >= ? AND d.document_date <= ? " +
+      "GROUP BY d.document_date, d.store_id ORDER BY d.document_date"
+    ).bind(from, to).all();
+    return json({ days: rows.results || [], meta: { from, to, source: "Cloudflare D1" } });
+  }
+
   if (rangeDays > MAX_RANGE_DAYS) return json({ error: "Intervalul solicitat este prea mare." }, 400);
 
   if (url.searchParams.get("action") === "database") {

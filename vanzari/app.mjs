@@ -5,7 +5,10 @@
 //   ?action=goals         monthly goals from D1
 //   ?action=diagnostics   password check
 
+import { createEstimator, weekDates, monthDates, isoWeek } from "./estimates.mjs?v=1";
+
 const API = "https://magnet-sales-api.igdigori.workers.dev/";
+const HISTORY_START = "2024-01-01";
 const KEY_STORAGE = "magnet-dashboard-key";
 const LIVE_INTERVAL_MS = 60_000;
 const BASELINE_WEEKS = 4;
@@ -15,6 +18,7 @@ const state = {
   store: "all",
   live: null,          // { transactions, fetchedAt }
   baseline: null,      // D1 transactions for the comparison window and month to date
+  daily: null,         // D1 daily totals per store since HISTORY_START (for estimates)
   goals: null,
   seenReceipts: new Set(),
   freshReceipts: new Set(),
@@ -90,6 +94,11 @@ async function loadBaseline() {
   const data = await api({ from, to, action: "database" });
   state.baseline = data.transactions || [];
 }
+async function loadDaily() {
+  const { date: today } = chisinauNow();
+  const data = await api({ from: HISTORY_START, to: addDays(today, -1), action: "daily" });
+  state.daily = data.days || [];
+}
 async function loadGoals() {
   try {
     const data = await api({ action: "goals" });
@@ -116,6 +125,7 @@ async function refresh({ full = false } = {}) {
     const { date: today } = chisinauNow();
     if (full || !state.baseline || (state.live && state.live.date !== today)) jobs.push(loadBaseline());
     if (full || !state.goals) jobs.push(loadGoals());
+    if (full || !state.daily || (state.live && state.live.date !== today)) jobs.push(loadDaily().catch(() => { state.daily = []; }));
     await Promise.all(jobs);
   } catch (err) {
     if (err.auth) { logout(err.message); return; }
@@ -238,7 +248,45 @@ function todayModel() {
   const daysLeft = daysInMonth - Number(today.slice(8, 10)) + 1;
   const neededPerDay = goal > monthNet ? (goal - monthNet) / daysLeft : 0;
 
-  return { today, now, nowMin, wd, agg, avgSoFar, avgFull, projection, perDay, steps, avgSeries, todaySeries, stores, feed, monthNet, goal, daysLeft, neededPerDay };
+  const est = estimatorFor(today, agg.net);
+  const estToday = est ? est.estimatePeriod([today]).estimate : null;
+  const estWeek = est ? { ...est.estimatePeriod(weekDates(today)), past: est.pastWeeks(today), week: isoWeek(today).week } : null;
+  const estMonth = est ? { ...est.estimatePeriod(monthDates(today)), past: est.pastMonths(today) } : null;
+  return { today, now, nowMin, wd, agg, avgSoFar, avgFull, projection, perDay, steps, avgSeries, todaySeries, stores, feed, monthNet, goal, daysLeft, neededPerDay, est, estToday, estWeek, estMonth };
+}
+
+function estimatorFor(today, todayNet) {
+  if (!state.daily || !state.daily.length) return null;
+  const byDate = new Map();
+  for (const r of state.daily) {
+    if (state.store !== "all" && r.store !== state.store) continue;
+    byDate.set(r.date, (byDate.get(r.date) || 0) + Number(r.net || 0));
+  }
+  // Days with no sales are real zeros, not missing data.
+  for (let d = HISTORY_START; d < today; d = addDays(d, 1)) if (!byDate.has(d)) byDate.set(d, 0);
+  return createEstimator(byDate, today, todayNet);
+}
+const shortDate = (iso) => iso.slice(8, 10) + "." + iso.slice(5, 7) + "." + iso.slice(0, 4);
+const monthName = (iso, fmt = "long") => new Intl.DateTimeFormat("ro-MD", { month: fmt, timeZone: "UTC" }).format(new Date(iso.slice(0, 7) + "-15T12:00:00Z"));
+
+function renderEstimates(m) {
+  if (!m.est) return state.daily ? "" : `<section class="card o2 est-card"><h2>Estimări</h2><p class="muted">Se încarcă istoricul…</p></section>`;
+  const refs = m.est.dayBasis(m.today);
+  const pastList = (list) => list.length ? list.map((x) => `${x.year}: <b>${lei(x.net)}</b>`).join(" · ") : "fără date";
+  const row = (label, actual, estimate, sub) => {
+    const p = estimate > 0 ? Math.min(100, actual / estimate * 100) : 0;
+    return `<div class="est-row"><div class="est-top"><span>${label}</span><strong>~${lei(estimate)}</strong></div>
+      <div class="est-bar"><i style="width:${p.toFixed(1)}%"></i></div>
+      <div class="est-sub">${lei(actual)} realizat · ${sub}</div></div>`;
+  };
+  const dayRefs = refs.length ? refs.map((r) => `${r.kind === "date" ? shortDate(r.date) : new Intl.DateTimeFormat("ro-MD", { weekday: "short", timeZone: "UTC" }).format(new Date(r.date + "T12:00:00Z")).replace(".", "") + " " + shortDate(r.date)}: <b>${lei(r.net)}</b>`).join(" · ") : "fără date";
+  return `<section class="card o2 est-card">
+    <div class="card-head"><h2>Estimări</h2><span class="pace ${m.est.trend >= 1 ? "up" : "down"}" title="Ultimele 8 săptămâni față de aceleași săptămâni din anii trecuți">ritm ${pct((m.est.trend - 1) * 100)}</span></div>
+    ${row("Azi", m.agg.net, m.estToday, dayRefs)}
+    ${row(`Săptămâna ${m.estWeek.week}`, m.estWeek.actual, m.estWeek.estimate, pastList(m.estWeek.past))}
+    ${row(monthName(m.today).replace(/^./, (c) => c.toUpperCase()), m.estMonth.actual, m.estMonth.estimate, pastList(m.estMonth.past) + (m.goal ? ` · obiectiv <b>${lei(m.goal)}</b>` : ""))}
+    <p class="est-note">Media acelorași perioade din anii trecuți × ritmul actual. Pentru perioada în curs: realizat + estimarea zilelor rămase.</p>
+  </section>`;
 }
 
 function renderToday() {
@@ -262,17 +310,17 @@ function renderToday() {
       <div><small>Bonuri</small><strong>${num(m.agg.receipts)}</strong></div>
       <div><small>Bon mediu</small><strong>${lei(m.agg.avg)}</strong></div>
       <div><small>Produse</small><strong>${num(m.agg.items)} buc</strong></div>
-      <div><small>Estimat la închidere</small><strong>${m.projection != null ? lei(m.projection) : "—"}</strong></div>
+      <div><small>Estimat azi</small><strong>${m.estToday != null ? lei(m.estToday) : m.projection != null ? lei(m.projection) : "—"}</strong></div>
     </div>
   </section>`;
 
   const goal = `
-  <section class="card goal-card o2">
+  <section class="card goal-card o3">
     <div class="goal-ring" style="--p:${goalPct.toFixed(1)}"><span>${m.goal ? goalPct.toFixed(0) + "%" : "—"}</span></div>
     <div class="goal-body">
       <span class="kicker">Obiectiv ${esc(new Intl.DateTimeFormat("ro-MD", { month: "long", timeZone: "UTC" }).format(new Date(m.today + "T12:00:00Z")))}</span>
       <strong>${lei(m.monthNet)} <small>/ ${m.goal ? lei(m.goal) : "nesetat"}</small></strong>
-      <p>${!m.goal ? "Setează obiectivul în tab-ul Plan." : m.monthNet >= m.goal ? "Obiectiv atins. 🎉" : `Rămân ${lei(m.goal - m.monthNet)} · ~${lei(m.neededPerDay)} pe zi în următoarele ${m.daysLeft} zile`}</p>
+      <p>${!m.goal ? "Setează obiectivul în tab-ul Plan." : m.monthNet >= m.goal ? "Obiectiv atins. 🎉" : `Rămân ${lei(m.goal - m.monthNet)} · ~${lei(m.neededPerDay)} pe zi în următoarele ${m.daysLeft} zile`}${m.estMonth && m.goal ? `<br>Estimarea lunii: <b class="${m.estMonth.estimate >= m.goal ? "up" : "down"}">~${lei(m.estMonth.estimate)}</b> (${pct((m.estMonth.estimate / m.goal - 1) * 100)} față de obiectiv)` : ""}</p>
     </div>
   </section>`;
 
@@ -280,14 +328,14 @@ function renderToday() {
 
   const storeTotal = [...m.stores.values()].reduce((s, v) => s + Math.max(0, v), 0) || 1;
   const stores = state.store === "all" && m.stores.size > 1 ? `
-  <section class="card o4">
+  <section class="card o5">
     <h2>Pe magazine azi</h2>
     <div class="split">${[...m.stores.entries()].sort((a, b) => b[1] - a[1]).map(([s, v], i) =>
       `<div class="split-row"><span>${esc(s)}</span><div class="bar"><i class="c${i % 3}" style="width:${(Math.max(0, v) / storeTotal * 100).toFixed(1)}%"></i></div><b>${lei(v)}</b></div>`).join("")}</div>
   </section>` : "";
 
   const feed = `
-  <section class="card o5">
+  <section class="card o6">
     <div class="card-head"><h2>Ultimele vânzări</h2><span class="muted">${m.feed.length} bonuri azi</span></div>
     ${m.feed.length ? `<ol class="feed">${m.feed.slice(0, 20).map((r) => `
       <li class="${state.freshReceipts.has(r.key) ? "is-new" : ""}${r.type === "return" ? " is-return" : ""}">
@@ -301,7 +349,7 @@ function renderToday() {
   </section>`;
 
   const err = state.error ? `<div class="notice">⚠ ${esc(state.error)} Afișez ultimele date primite.</div>` : "";
-  return err + `<div class="grid-today"><div class="col">${hero}${chart}${stores}</div><div class="col">${goal}${feed}</div></div>`;
+  return err + `<div class="grid-today"><div class="col">${hero}${chart}${stores}</div><div class="col">${renderEstimates(m)}${goal}${feed}</div></div>`;
 }
 
 function renderDayChart(m) {
@@ -317,7 +365,7 @@ function renderDayChart(m) {
   const grid = [0.5, 1].map((p) => `<line x1="${L}" x2="${W - R}" y1="${y(max * p / 1.1).toFixed(1)}" y2="${y(max * p / 1.1).toFixed(1)}"/><text x="${L - 6}" y="${(y(max * p / 1.1) + 4).toFixed(1)}" text-anchor="end">${Math.round(max * p / 1.1 / 1000 * 10) / 10}k</text>`).join("");
   const nowIdx = m.todaySeries.length - 1;
   return `
-  <section class="card o3">
+  <section class="card o4">
     <div class="card-head"><h2>Cum merge ziua</h2><div class="legend"><span><i class="lg-today"></i>Azi</span><span><i class="lg-avg"></i>Media ${esc(weekdayPlural(m.today))}</span></div></div>
     <svg class="day-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vânzări cumulate azi față de media zilelor similare">
       <defs><linearGradient id="todayFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd400" stop-opacity=".35"/><stop offset="1" stop-color="#ffd400" stop-opacity="0"/></linearGradient></defs>
