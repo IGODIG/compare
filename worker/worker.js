@@ -134,6 +134,51 @@ function normalizeDocument(doc, stores, isReturn = false) {
   };
 }
 
+async function persistDocuments(db, normalized, stores) {
+  if (!db || !normalized.length) return;
+  const statements = [];
+  const storeRows = [...stores.entries()];
+  if (!storeRows.some(([id]) => String(id) === "")) storeRows.push(["", "—"]);
+  for (const [id, name] of storeRows) {
+    statements.push(db.prepare(
+      "INSERT INTO stores (store_id, name, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) " +
+      "ON CONFLICT(store_id) DO UPDATE SET name=excluded.name, updated_at=CURRENT_TIMESTAMP"
+    ).bind(String(id), String(name || "—")));
+  }
+  for (const doc of normalized) {
+    const employeeKey = String(doc.employee || "—");
+    statements.push(db.prepare(
+      "INSERT INTO employees (employee_key, display_name, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) " +
+      "ON CONFLICT(employee_key) DO UPDATE SET display_name=excluded.display_name, updated_at=CURRENT_TIMESTAMP"
+    ).bind(employeeKey, employeeKey));
+    statements.push(db.prepare(
+      "INSERT INTO sales_documents (document_id, receipt, document_date, document_time, store_id, employee_key, employee_name, total, is_return, item_quantity, synced_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) " +
+      "ON CONFLICT(document_id) DO UPDATE SET receipt=excluded.receipt, document_date=excluded.document_date, " +
+      "document_time=excluded.document_time, store_id=excluded.store_id, employee_key=excluded.employee_key, " +
+      "employee_name=excluded.employee_name, total=excluded.total, is_return=excluded.is_return, " +
+      "item_quantity=excluded.item_quantity, synced_at=CURRENT_TIMESTAMP"
+    ).bind(
+      String(doc.id), String(doc.receipt || "—"), doc.date, doc.time || "",
+      String(doc.storeId || ""), employeeKey, employeeKey, Number(doc.total) || 0,
+      doc.isReturn ? 1 : 0, Number(doc.items) || 0
+    ));
+    // Replace line items for this document so edits in CloudShop do not leave stale rows.
+    statements.push(db.prepare("DELETE FROM sales_lines WHERE document_id = ?").bind(String(doc.id)));
+    const lines = doc.lines || [];
+    lines.forEach((line, index) => {
+      statements.push(db.prepare(
+        "INSERT INTO sales_lines (document_id, line_no, product_name, quantity, line_total) VALUES (?, ?, ?, ?, ?)"
+      ).bind(String(doc.id), index, String(line.product || "Produs"),
+        Number(line.quantity) || 0, Number(line.price) || 0));
+    });
+  }
+  // Keep batches bounded for D1 request and SQL statement limits.
+  for (let i = 0; i < statements.length; i += 80) {
+    await db.batch(statements.slice(i, i + 80));
+  }
+}
+
 async function handle(request, env) {
   const origin = request.headers.get("Origin") || "";
   if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin nepermis." }, 403, ALLOWED_ORIGIN);
@@ -202,6 +247,10 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
       .filter(doc => !doc.deleted && doc.document_flags?.deleted !== true)
       .map(doc => normalizeDocument(doc, stores, returnIds.has(String(doc.id || "")) || returnIds.has(String(doc.uuid || ""))))
       .filter(doc => doc && doc.date >= from && doc.date <= to);
+
+    // D1 is an optional persistent warehouse. The live CloudShop response remains
+    // the dashboard source until the database binding is configured.
+    if (env.DB) await persistDocuments(env.DB, normalized, stores);
 
     const byDay = new Map();
     for (const doc of normalized) {
