@@ -184,7 +184,7 @@ async function persistDocuments(db, normalized, stores) {
   const known = await existingFingerprints(db, normalized.map(doc => String(doc.id)));
   const changed = normalized.filter(doc => known.get(String(doc.id)) !== documentFingerprint(doc));
   const total = normalized.length;
-  if (!changed.length) return { written: 0, skipped: total };
+  if (!changed.length) return { written: 0, skipped: total, created: [] };
   normalized = changed;
   const statements = [];
   const storeRows = [...stores.entries()];
@@ -237,7 +237,7 @@ async function persistDocuments(db, normalized, stores) {
   for (let i = 0; i < statements.length; i += 80) {
     await db.batch(statements.slice(i, i + 80));
   }
-  return { written: changed.length, skipped: total - changed.length };
+  return { written: changed.length, skipped: total - changed.length, created: changed.filter(doc => !known.has(String(doc.id))) };
 }
 
 async function readFromD1(db, from, to) {
@@ -309,6 +309,92 @@ async function readFromD1(db, from, to) {
   };
 }
 
+// ---------- Telegram notifications ----------
+// Chats that should receive sale notifications are kept in D1 (app_settings,
+// key "telegram_chats"). Linking: the owner writes to the bot, then the
+// dashboard calls ?action=telegram-link, which reads the bot's recent
+// messages and stores those chats.
+async function ensureSettings(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+async function getSetting(db, key, fallback) {
+  await ensureSettings(db);
+  const row = await db.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first();
+  if (!row) return fallback;
+  try { return JSON.parse(row.value); } catch (_) { return fallback; }
+}
+async function setSetting(db, key, value) {
+  await ensureSettings(db);
+  await db.prepare("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=CURRENT_TIMESTAMP")
+    .bind(key, JSON.stringify(value)).run();
+}
+async function telegram(env, method, body) {
+  const res = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/" + method, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {})
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!data.ok) throw new Error("Telegram " + method + ": " + (data.description || res.status));
+  return data.result;
+}
+const escHtml = (v) => String(v ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const money = (v) => Math.round(Number(v) || 0).toLocaleString("ro-RO").replace(/,/g, ".") + " L";
+
+async function linkTelegram(env) {
+  if (!env.TELEGRAM_BOT_TOKEN) return json({ error: "Lipsește secretul TELEGRAM_BOT_TOKEN în Worker." }, 503);
+  const me = await telegram(env, "getMe");
+  const updates = await telegram(env, "getUpdates", { limit: 100, allowed_updates: ["message"] });
+  const chats = await getSetting(env.DB, "telegram_chats", []);
+  const known = new Set(chats.map(c => c.id));
+  for (const u of updates) {
+    const chat = u.message?.chat;
+    if (chat && !known.has(chat.id)) {
+      chats.push({ id: chat.id, name: [chat.first_name, chat.last_name].filter(Boolean).join(" ") || chat.title || chat.username || String(chat.id) });
+      known.add(chat.id);
+    }
+  }
+  await setSetting(env.DB, "telegram_chats", chats);
+  for (const c of chats) {
+    await telegram(env, "sendMessage", { chat_id: c.id, parse_mode: "HTML",
+      text: "✅ <b>MAGNET Vânzări</b> e conectat.\nVei primi aici un mesaj la fiecare vânzare nouă." }).catch(() => {});
+  }
+  return json({ bot: "@" + me.username, chats: chats.map(c => c.name) });
+}
+
+// Only receipts from today and from the last hour are announced, so a history
+// import or a sync after an outage never floods the chat.
+async function notifyNewSales(env, created) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.DB || !created.length) return;
+  const chats = await getSetting(env.DB, "telegram_chats", []);
+  if (!chats.length) return;
+  const now = new Date();
+  const today = dateInZone(now.toISOString());
+  const nowMin = (() => { const [h, m] = timeInZone(now.toISOString()).split(":").map(Number); return h * 60 + m; })();
+  const fresh = created
+    .filter(d => d.date === today)
+    .filter(d => { const [h, m] = String(d.time || "0:0").split(":").map(Number); return nowMin - (h * 60 + m) <= 60; })
+    .sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  if (!fresh.length) return;
+  const day = await env.DB.prepare(
+    "SELECT ROUND(SUM(CASE WHEN is_return = 1 THEN -total ELSE total END), 2) AS net, SUM(CASE WHEN is_return = 1 THEN 0 ELSE 1 END) AS receipts FROM sales_documents WHERE document_date = ?"
+  ).bind(today).first();
+  const footer = "\n📊 Azi: <b>" + money(day?.net) + "</b> · " + (day?.receipts || 0) + " bonuri";
+  let text;
+  if (fresh.length > 5) {
+    const sum = fresh.reduce((s, d) => s + (d.isReturn ? -d.total : d.total), 0);
+    text = "💰 <b>" + fresh.length + " vânzări noi</b> · " + money(sum) + footer;
+  } else {
+    text = fresh.map(d => {
+      const products = (d.lines || []).slice(0, 4).map(l => "• " + escHtml(l.product) + (l.quantity > 1 ? " ×" + l.quantity : "")).join("\n");
+      const more = (d.lines || []).length > 4 ? "\n• +" + ((d.lines || []).length - 4) + " produse" : "";
+      return (d.isReturn ? "↩️ <b>Retur</b> · " : "💰 <b>") + escHtml(d.store) + " · " + money(d.total) + (d.isReturn ? "" : "</b>") +
+        "\n" + products + more + "\n👤 " + escHtml(d.employee) + " · " + escHtml(d.time);
+    }).join("\n\n") + "\n" + footer;
+  }
+  for (const c of chats) {
+    await telegram(env, "sendMessage", { chat_id: c.id, text, parse_mode: "HTML", disable_web_page_preview: true }).catch(() => {});
+  }
+}
+
 // Monthly sales goals live in D1 so every device sees the same target.
 // period is "default" (applies to every month) or a specific "YYYY-MM".
 async function handleGoals(request, env) {
@@ -359,6 +445,9 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   }
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
+  if (url.searchParams.get("action") === "telegram-link") {
+    try { return await linkTelegram(env); } catch (error) { return json({ error: String(error.message || error) }, 502); }
+  }
   if (request.method !== "GET") return json({ error: "Metodă nepermisă." }, 405);
   if (url.searchParams.get("action") === "diagnostics") {
     // The Worker has already validated X-Dashboard-Key above.
@@ -449,7 +538,10 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
 
     // D1 is an optional persistent warehouse. The live CloudShop response remains
     // the dashboard source until the database binding is configured.
-    if (env.DB) await persistDocuments(env.DB, normalized, stores);
+    if (env.DB) {
+      const saved = await persistDocuments(env.DB, normalized, stores);
+      if (saved.created.length) await notifyNewSales(env, saved.created).catch(() => {});
+    }
 
     const byDay = new Map();
     for (const doc of normalized) {
@@ -510,11 +602,14 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
 // without anyone pressing the import button. Re-importing is safe: documents
 // and lines are upserted by id.
 //  - hourly ("0 * * * *"): today and yesterday
+//  - every minute ("* * * * *"): today only, so new receipts are announced
+//    on Telegram within about a minute
 //  - nightly ("0 1 * * *"): the whole current month; in the first 3 days of a
 //    month also the previous month, so late corrections are picked up.
 async function syncRecent(env, mode = "hourly") {
   const to = dateInZone(new Date().toISOString());
   let from = addDays(to, -1);
+  if (mode === "live") from = to;
   if (mode === "month") {
     from = to.slice(0, 8) + "01";
     if (Number(to.slice(8, 10)) <= 3) from = addDays(from, -1).slice(0, 8) + "01";
@@ -541,6 +636,7 @@ export default {
     return handle(request, env);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(syncRecent(env, event.cron === "0 1 * * *" ? "month" : "hourly"));
+    const mode = event.cron === "0 1 * * *" ? "month" : event.cron === "* * * * *" ? "live" : "hourly";
+    ctx.waitUntil(syncRecent(env, mode));
   }
 };
