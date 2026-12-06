@@ -141,8 +141,51 @@ function normalizeDocument(doc, stores, isReturn = false) {
   };
 }
 
+// Fingerprint of everything we store for a document, so unchanged receipts
+// can be skipped. D1's free tier caps rows written per day, and the hourly
+// sync re-reads the same receipts many times.
+function documentFingerprint(doc) {
+  return [doc.date, doc.time || "", String(doc.storeId || ""), String(doc.employee || "—"),
+    (Number(doc.total) || 0).toFixed(2), doc.isReturn ? 1 : 0, Number(doc.items) || 0,
+    (doc.lines || []).map(l => (l.product || "") + "|" + (Number(l.quantity) || 0) + "|" + (Number(l.price) || 0).toFixed(2)).join(";")
+  ].join("#");
+}
+
+async function existingFingerprints(db, ids) {
+  const found = new Map();
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const placeholders = chunk.map(() => "?").join(",");
+    const docs = await db.prepare(
+      "SELECT document_id, document_date, document_time, store_id, employee_key, total, is_return, item_quantity " +
+      "FROM sales_documents WHERE document_id IN (" + placeholders + ")"
+    ).bind(...chunk).all();
+    const lines = await db.prepare(
+      "SELECT document_id, product_name, quantity, line_total FROM sales_lines WHERE document_id IN (" + placeholders + ") " +
+      "ORDER BY document_id, line_no"
+    ).bind(...chunk).all();
+    const byDoc = new Map();
+    for (const l of lines.results || []) {
+      if (!byDoc.has(l.document_id)) byDoc.set(l.document_id, []);
+      byDoc.get(l.document_id).push({ product: l.product_name, quantity: l.quantity, price: l.line_total });
+    }
+    for (const d of docs.results || []) {
+      found.set(d.document_id, documentFingerprint({
+        date: d.document_date, time: d.document_time, storeId: d.store_id, employee: d.employee_key,
+        total: d.total, isReturn: d.is_return, items: d.item_quantity, lines: byDoc.get(d.document_id) || []
+      }));
+    }
+  }
+  return found;
+}
+
 async function persistDocuments(db, normalized, stores) {
-  if (!db || !normalized.length) return;
+  if (!db || !normalized.length) return { written: 0, skipped: 0 };
+  const known = await existingFingerprints(db, normalized.map(doc => String(doc.id)));
+  const changed = normalized.filter(doc => known.get(String(doc.id)) !== documentFingerprint(doc));
+  const total = normalized.length;
+  if (!changed.length) return { written: 0, skipped: total };
+  normalized = changed;
   const statements = [];
   const storeRows = [...stores.entries()];
   const knownStoreIds = new Set(storeRows.map(([id]) => String(id)));
@@ -157,15 +200,17 @@ async function persistDocuments(db, normalized, stores) {
   for (const [id, name] of storeRows) {
     statements.push(db.prepare(
       "INSERT INTO stores (store_id, name, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) " +
-      "ON CONFLICT(store_id) DO UPDATE SET name=excluded.name, updated_at=CURRENT_TIMESTAMP"
+      "ON CONFLICT(store_id) DO UPDATE SET name=excluded.name, updated_at=CURRENT_TIMESTAMP WHERE stores.name <> excluded.name"
     ).bind(String(id), String(name || "—")));
+  }
+  for (const employeeKey of new Set(normalized.map(doc => String(doc.employee || "—")))) {
+    statements.push(db.prepare(
+      "INSERT INTO employees (employee_key, display_name, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) " +
+      "ON CONFLICT(employee_key) DO NOTHING"
+    ).bind(employeeKey, employeeKey));
   }
   for (const doc of normalized) {
     const employeeKey = String(doc.employee || "—");
-    statements.push(db.prepare(
-      "INSERT INTO employees (employee_key, display_name, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) " +
-      "ON CONFLICT(employee_key) DO UPDATE SET display_name=excluded.display_name, updated_at=CURRENT_TIMESTAMP"
-    ).bind(employeeKey, employeeKey));
     statements.push(db.prepare(
       "INSERT INTO sales_documents (document_id, receipt, document_date, document_time, store_id, employee_key, employee_name, total, is_return, item_quantity, synced_at) " +
       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) " +
@@ -192,6 +237,7 @@ async function persistDocuments(db, normalized, stores) {
   for (let i = 0; i < statements.length; i += 80) {
     await db.batch(statements.slice(i, i + 80));
   }
+  return { written: changed.length, skipped: total - changed.length };
 }
 
 async function readFromD1(db, from, to) {
