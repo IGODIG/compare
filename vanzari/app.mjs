@@ -161,7 +161,7 @@ function aggregate(rows) {
   for (const t of rows) {
     const value = Math.abs(Number(t.price) || 0);
     if (t.type === "return") { out.returns += value; out.net -= value; }
-    else { out.gross += value; out.net += value; out.items += Math.abs(Number(t.quantity) || 0); receipts.add(receiptKey(t)); }
+    else { out.gross += value; out.net += value; if (!/card de reducere|^nr (orange|moldcell|unite)/i.test(String(t.product || "").trim())) out.items += Math.abs(Number(t.quantity) || 0); receipts.add(receiptKey(t)); }
   }
   out.receipts = receipts.size;
   out.avg = out.receipts ? out.gross / out.receipts : 0;

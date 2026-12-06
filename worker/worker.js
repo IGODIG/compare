@@ -309,6 +309,11 @@ async function readFromD1(db, from, to) {
   };
 }
 
+// Lines that are not goods: discount cards and prepaid SIM numbers.
+const NON_PRODUCT_SQL =
+  "AND lower(l.product_name) NOT LIKE '%card de reducere%' AND lower(l.product_name) NOT LIKE 'nr orange%' " +
+  "AND lower(l.product_name) NOT LIKE 'nr moldcell%' AND lower(l.product_name) NOT LIKE 'nr unite%' ";
+
 // ---------- Telegram notifications ----------
 // Chats that should receive sale notifications are kept in D1 (app_settings,
 // key "telegram_chats"). Linking: the owner writes to the bot, then the
@@ -395,6 +400,67 @@ async function notifyNewSales(env, created) {
   }
 }
 
+// Evening summary (cron "0 18 * * *" = 20:00 in Chișinău in winter; DST is
+// handled by checking the local hour).
+async function sendDailySummary(env) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.DB) return;
+  const chats = await getSetting(env.DB, "telegram_chats", []);
+  if (!chats.length) return;
+  const today = dateInZone(new Date().toISOString());
+  const db = env.DB;
+  const dayTotals = async (from, to) => db.prepare(
+    "SELECT ROUND(SUM(CASE WHEN is_return = 1 THEN -total ELSE total END), 2) AS net, " +
+    "SUM(CASE WHEN is_return = 1 THEN 0 ELSE 1 END) AS receipts, " +
+    "ROUND(SUM(CASE WHEN is_return = 1 THEN 0 ELSE total END), 2) AS gross " +
+    "FROM sales_documents WHERE document_date >= ? AND document_date <= ?"
+  ).bind(from, to).first();
+  const t = await dayTotals(today, today);
+  const net = Number(t?.net || 0), receipts = Number(t?.receipts || 0);
+  // Same weekday over the last 4 weeks
+  const weeks = [7, 14, 21, 28].map(n => addDays(today, -n));
+  let sum = 0, n = 0;
+  for (const d of weeks) { const r = await dayTotals(d, d); if (r && r.receipts) { sum += Number(r.net || 0); n++; } }
+  const avg = n ? sum / n : null;
+  const lastYear = (Number(today.slice(0, 4)) - 1) + today.slice(4);
+  const ly = await dayTotals(lastYear, lastYear);
+  const stores = await db.prepare(
+    "SELECT COALESCE(st.name, '—') AS name, ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, " +
+    "SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE 1 END) AS receipts FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id " +
+    "WHERE d.document_date = ? GROUP BY d.store_id ORDER BY net DESC"
+  ).bind(today).all();
+  const people = await db.prepare(
+    "SELECT employee_name AS name, ROUND(SUM(CASE WHEN is_return = 1 THEN -total ELSE total END), 2) AS net, " +
+    "SUM(CASE WHEN is_return = 1 THEN 0 ELSE 1 END) AS receipts FROM sales_documents WHERE document_date = ? GROUP BY employee_name ORDER BY net DESC"
+  ).bind(today).all();
+  const top = await db.prepare(
+    "SELECT l.product_name AS name, SUM(l.quantity) AS qty FROM sales_lines l JOIN sales_documents d ON d.document_id = l.document_id " +
+    "WHERE d.document_date = ? AND d.is_return = 0 " + NON_PRODUCT_SQL +
+    "GROUP BY l.product_name ORDER BY qty DESC, l.product_name LIMIT 3"
+  ).bind(today).all();
+  const month = await dayTotals(today.slice(0, 8) + "01", today);
+  const goals = await db.prepare("SELECT period, amount FROM sales_goals WHERE period IN ('default', ?)").bind(today.slice(0, 7)).all().catch(() => ({ results: [] }));
+  const goalRows = goals.results || [];
+  const goal = Number((goalRows.find(g => g.period === today.slice(0, 7)) || goalRows.find(g => g.period === "default") || {}).amount || 0);
+  const pct = (a, b) => b ? (a >= b ? "+" : "−") + Math.abs(Math.round((a / b - 1) * 100)) + "%" : "—";
+  const dateLabel = new Intl.DateTimeFormat("ro-RO", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long" }).format(new Date(today + "T12:00:00Z"));
+  const lines = [
+    "📊 <b>MAGNET · " + escHtml(dateLabel) + "</b>",
+    "",
+    "💰 Azi: <b>" + money(net) + "</b> · " + receipts + " bonuri" + (receipts ? " · bon mediu " + money(Number(t.gross || 0) / receipts) : ""),
+    avg != null ? "📈 Față de media ultimelor " + (n > 1 ? n + " " : "") + ["duminici", "zile de luni", "zile de marți", "zile de miercuri", "zile de joi", "zile de vineri", "sâmbete"][new Date(today + "T12:00:00Z").getUTCDay()] + ": <b>" + pct(net, avg) + "</b> (" + money(avg) + ")" : null,
+    ly && ly.receipts ? "📅 Aceeași dată anul trecut: " + money(ly.net) + " (" + pct(net, Number(ly.net)) + ")" : null,
+    "",
+    (stores.results || []).length > 1 ? "🏪 " + stores.results.map(s => escHtml(s.name) + ": " + money(s.net)).join(" · ") : null,
+    (people.results || []).length ? "👤 " + people.results.map(p => escHtml(p.name) + ": " + money(p.net) + " (" + p.receipts + " bonuri)").join(" · ") : null,
+    (top.results || []).length ? "\n🏆 Top azi:\n" + top.results.map((p, i) => (i + 1) + ". " + escHtml(p.name) + " — " + p.qty + " buc").join("\n") : null,
+    "",
+    "🎯 Luna: <b>" + money(month?.net) + "</b>" + (goal ? " din " + money(goal) + " (" + Math.round(Number(month?.net || 0) / goal * 100) + "%)" : ""),
+  ].filter(x => x !== null).join("\n");
+  for (const c of chats) {
+    await telegram(env, "sendMessage", { chat_id: c.id, text: lines, parse_mode: "HTML", disable_web_page_preview: true }).catch(() => {});
+  }
+}
+
 // Monthly sales goals live in D1 so every device sees the same target.
 // period is "default" (applies to every month) or a specific "YYYY-MM".
 async function handleGoals(request, env) {
@@ -445,6 +511,9 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   }
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
+  if (url.searchParams.get("action") === "telegram-summary") {
+    try { await sendDailySummary(env); return json({ ok: true }); } catch (error) { return json({ error: String(error.message || error) }, 502); }
+  }
   if (url.searchParams.get("action") === "telegram-link") {
     try { return await linkTelegram(env); } catch (error) { return json({ error: String(error.message || error) }, 502); }
   }
@@ -513,7 +582,8 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
         "FROM sales_lines l JOIN sales_documents d ON d.document_id = l.document_id " +
         "LEFT JOIN stores st ON st.store_id = d.store_id " +
         "WHERE d.document_date >= ? AND d.document_date <= ? AND (? = '' OR st.name = ?) " +
-        "GROUP BY l.product_name ORDER BY qty DESC, net DESC"
+        NON_PRODUCT_SQL +
+        "GROUP BY l.product_name ORDER BY qty DESC, l.product_name"
       : "SELECT d.employee_name AS name, " +
         "ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, " +
         "ROUND(SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE d.total END), 2) AS gross, " +
@@ -672,6 +742,12 @@ export default {
     return handle(request, env);
   },
   async scheduled(event, env, ctx) {
+    if (event.cron === "0 18 * * *" || event.cron === "0 17 * * *") {
+      // Send at 20:00 local time whatever the DST offset is.
+      const hour = Number(timeInZone(new Date().toISOString()).slice(0, 2));
+      if (hour === 20) ctx.waitUntil(sendDailySummary(env));
+      return;
+    }
     const mode = event.cron === "0 1 * * *" ? "month" : event.cron === "* * * * *" ? "live" : "hourly";
     ctx.waitUntil(syncRecent(env, mode));
   }
