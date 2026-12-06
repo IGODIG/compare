@@ -587,7 +587,7 @@ async function handlePayroll(url, env) {
     "WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id, d.employee_name ORDER BY d.document_date"
   ).bind(from, to).all();
   const schedule = await readSchedule(env, month).catch(() => []);
-  return json({ month, today, rules: SALARY_RULES, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: SALARY_STAFF, percents: SALARY_PERCENT, schedule, rows: rows.results || [] });
+  return json({ month, today, rules: SALARY_RULES, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: SALARY_STAFF, roles: SALARY_ADMINS, percents: SALARY_PERCENT, schedule, rows: rows.results || [] });
 }
 
 // Monthly sales goals live in D1 so every device sees the same target.
