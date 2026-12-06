@@ -284,9 +284,25 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   if (url.searchParams.get("action") === "diagnostics") {
     // The Worker has already validated X-Dashboard-Key above.
     // Login verification must not depend on CloudShop API permissions or latency.
+    let database = { connected: false, schema_ready: false, sales_documents: null };
+    if (env.DB) {
+      database.connected = true;
+      try {
+        const check = await env.DB.prepare("SELECT COUNT(*) AS total FROM sales_documents").first();
+        database.schema_ready = true;
+        database.sales_documents = Number(check?.total || 0);
+      } catch (error) {
+        database.error = String(error.message || error).slice(0, 300);
+      }
+    }
     return json({
       ok: true,
-      checks: { dashboard_key: true },
+      checks: {
+        dashboard_key: true,
+        database_connected: database.connected,
+        database_schema_ready: database.schema_ready
+      },
+      database,
       meta: { source: "MAGNET dashboard", checked_at: new Date().toISOString() }
     });
   }
