@@ -520,7 +520,7 @@ async function loadPayroll() {
   const p = state.pay;
   p.month ||= chisinauNow().date.slice(0, 7);
   p.loading = true; p.error = "";
-  try { p.data = await api({ action: "payroll", month: p.month }); }
+  try { [p.data, p.bonus] = await Promise.all([api({ action: "payroll", month: p.month }), api({ action: "bonus" }).catch(() => null)]); }
   catch (err) { p.error = err.message; p.data = null; }
   p.loading = false;
   if (state.tab === "team") render();
@@ -599,9 +599,24 @@ function renderPayroll() {
     <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>
     <div class="table-wrap"><table class="pay-days"><thead><tr><th>Zi</th><th>Consultant · tura</th><th class="num">Vânzări</th><th class="num">Nivel</th><th class="num">Câștig</th></tr></thead><tbody>${dayRows}</tbody></table></div>
   </section>
+  ${renderBonusSettings()}
   ${renderScheduleEditor(d)}`;
 }
 const SCHED_CYCLE = (staff) => [...Object.keys(staff), "X", ""];
+function renderBonusSettings() {
+  const b = state.pay.bonus; if (!b) return "";
+  return `<section class="card bonus-card">
+    <div class="card-head"><h2 class="pay-h">Sistem de bonus</h2></div>
+    <form id="bonus-form" class="bonus-form">
+      <label class="switch"><input type="checkbox" name="enabled" ${b.enabled ? "checked" : ""}><i></i><span>${b.enabled ? "Activ" : "Dezactivat"}</span></label>
+      <label><small>Praguri pe zi (L), separate prin virgulă</small><input name="levels" inputmode="numeric" value="${esc(b.levels.join(", "))}"></label>
+      <label><small>Bonus pentru fiecare prag atins (L)</small><input name="amount" type="number" min="0" step="5" value="${esc(b.amount)}"></label>
+      <button type="submit" class="btn-primary">Salvează bonusul</button>
+      <span class="muted" id="bonus-status">${esc(state.pay.bonusMsg || "")}</span>
+    </form>
+    <p class="muted pay-note">Dezactivat: nu se mai adaugă bonus la salariu, iar pe pagina consultanților dispar nivelurile și bonusul. Se aplică imediat la toată luna afișată.</p>
+  </section>`;
+}
 function renderScheduleEditor(d) {
   const p = state.pay; p.edit ||= {};
   const daysIn = new Date(Date.UTC(+d.month.slice(0, 4), +d.month.slice(5, 7), 0)).getUTCDate();
@@ -695,6 +710,19 @@ async function enter() {
 }
 
 document.addEventListener("submit", async (e) => {
+  if (e.target.id === "bonus-form") {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector("button");
+    const body = { enabled: f.enabled.checked, levels: f.levels.value.split(/[,;\s]+/).map(Number).filter((v) => v > 0), amount: Number(f.amount.value) };
+    btn.disabled = true; $("#bonus-status").textContent = "Se salvează…";
+    try {
+      const res = await fetch(API + "?action=bonus", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify(body) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "Eroare " + res.status);
+      state.pay.bonusMsg = "Salvat ✓"; state.pay.data = null; await loadPayroll();
+    } catch (err) { $("#bonus-status").textContent = err.message; btn.disabled = false; }
+    return;
+  }
   if (e.target.id === "login-form") {
     e.preventDefault();
     const key = $("#login-key").value.trim(), btn = e.target.querySelector("button");
@@ -792,3 +820,6 @@ if (getKey()) {
 } else {
   showApp(false);
 }
+document.addEventListener("change", (e) => {
+  if (e.target.matches?.("#bonus-form [name=enabled]")) e.target.closest(".switch").querySelector("span").textContent = e.target.checked ? "Activ" : "Dezactivat";
+});
