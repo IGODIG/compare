@@ -425,3 +425,14 @@ details.sec>div{margin-top:14px}
 .overview-chart text{font-size:12px}
 .overview-chart .bar-value{font-size:13px}
 }
+/* Daily trend: all days fit the panel, no sideways scrolling */
+.dashboard-bars.trend-fit{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;overflow:visible;height:190px;padding:10px 0 4px}
+.trend-fit .dashboard-bar-item{min-width:0;width:100%;gap:6px;position:relative}
+.trend-fit .dashboard-bar{width:100%;max-width:26px;border-radius:4px 4px 1px 1px}
+.trend-fit .bar-label{height:14px;white-space:nowrap;font-size:11px;font-weight:700;color:#a4a9b2;overflow:visible}
+.trend-fit .is-best .dashboard-bar{background:linear-gradient(180deg,#5ff7ef,#22e6df);box-shadow:0 0 16px #22e6df55}
+.trend-fit .is-today .dashboard-bar{opacity:.55}
+.trend-summary{margin:4px 0 0;color:var(--dash-muted,#a4a9b2);font-size:13px}
+.trend-summary b{color:#fff}
+.trend-hint{margin:6px 0 0;font-size:11px;color:#7d838f}
+.trend-fit .dashboard-bar-item:last-child .bar-label{align-self:flex-end}.trend-fit .dashboard-bar-item:first-child .bar-label{align-self:flex-start}
