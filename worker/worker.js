@@ -614,6 +614,12 @@ async function syncRecent(env, mode = "hourly") {
     from = to.slice(0, 8) + "01";
     if (Number(to.slice(8, 10)) <= 3) from = addDays(from, -1).slice(0, 8) + "01";
   }
+  // Link the Telegram chat automatically the first time it is possible
+  // (someone wrote to the bot and D1 accepts writes).
+  if (mode === "live" && env.TELEGRAM_BOT_TOKEN && env.DB) {
+    const chats = await getSetting(env.DB, "telegram_chats", []).catch(() => null);
+    if (chats && !chats.length) await linkTelegram(env).catch(() => {});
+  }
   const url = "https://magnet-sales-api.internal/?from=" + from + "&to=" + to;
   const response = await handle(new Request(url, {
     headers: { "X-Dashboard-Key": env.DASHBOARD_ACCESS_KEY || "" }
