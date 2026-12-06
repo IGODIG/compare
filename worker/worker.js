@@ -498,6 +498,36 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
     return json({ days: rows.results || [], meta: { from, to, source: "Cloudflare D1" } });
   }
 
+  // Totals per product / per employee for a period, computed in SQL.
+  // Optional store filter by store name (?store=MAGNET 1).
+  const grouped = url.searchParams.get("action");
+  if (grouped === "products" || grouped === "employees") {
+    if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker (binding DB)." }, 503);
+    if (rangeDays > 2000) return json({ error: "Intervalul solicitat este prea mare." }, 400);
+    const store = url.searchParams.get("store") || "";
+    const sql = grouped === "products"
+      ? "SELECT l.product_name AS name, " +
+        "SUM(CASE WHEN d.is_return = 1 THEN -l.quantity ELSE l.quantity END) AS qty, " +
+        "ROUND(SUM(CASE WHEN d.is_return = 1 THEN -l.line_total ELSE l.line_total END), 2) AS net, " +
+        "COUNT(DISTINCT CASE WHEN d.is_return = 0 THEN d.document_id END) AS receipts " +
+        "FROM sales_lines l JOIN sales_documents d ON d.document_id = l.document_id " +
+        "LEFT JOIN stores st ON st.store_id = d.store_id " +
+        "WHERE d.document_date >= ? AND d.document_date <= ? AND (? = '' OR st.name = ?) " +
+        "GROUP BY l.product_name ORDER BY qty DESC, net DESC"
+      : "SELECT d.employee_name AS name, " +
+        "ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, " +
+        "ROUND(SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE d.total END), 2) AS gross, " +
+        "SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE 1 END) AS receipts, " +
+        "SUM(CASE WHEN d.is_return = 1 THEN 1 ELSE 0 END) AS returns, " +
+        "SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE d.item_quantity END) AS items, " +
+        "COUNT(DISTINCT d.document_date) AS days " +
+        "FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id " +
+        "WHERE d.document_date >= ? AND d.document_date <= ? AND (? = '' OR st.name = ?) " +
+        "GROUP BY d.employee_name ORDER BY net DESC";
+    const rows = await env.DB.prepare(sql).bind(from, to, store, store).all();
+    return json({ rows: rows.results || [], meta: { from, to, store, source: "Cloudflare D1" } });
+  }
+
   if (rangeDays > MAX_RANGE_DAYS) return json({ error: "Intervalul solicitat este prea mare." }, 400);
 
   if (url.searchParams.get("action") === "database") {
