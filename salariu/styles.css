@@ -90,3 +90,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .team td.we.c-o{background:#3a2a2e;color:#ffc2b8}.team th.we{background:#3a2a2e;border-radius:8px}
 .back-today{display:block;margin:0 0 8px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);font-size:13px;font-weight:700}
 .today-card{scroll-margin-top:130px}
+.top-row{justify-content:flex-start;gap:10px}.top-row .updated{margin-left:auto}
+.brand{color:inherit;text-decoration:none}
+.home-btn{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none}
+.home-btn:hover{border-color:#ffd40088}
+.embed .home-btn{display:none}

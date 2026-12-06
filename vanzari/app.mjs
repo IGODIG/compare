@@ -37,6 +37,7 @@ const TABS = [
   ["sales", "Vânzări", '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'],
   ["team", "Angajați", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.3 1.9 5 5.4"/>'],
   ["plan", "Plan", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'],
+  ["settings", "Setări", '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
 ];
 
 // ---------- helpers ----------
@@ -190,12 +191,13 @@ function renderLivePill() {
 function render() {
   renderTabs();
   renderLivePill();
-  $("#filterbar").hidden = state.tab === "sales" || state.tab === "team" || state.tab === "plan" || !getKey();
+  $("#filterbar").hidden = state.tab === "sales" || state.tab === "team" || state.tab === "plan" || state.tab === "settings" || !getKey();
   // Embedded pages live in iframes; keep them alive across live refreshes.
   if (state.tab === "sales" && $("#dash-frame")?.dataset.tab === state.tab) return;
   const view = $("#view");
   if (state.tab === "today") { view.innerHTML = renderToday(); afterTodayRender(); }
   else if (state.tab === "plan") view.innerHTML = renderPlan();
+  else if (state.tab === "settings") { view.innerHTML = renderSettings(); if (!state.pay.bonus && !state.pay.bonusLoading) loadBonus(); }
   else if (state.tab === "sales") { view.innerHTML = renderSalesFrame(); bindSalesFrame(); }
   else if (state.tab === "team") { view.innerHTML = renderPayroll(); if (!state.pay.data && !state.pay.loading && !state.pay.error) loadPayroll(); }
   else { state.tab = "today"; view.innerHTML = renderToday(); afterTodayRender(); }
@@ -599,12 +601,28 @@ function renderPayroll() {
     <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>
     <div class="table-wrap"><table class="pay-days"><thead><tr><th>Zi</th><th>Consultant · tura</th><th class="num">Vânzări</th><th class="num">Nivel</th><th class="num">Câștig</th></tr></thead><tbody>${dayRows}</tbody></table></div>
   </section>
-  ${renderBonusSettings()}
   ${renderScheduleEditor(d)}`;
 }
 const SCHED_CYCLE = (staff) => [...Object.keys(staff), "X", ""];
+async function loadBonus() {
+  state.pay.bonusLoading = true;
+  try { state.pay.bonus = await api({ action: "bonus" }); } catch (err) { state.pay.bonusMsg = err.message; }
+  state.pay.bonusLoading = false;
+  if (state.tab === "settings") render();
+}
+function renderSettings() {
+  return `${renderBonusSettings()}
+  <section class="card"><div class="card-head"><h2 class="pay-h">Pagini</h2></div>
+    <div class="settings-links">
+      <a href="../salariu/" target="_blank" rel="noopener">Pagina consultanților ↗<small>salariu și grafic, fără parolă</small></a>
+      <a href="../">Site-ul MAGNET<small>START · COMPARE · POWER · AUTO · WIRELESS</small></a>
+      <button type="button" data-tab="team">Grafic și pontaj<small>în tabul Angajați</small></button>
+    </div>
+  </section>`;
+}
 function renderBonusSettings() {
-  const b = state.pay.bonus; if (!b) return "";
+  const b = state.pay.bonus;
+  if (!b) return `<section class="card"><h2 class="pay-h">Sistem de bonus</h2><p class="muted">${esc(state.pay.bonusMsg || "Se încarcă…")}</p></section>`;
   return `<section class="card bonus-card">
     <div class="card-head"><h2 class="pay-h">Sistem de bonus</h2></div>
     <form id="bonus-form" class="bonus-form">
@@ -719,7 +737,7 @@ document.addEventListener("submit", async (e) => {
       const res = await fetch(API + "?action=bonus", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify(body) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "Eroare " + res.status);
-      state.pay.bonusMsg = "Salvat ✓"; state.pay.data = null; await loadPayroll();
+      state.pay.bonus = j; state.pay.bonusMsg = "Salvat ✓"; state.pay.data = null; render();
     } catch (err) { $("#bonus-status").textContent = err.message; btn.disabled = false; }
     return;
   }
