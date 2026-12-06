@@ -23,6 +23,9 @@ const state = {
   seenReceipts: new Set(),
   freshReceipts: new Set(),
   loading: false,
+  drawn: false,
+  chart: null,
+  openReceipt: null,
   error: "",
   timer: null,
   ticker: null,
@@ -188,9 +191,65 @@ function render() {
   renderTabs();
   renderLivePill();
   const view = $("#view");
-  if (state.tab === "today") view.innerHTML = renderToday();
+  if (state.tab === "today") { view.innerHTML = renderToday(); afterTodayRender(); }
   else if (state.tab === "plan") view.innerHTML = renderPlan();
   else view.innerHTML = renderSoon(state.tab);
+}
+
+// ---------- motion & interaction ----------
+const prevValues = new Map();
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+function animateCounts() {
+  document.querySelectorAll("[data-count]").forEach((el) => {
+    const key = el.dataset.count, to = Number(el.dataset.value) || 0, fmt = el.dataset.fmt === "lei" ? lei : num;
+    const from = prevValues.has(key) ? prevValues.get(key) : 0;
+    prevValues.set(key, to);
+    if (key === "net" && prevValues.has("__net_seen") && to > from) {
+      const badge = $("#net-delta");
+      if (badge) { badge.textContent = "+" + lei(to - from); badge.hidden = false; badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("pop"); }
+    }
+    if (key === "net") prevValues.set("__net_seen", 1);
+    if (from === to || reduceMotion) { el.textContent = fmt(to); return; }
+    const start = performance.now(), dur = 900;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / dur);
+      el.textContent = fmt(from + (to - from) * ease(t));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function afterTodayRender() {
+  animateCounts();
+  const ring = document.querySelector("[data-ring]");
+  if (ring && !state.drawn) requestAnimationFrame(() => requestAnimationFrame(() => ring.style.setProperty("--p", ring.dataset.ring)));
+  if (state.live) state.drawn = true;
+  bindChartCursor();
+}
+function bindChartCursor() {
+  const svg = $("#day-chart"), tip = $("#chart-tip"), cur = $("#chart-cursor"), c = state.chart;
+  if (!svg || !c) return;
+  const move = (ev) => {
+    const box = svg.getBoundingClientRect();
+    const px = (ev.clientX - box.left) / box.width * c.W;
+    const i = Math.max(0, Math.min(c.steps.length - 1, Math.round((px - c.L) / c.pw * (c.steps.length - 1))));
+    const xx = c.x(i), t = c.today[i], a = c.avg[i];
+    cur.setAttribute("visibility", "visible");
+    cur.querySelector("line").setAttribute("x1", xx); cur.querySelector("line").setAttribute("x2", xx);
+    const ct = cur.querySelector(".c-today"), ca = cur.querySelector(".c-avg");
+    if (t != null) { ct.setAttribute("cx", xx); ct.setAttribute("cy", c.y(t)); ct.style.display = ""; } else ct.style.display = "none";
+    if (a != null) { ca.setAttribute("cx", xx); ca.setAttribute("cy", c.y(a)); ca.style.display = ""; } else ca.style.display = "none";
+    const hh = String(Math.floor(c.steps[i] / 60)).padStart(2, "0") + ":" + String(c.steps[i] % 60).padStart(2, "0");
+    tip.innerHTML = `<b>${hh}</b>${t != null ? `<span><i class="lg-today"></i>Azi ${lei(t)}</span>` : ""}${a != null ? `<span><i class="lg-avg"></i>Media ${lei(a)}</span>` : ""}${t != null && a ? `<span class="${t >= a ? "up" : "down"}">${pct((t / a - 1) * 100)}</span>` : ""}`;
+    tip.hidden = false;
+    const left = xx / c.W * box.width;
+    tip.style.left = Math.max(8, Math.min(box.width - tip.offsetWidth - 8, left - tip.offsetWidth / 2)) + "px";
+  };
+  const leave = () => { cur.setAttribute("visibility", "hidden"); tip.hidden = true; };
+  svg.addEventListener("pointermove", move);
+  svg.addEventListener("pointerdown", move);
+  svg.addEventListener("pointerleave", leave);
 }
 
 function renderSoon(tab) {
@@ -303,24 +362,24 @@ function renderToday() {
   const hero = `
   <section class="card hero-card o1">
     <div class="hero-head"><span class="kicker">${esc(longDate(m.today))}</span><button type="button" class="link-btn" data-action="refresh">Actualizează</button></div>
-    <div class="hero-value">${lei(m.agg.net)}</div>
+    <div class="hero-value"><span data-count="net" data-value="${m.agg.net}" data-fmt="lei">${lei(m.agg.net)}</span><span class="delta-badge" id="net-delta" hidden></span></div>
     <div class="hero-sub">${m.avgSoFar != null
       ? `<b class="${deltaClass}">${pct(delta)}</b> față de media ultimelor ${m.perDay.length} ${weekdayPlural(m.today)} până la ${esc(m.now)} (${lei(m.avgSoFar)})`
       : "Nu există încă zile comparabile în istoric."}</div>
     <div class="hero-stats">
-      <div><small>Bonuri</small><strong>${num(m.agg.receipts)}</strong></div>
-      <div><small>Bon mediu</small><strong>${lei(m.agg.avg)}</strong></div>
-      <div><small>Produse</small><strong>${num(m.agg.items)} buc</strong></div>
+      <div><small>Bonuri</small><strong><span data-count="receipts" data-value="${m.agg.receipts}" data-fmt="num">${num(m.agg.receipts)}</span></strong></div>
+      <div><small>Bon mediu</small><strong><span data-count="avg" data-value="${m.agg.avg}" data-fmt="lei">${lei(m.agg.avg)}</span></strong></div>
+      <div><small>Produse</small><strong><span data-count="items" data-value="${m.agg.items}" data-fmt="num">${num(m.agg.items)}</span> buc</strong></div>
       <div><small>Estimat azi</small><strong>${m.estToday != null ? lei(m.estToday) : m.projection != null ? lei(m.projection) : "—"}</strong></div>
     </div>
   </section>`;
 
   const goal = `
   <section class="card goal-card o3">
-    <div class="goal-ring" style="--p:${goalPct.toFixed(1)}"><span>${m.goal ? goalPct.toFixed(0) + "%" : "—"}</span></div>
+    <div class="goal-ring" data-ring="${goalPct.toFixed(1)}" style="--p:${state.drawn ? goalPct.toFixed(1) : 0}"><span>${m.goal ? goalPct.toFixed(0) + "%" : "—"}</span></div>
     <div class="goal-body">
       <span class="kicker">Obiectiv ${esc(new Intl.DateTimeFormat("ro-MD", { month: "long", timeZone: "UTC" }).format(new Date(m.today + "T12:00:00Z")))}</span>
-      <strong>${lei(m.monthNet)} <small>/ ${m.goal ? lei(m.goal) : "nesetat"}</small></strong>
+      <strong><span data-count="month" data-value="${m.monthNet}" data-fmt="lei">${lei(m.monthNet)}</span> <small>/ ${m.goal ? lei(m.goal) : "nesetat"}</small></strong>
       <p>${!m.goal ? "Setează obiectivul în tab-ul Plan." : m.monthNet >= m.goal ? "Obiectiv atins. 🎉" : `Rămân ${lei(m.goal - m.monthNet)} · ~${lei(m.neededPerDay)} pe zi în următoarele ${m.daysLeft} zile`}${m.estMonth && m.goal ? `<br>Estimarea lunii: <b class="${m.estMonth.estimate >= m.goal ? "up" : "down"}">~${lei(m.estMonth.estimate)}</b> (${pct((m.estMonth.estimate / m.goal - 1) * 100)} față de obiectiv)` : ""}</p>
     </div>
   </section>`;
@@ -339,13 +398,14 @@ function renderToday() {
   <section class="card o6">
     <div class="card-head"><h2>Ultimele vânzări</h2><span class="muted">${m.feed.length} bonuri azi</span></div>
     ${m.feed.length ? `<ol class="feed">${m.feed.slice(0, 20).map((r) => `
-      <li class="${state.freshReceipts.has(r.key) ? "is-new" : ""}${r.type === "return" ? " is-return" : ""}">
+      <li class="${state.freshReceipts.has(r.key) ? "is-new" : ""}${r.type === "return" ? " is-return" : ""}${state.openReceipt === r.key ? " is-open" : ""}" data-receipt="${esc(r.key)}" tabindex="0" role="button" aria-expanded="${state.openReceipt === r.key}">
         <time>${esc(r.time)}</time>
         <div class="feed-main">
           <div class="feed-products">${r.lines.slice(0, 3).map((l) => esc(l.product) + (Number(l.quantity) > 1 ? ` <span>×${num(l.quantity)}</span>` : "")).join(" · ")}${r.lines.length > 3 ? ` <span>+${r.lines.length - 3}</span>` : ""}</div>
           <div class="feed-meta">${esc(r.store)} · ${esc(r.employee)}${r.type === "return" ? " · retur" : ""}</div>
         </div>
         <b>${lei(r.total)}</b>
+        ${state.openReceipt === r.key ? `<div class="receipt-detail">${r.lines.map((l) => `<div><span>${esc(l.product)}</span><span>${num(l.quantity)} × ${lei(Math.abs(Number(l.price) || 0) / (Number(l.quantity) || 1))}</span><b>${lei(Math.abs(Number(l.price) || 0))}</b></div>`).join("")}<div class="receipt-foot"><span>Bon ${esc(r.lines[0]?.receipt || "")}</span><b>${lei(r.total)}</b></div></div>` : ""}
       </li>`).join("")}</ol>` : `<p class="muted">Încă nicio vânzare azi.</p>`}
   </section>`;
 
@@ -365,17 +425,21 @@ function renderDayChart(m) {
   const hours = m.steps.map((s, i) => [s, i]).filter(([s]) => s % 120 === 0);
   const grid = [0.5, 1].map((p) => `<line x1="${L}" x2="${W - R}" y1="${y(max * p / 1.1).toFixed(1)}" y2="${y(max * p / 1.1).toFixed(1)}"/><text x="${L - 6}" y="${(y(max * p / 1.1) + 4).toFixed(1)}" text-anchor="end">${Math.round(max * p / 1.1 / 1000 * 10) / 10}k</text>`).join("");
   const nowIdx = m.todaySeries.length - 1;
+  state.chart = { W, H, L, T, pw, ph, steps: m.steps, today: m.todaySeries, avg: m.avgSeries, x, y };
   return `
   <section class="card o4">
     <div class="card-head"><h2>Cum merge ziua</h2><div class="legend"><span><i class="lg-today"></i>Azi</span><span><i class="lg-avg"></i>Media ${esc(weekdayPlural(m.today))}</span></div></div>
-    <svg class="day-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vânzări cumulate azi față de media zilelor similare">
+    <svg class="day-chart${state.drawn ? "" : " draw"}" id="day-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vânzări cumulate azi față de media zilelor similare">
       <defs><linearGradient id="todayFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd400" stop-opacity=".35"/><stop offset="1" stop-color="#ffd400" stop-opacity="0"/></linearGradient></defs>
       <g class="grid">${grid}</g>
       ${m.avgSeries.length ? `<path class="avg-line" d="${path(m.avgSeries)}"/>` : ""}
-      ${area ? `<path d="${area}" fill="url(#todayFill)"/><path class="today-line" d="${path(m.todaySeries)}"/>` : ""}
+      ${area ? `<path d="${area}" fill="url(#todayFill)"/><path class="today-line" pathLength="1" d="${path(m.todaySeries)}"/>` : ""}
       ${nowIdx >= 0 ? `<circle class="now-dot" cx="${x(nowIdx).toFixed(1)}" cy="${y(m.todaySeries[nowIdx]).toFixed(1)}" r="5"/>` : ""}
+      <g class="cursor" id="chart-cursor" visibility="hidden"><line y1="${T}" y2="${T + ph}"/><circle class="c-today" r="5"/><circle class="c-avg" r="4"/></g>
+      <rect class="hit" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/>
       <g class="axis">${hours.map(([s, i]) => `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === m.steps.length - 1 ? "end" : "middle"}">${String(s / 60).padStart(2, "0")}:00</text>`).join("")}</g>
     </svg>
+    <div class="chart-tip" id="chart-tip" hidden></div>
   </section>`;
 }
 
@@ -451,11 +515,17 @@ document.addEventListener("submit", async (e) => {
 
 document.addEventListener("click", (e) => {
   const tab = e.target.closest("[data-tab]");
-  if (tab) { state.tab = tab.dataset.tab; render(); window.scrollTo({ top: 0 }); history.replaceState(null, "", "#" + state.tab); return; }
+  if (tab) { state.tab = tab.dataset.tab; state.drawn = false; render(); window.scrollTo({ top: 0 }); history.replaceState(null, "", "#" + state.tab); return; }
   const store = e.target.closest("[data-store]");
-  if (store) { state.store = store.dataset.store; renderStoreFilter(); render(); return; }
+  if (store) { state.store = store.dataset.store; state.drawn = false; prevValues.clear(); renderStoreFilter(); render(); return; }
+  const receipt = e.target.closest("[data-receipt]");
+  if (receipt) { state.openReceipt = state.openReceipt === receipt.dataset.receipt ? null : receipt.dataset.receipt; render(); return; }
   if (e.target.closest("[data-action=refresh]") || e.target.closest("#live-pill")) { refresh(); return; }
   if (e.target.closest("#logout-btn")) logout();
+});
+
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-receipt]")) { e.preventDefault(); e.target.click(); }
 });
 
 document.addEventListener("visibilitychange", () => {

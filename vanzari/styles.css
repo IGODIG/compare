@@ -17,7 +17,7 @@ button{cursor:pointer}
 .up{color:var(--up)}.down{color:var(--down)}
 
 /* ---------- top bar ---------- */
-.topbar{position:sticky;top:0;z-index:20;background:rgba(15,16,18,.97);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.topbar{position:sticky;top:0;z-index:20;background:#0f1012;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .topbar-row{display:flex;align-items:center;gap:10px;max-width:1180px;margin:0 auto;padding:10px 16px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:18px;margin-right:auto}
 .brand img{border-radius:10px}
@@ -175,3 +175,47 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .est-sub b{color:var(--ink);font-weight:700}
 .est-note{margin:8px 0 0;font-size:11px;color:#7d838f}
 .goal-body p b{color:inherit}
+
+/* ---------- motion & interaction ---------- */
+@property --p{syntax:"<number>";inherits:false;initial-value:0}
+.goal-ring{transition:--p 1.2s cubic-bezier(.2,.8,.2,1)}
+#view>*{animation:viewIn .35s ease-out}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hero-value{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.delta-badge{font-size:14px;font-weight:800;color:var(--up);background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.35);padding:4px 10px;border-radius:999px;letter-spacing:0}
+.delta-badge.pop{animation:badge 3.2s ease-out forwards}
+@keyframes badge{0%{opacity:0;transform:translateY(6px) scale(.9)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.hero-stats strong{font-variant-numeric:tabular-nums}
+
+/* chart draws itself on first paint */
+.day-chart.draw .today-line{stroke-dasharray:1 1;stroke-dashoffset:1;animation:draw 1.3s cubic-bezier(.3,.7,.2,1) forwards}
+.day-chart.draw .avg-line{opacity:0;animation:fadeIn .9s .2s forwards}
+.day-chart.draw path[fill^="url"]{opacity:0;animation:fadeIn .8s .9s forwards}
+.day-chart.draw .now-dot{opacity:0;animation:fadeIn .4s 1.2s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadeIn{to{opacity:1}}
+.day-chart .now-dot{animation:nowPulse 2s 1.6s infinite}
+@keyframes nowPulse{50%{r:7}}
+.day-chart{touch-action:pan-y;cursor:crosshair}
+.day-chart .cursor line{stroke:#5b616d;stroke-width:1;stroke-dasharray:3 3}
+.day-chart .cursor .c-today{fill:var(--yellow);stroke:var(--bg);stroke-width:2}
+.day-chart .cursor .c-avg{fill:#8a93a6;stroke:var(--bg);stroke-width:2}
+.o4{position:relative}
+.chart-tip{position:absolute;top:56px;display:grid;gap:3px;padding:8px 10px;border-radius:10px;background:#0b0c0e;border:1px solid var(--line-2);font-size:12px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap;z-index:2}
+.chart-tip span{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.chart-tip span.up{color:var(--up)}.chart-tip span.down{color:var(--down)}
+.chart-tip i{display:inline-block;width:12px;height:3px;border-radius:2px}
+
+/* feed: new receipts slide in, rows open for details */
+.feed li{cursor:pointer;transition:background .15s;padding-inline:6px;margin-inline:-6px}
+.feed li:hover{background:rgba(255,255,255,.025)}
+.feed li:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.feed li.is-new{animation:slideIn .5s ease-out,flash 2.4s ease-out}
+@keyframes slideIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.receipt-detail{grid-column:1/-1;display:grid;gap:6px;margin:6px 0 2px;padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);font-size:13px;animation:viewIn .25s ease-out}
+.receipt-detail div{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center}
+.receipt-detail span:first-child{overflow-wrap:anywhere}
+.receipt-detail span:nth-child(2){color:var(--muted);white-space:nowrap}
+.receipt-foot{border-top:1px solid var(--line);padding-top:6px;color:var(--muted)}
+.feed li.is-open{background:rgba(255,212,0,.04);border-radius:12px}
+.bar i,.est-bar i{transition:width .9s cubic-bezier(.2,.8,.2,1)}
