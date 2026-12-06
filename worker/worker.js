@@ -400,6 +400,17 @@ async function notifyNewSales(env, created) {
   }
 }
 
+// Goal for a month: per-store goals (month-specific, else the store's
+// default) add up to the total; without store goals, the shop-wide goal.
+function monthGoal(rows, ym, store = "") {
+  const g = Object.fromEntries(rows.map(r => [r.period, Number(r.amount)]));
+  const forStore = s => g[ym + "@" + s] ?? g["default@" + s] ?? 0;
+  if (store) return forStore(store);
+  const stores = [...new Set(rows.map(r => String(r.period)).filter(p => p.includes("@")).map(p => p.split("@")[1]))];
+  if (stores.length) return stores.reduce((sum, s) => sum + forStore(s), 0);
+  return g[ym] ?? g.default ?? 0;
+}
+
 // Evening summary (cron "0 18 * * *" = 20:00 in Chișinău in winter; DST is
 // handled by checking the local hour).
 async function sendDailySummary(env) {
@@ -438,9 +449,8 @@ async function sendDailySummary(env) {
     "GROUP BY l.product_name ORDER BY qty DESC, l.product_name LIMIT 3"
   ).bind(today).all();
   const month = await dayTotals(today.slice(0, 8) + "01", today);
-  const goals = await db.prepare("SELECT period, amount FROM sales_goals WHERE period IN ('default', ?)").bind(today.slice(0, 7)).all().catch(() => ({ results: [] }));
-  const goalRows = goals.results || [];
-  const goal = Number((goalRows.find(g => g.period === today.slice(0, 7)) || goalRows.find(g => g.period === "default") || {}).amount || 0);
+  const goals = await db.prepare("SELECT period, amount FROM sales_goals").all().catch(() => ({ results: [] }));
+  const goal = monthGoal(goals.results || [], today.slice(0, 7));
   const pct = (a, b) => b ? (a >= b ? "+" : "−") + Math.abs(Math.round((a / b - 1) * 100)) + "%" : "—";
   const dateLabel = new Intl.DateTimeFormat("ro-RO", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long" }).format(new Date(today + "T12:00:00Z"));
   const lines = [
@@ -472,9 +482,13 @@ async function handleGoals(request, env) {
   if (request.method === "POST") {
     let body;
     try { body = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
-    const period = String(body?.period || "default");
+    const base = String(body?.period || "default");
+    const store = String(body?.store || "").trim();
     const amount = Number(body?.amount);
-    if (period !== "default" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return json({ error: "Perioadă invalidă." }, 400);
+    if (base !== "default" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(base)) return json({ error: "Perioadă invalidă." }, 400);
+    if (store && !/^[\p{L}\p{N} ._-]{1,40}$/u.test(store)) return json({ error: "Magazin invalid." }, 400);
+    // Per-store goals are stored as "<period>@<store>" (e.g. "2026-12@MAGNET 1").
+    const period = store ? base + "@" + store : base;
     if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) return json({ error: "Obiectiv invalid." }, 400);
     await env.DB.prepare(
       "INSERT INTO sales_goals (period, amount, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) " +

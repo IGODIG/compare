@@ -317,7 +317,8 @@ function dashboardChartMarkup(rows){
 let dashboardGoals=null,dashboardGoalsError='';
 async function dashboardGoalsRequest(body){const key=sessionStorage.getItem('magnet-dashboard-key')||'';const res=await fetch('https://magnet-sales-api.igdigori.workers.dev/?action=goals',{method:body?'POST':'GET',headers:{Accept:'application/json','Content-Type':'application/json','X-Dashboard-Key':key},body:body?JSON.stringify(body):undefined});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'Obiectivul nu a putut fi accesat în baza MAGNET.');dashboardGoals=Object.fromEntries((data.goals||[]).map(g=>[g.period,Number(g.amount)]));dashboardGoalsError='';return dashboardGoals}
 async function dashboardLoadGoals(){try{await dashboardGoalsRequest()}catch(err){dashboardGoalsError=err.message}dashboardRenderPanels()}
-function dashboardGoalFor(ym){if(dashboardGoals)return dashboardGoals[ym]||dashboardGoals.default||0;return Number(localStorage.getItem('magnet-monthly-goal')||0)}
+// Per-store goals ("<period>@<store>") add up to the total; the store filter picks one store.
+function dashboardGoalFor(ym){if(!dashboardGoals)return Number(localStorage.getItem('magnet-monthly-goal')||0);const g=dashboardGoals,one=st=>g[ym+'@'+st]??g['default@'+st]??0,stores=[...new Set(Object.keys(g).filter(k=>k.includes('@')).map(k=>k.split('@')[1]))],sel=document.querySelector('#dash-store')?.value||'all';if(sel!=='all'&&stores.length)return one(sel);if(stores.length)return stores.reduce((s,st)=>s+one(st),0);return g[ym]??g.default??0}
 let dashboardHistory=null,dashboardHistoryLoading=null;
 async function dashboardLoadHistory(){
  if(dashboardHistory)return dashboardHistory;
