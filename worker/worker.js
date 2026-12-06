@@ -536,10 +536,11 @@ function shiftPays(stores, schedule, today) {
     if (!SALARY_STAFF[e.code] || SALARY_ADMINS[e.code] || e.date > today) continue;
     const st = stores.find(s => s.store === e.store); if (!st) continue;
     const row = st.days.find(x => x.date === e.date) || { net: 0, worked: false };
-    const lvl = SALARY_LEVELS.filter(v => row.net >= v).length, pct = SALARY_PERCENT[e.code] ?? st.percent;
+    const rule = SALARY_RULES[e.store]; if (!rule) continue;
+    const lvl = SALARY_LEVELS.filter(v => row.net >= v).length, pct = SALARY_PERCENT[e.code] ?? rule.percent;
     const r2 = (v) => Math.round(v * 100) / 100;
     out[e.date + "|" + e.store] = row.worked
-      ? { bonus: lvl * SALARY_LEVEL_BONUS, pay: r2(st.daily + row.net * pct / 100 + lvl * SALARY_LEVEL_BONUS) }
+      ? { bonus: lvl * SALARY_LEVEL_BONUS, pay: r2(rule.daily + row.net * pct / 100 + lvl * SALARY_LEVEL_BONUS) }
       : { bonus: 0, pay: 0 };
   }
   return out;
