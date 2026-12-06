@@ -404,3 +404,4 @@ details.sec>div{margin-top:14px}
 @media(max-width:640px){.t5-head{display:block}.t5-controls{margin-top:10px;justify-content:space-between}.t5-controls .analytics-switch{overflow-x:auto;scrollbar-width:none}}
 .t5-line .t5-name{flex:1 1 auto}.t5-line b{flex:0 0 auto}
 .top5-panel{overflow:hidden}
+.t5-dates{color:#fff;font-weight:700}.dash-period-note{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--dash-muted,#a4a9b2)}
