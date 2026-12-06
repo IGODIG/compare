@@ -419,3 +419,9 @@ details.sec>div{margin-top:14px}
 .product-simple{min-width:0!important;width:100%}
 .product-simple td:first-child{white-space:normal;overflow-wrap:anywhere}
 .product-simple th:not(:first-child),.product-simple td:not(:first-child){text-align:right;white-space:nowrap;width:1%}
+.analytics-chart .bar-value{fill:#fff;font-weight:800;font-size:12px}
+@media(max-width:640px){
+.analytics-chart.overview-chart{min-width:0}
+.overview-chart text{font-size:12px}
+.overview-chart .bar-value{font-size:13px}
+}
