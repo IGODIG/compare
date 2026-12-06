@@ -187,6 +187,75 @@ async function persistDocuments(db, normalized, stores) {
   }
 }
 
+async function readFromD1(db, from, to) {
+  const result = await db.prepare(
+    "SELECT d.document_date, d.document_time, d.receipt, d.total, d.is_return, " +
+    "d.item_quantity, d.employee_name, d.store_id, COALESCE(st.name, '—') AS store_name, " +
+    "l.product_name, l.quantity, l.line_total " +
+    "FROM sales_documents d " +
+    "LEFT JOIN stores st ON st.store_id = d.store_id " +
+    "LEFT JOIN sales_lines l ON l.document_id = d.document_id " +
+    "WHERE d.document_date >= ? AND d.document_date <= ? " +
+    "ORDER BY d.document_date, d.document_time, d.document_id, l.line_no"
+  ).bind(from, to).all();
+
+  const rows = result.results || [];
+  const transactions = rows.map(row => ({
+    date: row.document_date,
+    time: row.document_time || "",
+    product: row.product_name || (row.is_return ? "Retur" : "Vânzare"),
+    quantity: number(row.quantity ?? row.item_quantity),
+    price: (row.is_return ? -1 : 1) * Math.abs(number(row.line_total ?? row.total)),
+    type: row.is_return ? "return" : "sale",
+    employee: row.employee_name || "—",
+    store: row.store_name || "—",
+    storeId: row.store_id || "",
+    receipt: row.receipt || "—"
+  }));
+
+  const docs = await db.prepare(
+    "SELECT document_date, total, is_return, item_quantity FROM sales_documents " +
+    "WHERE document_date >= ? AND document_date <= ?"
+  ).bind(from, to).all();
+  const documents = docs.results || [];
+  const byDay = new Map();
+  for (const doc of documents) {
+    const day = byDay.get(doc.document_date) || {
+      date: doc.document_date, gross_sales: 0, returns: 0, net_sales: 0,
+      receipts: 0, return_count: 0, items: 0
+    };
+    if (doc.is_return) {
+      day.returns += number(doc.total);
+      day.return_count += 1;
+    } else {
+      day.gross_sales += number(doc.total);
+      day.receipts += 1;
+      day.items += number(doc.item_quantity);
+    }
+    day.net_sales = day.gross_sales - day.returns;
+    byDay.set(doc.document_date, day);
+  }
+  const days = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    days.push(byDay.get(date) || {
+      date, gross_sales: 0, returns: 0, net_sales: 0,
+      receipts: 0, return_count: 0, items: 0
+    });
+  }
+  const gross = documents.filter(d => !d.is_return).reduce((sum, d) => sum + number(d.total), 0);
+  const returns = documents.filter(d => d.is_return).reduce((sum, d) => sum + number(d.total), 0);
+  return {
+    summary: {
+      gross_sales: gross, returns, net_sales: gross - returns, total_sales: gross - returns,
+      receipts: documents.filter(d => !d.is_return).length,
+      return_count: documents.filter(d => d.is_return).length,
+      items: documents.filter(d => !d.is_return).reduce((sum, d) => sum + number(d.item_quantity), 0)
+    },
+    days, transactions,
+    meta: { from, to, timezone: TIME_ZONE, source: "Cloudflare D1" }
+  };
+}
+
 async function handle(request, env) {
   const origin = request.headers.get("Origin") || "";
   if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin nepermis." }, 403, ALLOWED_ORIGIN);
@@ -228,6 +297,15 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   }
   const rangeDays = Math.floor((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000) + 1;
   if (rangeDays > MAX_RANGE_DAYS) return json({ error: "Intervalul solicitat este prea mare." }, 400);
+
+  if (url.searchParams.get("action") === "database") {
+    if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker (binding DB)." }, 503);
+    try {
+      return json(await readFromD1(env.DB, from, to));
+    } catch (error) {
+      return json({ error: "Eroare la citirea D1: " + (error.message || "necunoscută") }, 500);
+    }
+  }
 
   try {
     const stores = await fetchStores(env.CLOUDSHOP_API_TOKEN);
