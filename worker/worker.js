@@ -837,9 +837,13 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
 
     // D1 is an optional persistent warehouse. The live CloudShop response remains
     // the dashboard source until the database binding is configured.
+    // Saving must never break the live view (e.g. D1 daily write limit reached).
+    let storageError = "";
     if (env.DB) {
-      const saved = await persistDocuments(env.DB, normalized, stores);
-      if (saved.created.length) await notifyNewSales(env, saved.created).catch(() => {});
+      try {
+        const saved = await persistDocuments(env.DB, normalized, stores);
+        if (saved.created.length) await notifyNewSales(env, saved.created).catch(() => {});
+      } catch (err) { storageError = String(err.message || err).slice(0, 200); }
     }
 
     const byDay = new Map();
@@ -890,7 +894,7 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
       },
       days,
       transactions,
-      meta: { from, to, timezone: TIME_ZONE, source: "CloudShop" }
+      meta: { from, to, timezone: TIME_ZONE, source: "CloudShop", storageError }
     });
   } catch (error) {
     return json({ error: error.message || "Eroare la citirea datelor CloudShop." }, 502);
