@@ -347,3 +347,31 @@ details.sec>div{margin-top:14px}
 .today-past{margin:14px 0 4px}.today-past small{color:var(--dash-muted,#a4a9b2);font-weight:600}.today-past td,.today-past th{white-space:nowrap}
 @media(max-width:640px){.today-past{overflow:visible;border:0;background:none}.today-past table,.today-past tbody{display:block;min-width:0}.today-past thead{display:none}.today-past tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px 14px;margin-bottom:8px;border:1px solid #2c3038;border-radius:14px;background:#15171b}.today-past td{display:block;padding:0;border:0;white-space:normal}.today-past td::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;color:#a4a9b2;margin-bottom:2px}.today-past td:first-child{grid-column:1/-1}.today-past td:first-child::before{display:none}.today-past td:first-child b{font-size:16px}}
 @media(max-width:640px){.today-past tr.forecast-current{border-color:#ffd40066;background:#1c1a10}.today-past tr.forecast-current td{background:none}}
+/* Dashboard filters on phones: one scrolling row of presets, compact 2-column fields */
+@media(max-width:640px){
+.dashboard-controls{padding:12px;margin:10px 0}
+.dashboard-date-presets{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 2px;gap:6px}
+.dashboard-date-presets::-webkit-scrollbar{display:none}
+.dashboard-date-presets button{flex:0 0 auto;min-height:36px;padding:7px 14px;font-size:14px;border-radius:999px}
+#dash-import-all{border-style:dashed;color:var(--dash-muted,#a4a9b2);font-size:12px}
+.dashboard-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dashboard-filter-row label{flex:none;min-width:0;gap:5px;font-size:11px}
+.dashboard-filter-row label:nth-of-type(5){grid-column:1/-1}
+.dashboard-filter-row input,.dashboard-filter-row select{width:100%;min-width:0;min-height:42px;padding:9px 10px;font-size:15px}
+.dashboard-filter-row select{padding-right:34px!important;background-position:right 10px center}
+#sales-refresh{display:none}
+.dashboard-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding-bottom:2px}
+.dashboard-tabs::-webkit-scrollbar{display:none}
+.dashboard-tabs button{flex:0 0 auto}
+}
+@media(max-width:640px){
+#dash-kpis{gap:8px}
+#dash-kpis .dashboard-kpi{padding:11px 12px;border-radius:13px}
+#dash-kpis .dashboard-kpi strong{font-size:21px;margin:5px 0 0}
+#dash-kpis .dashboard-kpi span{display:none}
+#dash-kpis .dashboard-kpi small{font-size:11px}
+}
+@media(max-width:640px){
+.dashboard-page .dashboard-tabs{position:sticky;top:0;z-index:5;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:8px;margin:10px 0}
+.dashboard-page .dashboard-tabs button{flex:0 0 auto;white-space:nowrap;padding:8px 14px;font-size:14px;border-radius:999px}
+}
