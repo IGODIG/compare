@@ -606,12 +606,32 @@ function renderPayroll() {
 const SCHED_CYCLE = (staff) => [...Object.keys(staff), "X", ""];
 async function loadBonus() {
   state.pay.bonusLoading = true;
-  try { state.pay.bonus = await api({ action: "bonus" }); } catch (err) { state.pay.bonusMsg = err.message; }
+  try { [state.pay.bonus, state.pay.pins] = await Promise.all([api({ action: "bonus" }), api({ action: "staff-pins" }).catch(() => null)]); } catch (err) { state.pay.bonusMsg = err.message; }
   state.pay.bonusLoading = false;
   if (state.tab === "settings") render();
 }
+function renderPins() {
+  const p = state.pay.pins; if (!p) return "";
+  return `<section class="card"><div class="card-head"><h2 class="pay-h">PIN consultanți</h2></div>
+    <p class="muted pay-note" style="margin:0 0 10px">Fiecare consultant intră pe pagina de salariu cu PIN-ul lui (4–8 cifre) și vede doar salariul lui. PIN-ul se salvează criptat: nu se poate citi înapoi, doar schimba.</p>
+    <div class="pin-rows">${Object.entries(p.staff).map(([c, n]) => `<form class="pin-row" data-pin-code="${esc(c)}">
+      <b>${esc(n)}</b><span class="pin-state ${p.set[c] ? "ok" : ""}">${p.set[c] ? "PIN setat" : "fără PIN"}</span>
+      <input name="pin" type="text" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" minlength="4" placeholder="${p.set[c] ? "PIN nou (4–8 cifre)" : "setează PIN (4–8 cifre)"}" title="4–8 cifre" required>
+      <button type="submit" class="btn-primary">Salvează</button>
+      ${p.set[c] ? `<button type="button" class="btn-ghost" data-pin-remove="${esc(c)}">Șterge</button>` : ""}
+    </form>`).join("")}</div>
+    <p class="muted" id="pin-status">${esc(state.pay.pinMsg || "")}</p>
+  </section>`;
+}
+async function savePin(body) {
+  const res = await fetch(API + "?action=staff-pins", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify(body) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "Eroare " + res.status);
+  state.pay.pins = j;
+}
 function renderSettings() {
   return `${renderBonusSettings()}
+  ${renderPins()}
   <section class="card"><div class="card-head"><h2 class="pay-h">Pagini</h2></div>
     <div class="settings-links">
       <a href="../salariu/" target="_blank" rel="noopener">Pagina consultanților ↗<small>salariu și grafic, fără parolă</small></a>
@@ -728,6 +748,14 @@ async function enter() {
 }
 
 document.addEventListener("submit", async (e) => {
+  if (e.target.matches?.("[data-pin-code]")) {
+    e.preventDefault();
+    const code = e.target.dataset.pinCode, pin = e.target.pin.value.trim();
+    $("#pin-status").textContent = "Se salvează…";
+    try { await savePin({ code, pin }); state.pay.pinMsg = `PIN-ul pentru ${state.pay.pins.staff[code]} a fost salvat ✓`; }
+    catch (err) { state.pay.pinMsg = err.message; }
+    render(); return;
+  }
   if (e.target.id === "bonus-form") {
     e.preventDefault();
     const f = e.target, btn = f.querySelector("button");
@@ -798,6 +826,12 @@ document.addEventListener("click", (e) => {
     fetch(API + "?action=schedule", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify({ month: d.month, entries }) })
       .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Eroare " + r.status); d.schedule = j.schedule; state.pay.edit = {}; state.pay.schedMsg = "Salvat ✓ — consultanții îl văd imediat."; render(); })
       .catch((err) => { state.pay.schedMsg = err.message; render(); });
+    return;
+  }
+  const pinRemove = e.target.closest("[data-pin-remove]");
+  if (pinRemove) {
+    const code = pinRemove.dataset.pinRemove;
+    savePin({ code, remove: true }).then(() => { state.pay.pinMsg = "PIN-ul a fost șters."; }).catch((err) => { state.pay.pinMsg = err.message; }).finally(render);
     return;
   }
   const payStore = e.target.closest("[data-pay-store]");

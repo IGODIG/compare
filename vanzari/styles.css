@@ -375,3 +375,9 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .settings-links a,.settings-links button{display:grid;gap:3px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);text-decoration:none;font-weight:800;text-align:left;font-size:15px}
 .settings-links small{font-weight:500;font-size:12px;color:var(--muted)}
 .settings-links a:hover,.settings-links button:hover{border-color:#ffd40088}
+.pin-rows{display:grid;gap:8px}
+.pin-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel-2)}
+.pin-row b{font-size:15px}.pin-state{font-size:12px;font-weight:700;color:#f87171;justify-self:end}.pin-state.ok{color:#34d399}
+.pin-row input{grid-column:1/-1;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700}
+.pin-row .btn-primary,.pin-row .btn-ghost{min-height:42px;padding:0 16px}
+@media(min-width:800px){.pin-row{grid-template-columns:140px 120px 1fr auto auto}.pin-row input{grid-column:auto}.pin-state{justify-self:start}}

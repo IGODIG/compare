@@ -8,14 +8,16 @@ const lei = (v) => Math.round(Number(v) || 0).toLocaleString("ro-MD") + " L";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");
-const state = { data: null, person: localStorage.getItem("salary-person") || "", scrolled: false, selected: null, shown: new Map(), lastLevel: new Map(), error: "" };
+const state = { pin: localStorage.getItem("salary-pin") || sessionStorage.getItem("salary-pin") || "", data: null, person: "", scrolled: false, selected: null, shown: new Map(), lastLevel: new Map(), error: "" };
 
 async function load() {
   try {
-    const res = await fetch(API, { cache: "no-store", headers: { Accept: "application/json" } });
+    const pin = state.pin || "";
+    const res = await fetch(API, { cache: "no-store", headers: pin ? { Accept: "application/json", "X-Staff-Pin": pin } : { Accept: "application/json" } });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Nu s-au putut încărca datele.");
     state.data = data; state.error = "";
+    if (pin && data.locked) { state.pin = ""; localStorage.removeItem("salary-pin"); sessionStorage.removeItem("salary-pin"); }
   } catch (err) { state.error = err.message; }
   render();
 }
@@ -39,9 +41,9 @@ function people() {
   return Object.entries(staff).filter(([c]) => !(d.roles || {})[c]).filter(([c]) => (d.schedule || []).some((e) => e.code === c));
 }
 function renderTabs() {
-  const list = state.data ? people() : [];
-  $("#store-tabs").style.gridTemplateColumns = `repeat(${Math.max(1, list.length)},1fr)`;
-  $("#store-tabs").innerHTML = list.map(([c, name]) => `<button type="button" data-person="${esc(c)}" aria-pressed="${c === state.person}">${esc(name)}</button>`).join("");
+  const d = state.data, me = d?.me;
+  $("#store-tabs").style.gridTemplateColumns = me ? "1fr auto" : "1fr";
+  $("#store-tabs").innerHTML = me ? `<button type="button" aria-pressed="true">${esc(d.staff[me] || me)}</button><button type="button" class="logout" data-logout>Ieși</button>` : "";
 }
 
 // Pay for one shift comes ready from the Worker.
@@ -52,11 +54,65 @@ function shiftPay(d, store, date) {
   return { st, net: row.net, worked: row.worked, lvl: d.bonusEnabled === false ? 0 : levelOf(row.net, d.levels), ...p };
 }
 
+function teamTable(d, month, schedule, person) {
+  const nDays = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+  const stores = [...new Set(schedule.map((e) => e.store))].sort();
+  const sched = new Map(schedule.map((e) => [e.date + "|" + e.store, e.code]));
+  const dates = Array.from({ length: nDays }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+  const dow = (x) => new Date(x + "T12:00:00Z").getUTCDay();
+  const dcls = (x) => [dow(x) === 0 || dow(x) === 6 ? "we" : "", x === d.today ? "t" : ""].filter(Boolean).join(" ");
+  const gap = (x, tag) => (dow(x) === 1 && x.slice(8) !== "01" ? `<${tag} class="gap"></${tag}>` : "");
+  return `<div class="team-scroll"><table class="team"><thead><tr><th></th>${dates.map((x) => gap(x, "th") + `<th class="${dcls(x)}">${Number(x.slice(8))}<br><small>${esc(dayLabel(x, { weekday: "narrow" }))}</small></th>`).join("")}</tr></thead><tbody>${stores.map((st) => `<tr><th>${esc(shortStore(st))}</th>${dates.map((x) => { const c = sched.get(x + "|" + st) || ""; return gap(x, "td") + `<td class="c-${c === "X" ? "x" : c === person ? "me" : (d.roles || {})[c] ? "adm" : c ? "o" : "n"} ${dcls(x)}">${c === "X" ? "–" : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function teamLegend(d, person) {
+  const who = Object.entries({ ...d.staff, ...(d.roles || {}) });
+  const chip = (c, n, i) => `<span class="lg-chip" style="--i:${i}"><i class="sw c-${c === person ? "me" : (d.roles || {})[c] ? "adm" : "o"}">${esc(c)}</i>${esc(n)}</span>`;
+  const now = chisinauHour(), today = d.today;
+  const store = (st, label, rows) => {
+    const h = shiftHours(st, today), sched = (d.schedule || []).find((e) => e.date === today && e.store === st);
+    const closedToday = sched?.code === "X", open = !closedToday && h && now >= h[0] && now < h[1];
+    const state = closedToday ? `<em class="st off">închis azi</em>` : open ? `<em class="st on"><b></b>deschis acum</em>` : `<em class="st off">${h && now < h[0] ? "se deschide la " + hhmm(h[0]) : "închis acum"}</em>`;
+    return `<div class="hours-card"><div class="hc-top"><strong>${esc(label)}</strong>${state}</div>
+      <div class="hc-today">${closedToday ? "—" : h ? `azi <b>${hhmm(h[0])}–${hhmm(h[1])}</b>` : ""}</div>
+      <div class="hc-rows">${rows.map(([dd, hh]) => `<span><small>${dd}</small>${hh}</span>`).join("")}</div></div>`;
+  };
+  return `<div class="legend-chips">${who.map(([c, n], i) => chip(c, n, i)).join("")}<span class="lg-chip" style="--i:${who.length}"><i class="sw c-x">–</i>închis</span></div>
+    <div class="hours-grid">${store("MAGNET 1", "MAGNET 1", [["Ma–V", "09–17"], ["S–L", "09–15"]])}${store("MAGNET 2", "MAGNET 2", [["Zilnic", "10–19"]])}</div>`;
+}
+function nextMonthCard(d, person) {
+  if (!d.nextSchedule?.length) return "";
+  const n = person ? d.nextSchedule.filter((e) => e.code === person).length : null;
+  return `<section class="card"><div class="row-head"><h2>Graficul pentru ${esc(dayLabel(d.nextMonth + "-15", { month: "long" }))}</h2>${n != null ? `<span class="muted">${n} ${n === 1 ? "tură" : "ture"} ale tale</span>` : ""}</div>${teamTable(d, d.nextMonth, d.nextSchedule, person)}</section>`;
+}
+function renderLogin(d) {
+  $("#store-tabs").innerHTML = ""; $("#updated").textContent = "";
+  $("#view").innerHTML = `
+  <section class="card login-card">
+    <span class="kicker">Salariul tău</span>
+    <h2>Introdu PIN-ul tău</h2>
+    <p class="muted">Fiecare consultant are PIN-ul lui și vede doar salariul lui.</p>
+    <form id="pin-form" class="pin-form" autocomplete="off">
+      <label class="pin-box" for="pin">
+        <input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" aria-label="PIN" required>
+        <span class="pin-cells" id="pin-cells" aria-hidden="true"></span>
+        <button type="button" class="pin-eye" id="pin-eye" aria-label="Arată PIN-ul">👁</button>
+      </label>
+      <label class="remember"><input type="checkbox" id="pin-remember" checked> Ține-mă minte pe acest telefon</label>
+      <button type="submit">Intră</button>
+      <p class="pin-error">${esc(d.pinError || "")}</p>
+    </form>
+  </section>
+  <section class="card"><div class="row-head"><h2>Graficul echipei · ${esc(dayLabel(d.month + "-15", { month: "long" }))}</h2></div>${teamTable(d, d.month, d.schedule || [], "")}${teamLegend(d, "")}</section>
+  ${nextMonthCard(d, "")}`;
+  drawPin();
+}
+
 function render() {
   const view = $("#view");
   if (!state.data) { renderTabs(); if (state.error) view.innerHTML = `<section class="card"><h2>Momentan nu se pot afișa datele</h2><p class="muted">${esc(state.error)}</p></section>`; return; }
-  const d = state.data, list = people();
-  if (!list.some(([c]) => c === state.person)) state.person = list[0]?.[0] || "";
+  const d = state.data;
+  if (d.locked || !d.me) { renderLogin(d); return; }
+  state.person = d.me;
   renderTabs();
   if (!state.person) { view.innerHTML = `<section class="card"><h2>Graficul lunii nu e încă publicat</h2></section>`; return; }
   const name = d.staff[state.person], levels = d.levels, top = levels[levels.length - 1], B = d.levelBonus ?? 25, bonusOn = d.bonusEnabled !== false;
@@ -106,21 +162,8 @@ function render() {
     : sx.worked ? `<b>${esc(sl)}</b> · ${esc(sx.store)} · vânzări ${lei(sx.net)} · câștig <b class="gold">${lei(sx.pay)}</b>${sx.lvl ? ` (bonus ${lei(sx.bonus)})` : ""}` : `<b>${esc(sl)}</b> · ${esc(sx.store)} · fără vânzări`;
 
   // team schedule (whole month); the same table renders next month read-only
-  const teamTable = (month, schedule) => {
-    const nDays = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
-    const stores = [...new Set(schedule.map((e) => e.store))].sort();
-    const sched = new Map(schedule.map((e) => [e.date + "|" + e.store, e.code]));
-    const dates = Array.from({ length: nDays }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
-    const dow = (x) => new Date(x + "T12:00:00Z").getUTCDay();
-    const dcls = (x) => [dow(x) === 0 || dow(x) === 6 ? "we" : "", x === d.today ? "t" : ""].filter(Boolean).join(" ");
-    const gap = (x, tag) => (dow(x) === 1 && x.slice(8) !== "01" ? `<${tag} class="gap"></${tag}>` : "");
-    return `<div class="team-scroll"><table class="team"><thead><tr><th></th>${dates.map((x) => gap(x, "th") + `<th class="${dcls(x)}">${Number(x.slice(8))}<br><small>${esc(dayLabel(x, { weekday: "narrow" }))}</small></th>`).join("")}</tr></thead><tbody>${stores.map((st) => `<tr><th>${esc(shortStore(st))}</th>${dates.map((x) => { const c = sched.get(x + "|" + st) || ""; return gap(x, "td") + `<td class="c-${c === "X" ? "x" : c === state.person ? "me" : (d.roles || {})[c] ? "adm" : c ? "o" : "n"} ${dcls(x)}">${c === "X" ? "–" : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
-  };
-  const nextMine = (d.nextSchedule || []).filter((e) => e.code === state.person).length;
-  const nextHtml = d.nextSchedule?.length ? `<section class="card"><div class="row-head"><h2>Graficul pentru ${esc(dayLabel(d.nextMonth + "-15", { month: "long" }))}</h2><span class="muted">${nextMine} ${nextMine === 1 ? "tură" : "ture"} ale tale</span></div>${teamTable(d.nextMonth, d.nextSchedule)}</section>` : "";
-  const team = teamTable(d.month, d.schedule || []) + `
-    <p class="muted legend">${Object.entries({ ...d.staff, ...(d.roles || {}) }).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" · ")} · – închis</p>
-    <p class="muted legend">Program: <b>M1</b> Ma–V 09–17, S–L 09–15 · <b>M2</b> 10–19</p>`;
+  const nextHtml = nextMonthCard(d, state.person);
+  const team = teamTable(d, d.month, d.schedule || [], state.person) + teamLegend(d, state.person);
 
   view.innerHTML = `
   <section class="card hero">
@@ -168,13 +211,46 @@ function celebrate() {
 }
 
 document.addEventListener("click", (e) => {
-  const tab = e.target.closest("[data-person]");
-  if (tab) { state.person = tab.dataset.person; localStorage.setItem("salary-person", state.person); state.selected = null; render(); return; }
+  if (e.target.closest("[data-logout]")) { state.pin = ""; localStorage.removeItem("salary-pin"); sessionStorage.removeItem("salary-pin"); state.data = null; state.shown.clear(); state.lastLevel.clear(); load(); return; }
   const day = e.target.closest("[data-day]");
   if (day && !day.disabled) {
     state.selected = state.selected === day.dataset.day ? null : day.dataset.day; render();
     document.querySelector(".today-card")?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   }
+});
+// PIN cells: each digit shows for a moment, then turns into a dot (like a phone).
+let pinReveal = -1, pinTimer = null, pinShow = false;
+function drawPin() {
+  const el = document.getElementById("pin"), box = document.getElementById("pin-cells"); if (!el || !box) return;
+  const v = el.value, n = Math.max(4, Math.min(8, v.length + (v.length < 8 ? 1 : 0)));
+  box.innerHTML = Array.from({ length: n }, (_, i) => {
+    const ch = v[i];
+    const cls = ch == null ? (i === v.length ? "cur" : "") : (pinShow || i === pinReveal ? "dig" : "dot");
+    return `<i class="${cls}">${ch == null ? "" : pinShow || i === pinReveal ? esc(ch) : ""}</i>`;
+  }).join("");
+}
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "pin") return;
+  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 8);
+  pinReveal = e.target.value.length - 1; clearTimeout(pinTimer);
+  pinTimer = setTimeout(() => { pinReveal = -1; drawPin(); }, 700);
+  document.querySelector(".pin-error")?.replaceChildren();
+  drawPin();
+});
+document.addEventListener("click", (e) => {
+  if (e.target.id !== "pin-eye") return;
+  e.preventDefault(); pinShow = !pinShow; e.target.classList.toggle("on", pinShow); drawPin(); document.getElementById("pin")?.focus();
+});
+document.addEventListener("focusin", (e) => { if (e.target.id === "pin") drawPin(); });
+
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "pin-form") return;
+  e.preventDefault();
+  const pin = $("#pin").value.trim(); if (!pin) return;
+  state.pin = pin;
+  (document.getElementById("pin-remember").checked ? localStorage : sessionStorage).setItem("salary-pin", pin);
+  e.target.querySelector("button").disabled = true;
+  load();
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 

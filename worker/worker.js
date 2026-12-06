@@ -12,7 +12,7 @@ function json(data, status = 200, origin = ALLOWED_ORIGIN) {
       "cache-control": "no-store",
       "access-control-allow-origin": origin,
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
+      "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key, X-Staff-Pin",
       "vary": "Origin"
     }
   });
@@ -565,7 +565,36 @@ function shiftPays(stores, schedule, today, cfg) {
   return out;
 }
 
-async function handleSalary(env) {
+// Consultant passwords: stored hashed in app_settings "staff_pins" as { code: hash }.
+async function pinHash(env, code, pin) {
+  const data = new TextEncoder().encode(`${code}:${pin}:${env.DASHBOARD_ACCESS_KEY || ""}`);
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function staffFromPin(env, pin) {
+  pin = String(pin || "").trim(); if (!pin) return null;
+  const pins = await getSetting(env.DB, "staff_pins", {}).catch(() => ({}));
+  for (const code of Object.keys(publicStaff())) if (pins[code] && pins[code] === await pinHash(env, code, pin)) return code;
+  return null;
+}
+async function handleStaffPins(request, env) {
+  if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
+  const pins = await getSetting(env.DB, "staff_pins", {}).catch(() => ({}));
+  if (request.method === "POST") {
+    let b; try { b = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
+    const code = String(b.code || ""), pin = String(b.pin || "").trim();
+    if (!publicStaff()[code]) return json({ error: "Consultant necunoscut." }, 400);
+    if (b.remove) delete pins[code];
+    else {
+      if (!/^\d{4,8}$/.test(pin)) return json({ error: "PIN-ul trebuie să aibă 4–8 cifre." }, 400);
+      for (const c of Object.keys(pins)) if (c !== code && pins[c] === await pinHash(env, c, pin)) return json({ error: "PIN-ul e deja folosit de alt consultant." }, 400);
+      pins[code] = await pinHash(env, code, pin);
+    }
+    try { await setSetting(env.DB, "staff_pins", pins); } catch (err) { return json({ error: "Nu s-a salvat: " + (err.message || err) }, 503); }
+  }
+  return json({ staff: publicStaff(), set: Object.fromEntries(Object.keys(publicStaff()).map(c => [c, !!pins[c]])) });
+}
+
+async function handleSalary(request, env) {
   if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
   const today = dateInZone(new Date().toISOString());
   const from = today.slice(0, 8) + "01";
@@ -592,7 +621,14 @@ async function handleSalary(env) {
   // Next month's schedule, read-only for the consultants (no pay).
   const nm = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7), 1)).toISOString().slice(0, 7);
   const nextSchedule = await readSchedule(env, nm).catch(() => []);
-  return json({ nextMonth: nm, nextSchedule, month: today.slice(0, 7), today, levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, staff: publicStaff(), roles: SALARY_ADMINS, pay: shiftPays(stores, schedule, today, cfg), schedule, updatedAt: updated?.at || null, stores });
+  const base = { nextMonth: nm, nextSchedule, month: today.slice(0, 7), today, staff: publicStaff(), roles: SALARY_ADMINS, schedule };
+  // Each consultant sees only her own pay, after her own password.
+  const code = await staffFromPin(env, request.headers.get("X-Staff-Pin"));
+  if (!code) return json({ ...base, locked: true, pinError: request.headers.get("X-Staff-Pin") ? "PIN greșit." : "" });
+  const mine = new Set(schedule.filter(e => e.code === code).map(e => e.date + "|" + e.store));
+  const pay = Object.fromEntries(Object.entries(shiftPays(stores, schedule, today, cfg)).filter(([k]) => mine.has(k)));
+  const myStores = stores.map(st => ({ store: st.store, days: st.days.filter(d => mine.has(d.date + "|" + st.store)) }));
+  return json({ ...base, me: code, levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, pay, updatedAt: updated?.at || null, stores: myStores });
 }
 
 // Protected payroll: per store and day, who sold (pontaj) with first/last receipt
@@ -652,7 +688,7 @@ async function handle(request, env) {
       headers: {
         "access-control-allow-origin": ALLOWED_ORIGIN,
         "access-control-allow-methods": "GET, POST, OPTIONS",
-        "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key",
+        "access-control-allow-headers": "Accept, Content-Type, X-Dashboard-Key, X-Staff-Pin",
         "access-control-max-age": "86400",
         "vary": "Origin"
       }
@@ -660,7 +696,7 @@ async function handle(request, env) {
   }
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "Metodă nepermisă." }, 405);
   // Public salary page: only daily totals per store for the current month.
-  if (new URL(request.url).searchParams.get("action") === "salary") return handleSalary(env);
+  if (new URL(request.url).searchParams.get("action") === "salary") return handleSalary(request, env);
   if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
   }
@@ -673,6 +709,7 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   if (url.searchParams.get("action") === "payroll") return handlePayroll(url, env);
   if (url.searchParams.get("action") === "schedule") return handleSchedule(request, url, env);
   if (url.searchParams.get("action") === "bonus") return handleBonusSettings(request, env);
+  if (url.searchParams.get("action") === "staff-pins") return handleStaffPins(request, env);
   if (url.searchParams.get("action") === "telegram-summary") {
     try { await sendDailySummary(env); return json({ ok: true }); } catch (error) { return json({ error: String(error.message || error) }, 502); }
   }
