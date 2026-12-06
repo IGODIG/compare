@@ -573,8 +573,8 @@ function renderPayroll() {
   const p = state.pay, d = p.data;
   const month = p.month || chisinauNow().date.slice(0, 7);
   const monthLabel = new Intl.DateTimeFormat("ro-MD", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month + "-15T12:00:00Z"));
-  // Schedules can be planned up to 2 months ahead.
-  const maxMonth = (() => { const [y, m] = chisinauNow().date.slice(0, 7).split("-").map(Number); return new Date(Date.UTC(y, m + 1, 1)).toISOString().slice(0, 7); })();
+  // Schedules can be planned up to 3 months ahead.
+  const maxMonth = (() => { const [y, m] = chisinauNow().date.slice(0, 7).split("-").map(Number); return new Date(Date.UTC(y, m + 2, 1)).toISOString().slice(0, 7); })();
   const isCurrent = month >= maxMonth;
   if (d && !d.rules[p.store]) p.store = Object.keys(d.rules)[0];
   const head = `<section class="card pay-head">
@@ -676,7 +676,7 @@ function renderScheduleEditor(d) {
     <p class="muted pay-note" style="margin:0 0 8px">Atinge o căsuță ca să schimbi: ${Object.entries(d.staff).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" → ")} → <b>–</b> închis → gol. Program: M1 Ma–V 09–17, S–L 09–15 · M2 10–19.</p>
     <div class="sched-scroll"><table class="sched"><thead><tr><th></th>${dates.map((x) => gap(x, "th") + `<th class="${dcl(x)}">${+x.slice(8)}<br><small>${esc(wd(x))}</small></th>`).join("")}</tr></thead>
     <tbody>${Object.keys(d.rules).map((st) => `<tr><th>${esc(st.replace(/^MAGNET\s*/, "M"))}</th>${dates.map((x) => { const k = x + "|" + st, c = val(k); return gap(x, "td") + `<td class="${dcl(x)}"><button type="button" data-sched="${esc(k)}" class="sc-${c === "X" ? "x" : c ? c : "n"}${k in p.edit ? " ch" : ""}">${c === "X" ? "–" : esc(c)}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="sched-actions"><button type="button" class="btn-primary" data-sched-save ${dirty ? "" : "disabled"}>Salvează graficul${dirty ? ` (${dirty})` : ""}</button><span id="sched-status" class="muted">${esc(p.schedMsg || "")}</span></div>
+    <div class="sched-actions"><button type="button" class="btn-ghost" data-sched-copy>Copiază luna precedentă</button><button type="button" class="btn-ghost" data-sched-clear>Golește</button><button type="button" class="btn-primary" data-sched-save ${dirty ? "" : "disabled"}>Salvează graficul${dirty ? ` (${dirty})` : ""}</button><span id="sched-status" class="muted">${esc(p.schedMsg || "")}</span></div>
   </section>`;
 }
 
@@ -822,6 +822,29 @@ document.addEventListener("click", (e) => {
     const cur = k in state.pay.edit ? state.pay.edit[k] : base, nxt = cyc[(cyc.indexOf(cur) + 1) % cyc.length];
     if (nxt === base) delete state.pay.edit[k]; else state.pay.edit[k] = nxt;
     state.pay.schedMsg = ""; const y = window.scrollY, sl = document.querySelector(".sched-scroll")?.scrollLeft; render(); window.scrollTo({ top: y }); const el = document.querySelector(".sched-scroll"); if (el) el.scrollLeft = sl; return;
+  }
+  if (e.target.closest("[data-sched-copy]") && state.pay.data) {
+    // Copy the previous month day by day (1→1, 2→2…); Alina adjusts what differs, then saves.
+    const d = state.pay.data, [y, m] = d.month.split("-").map(Number), prev = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+    const daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    state.pay.schedMsg = "Se copiază…"; render();
+    api({ action: "schedule", month: prev }).then((r) => {
+      const src = new Map((r.schedule || []).map((x) => [x.date.slice(8) + "|" + x.store, x.code]));
+      const base = new Map((d.schedule || []).map((x) => [x.date + "|" + x.store, x.code]));
+      let n = 0;
+      for (const st of Object.keys(d.rules)) for (let i = 1; i <= daysIn; i++) {
+        const dd = String(i).padStart(2, "0"), code = src.get(dd + "|" + st); if (code == null) continue;
+        const k = `${d.month}-${dd}|${st}`;
+        if ((base.get(k) || "") === code) delete state.pay.edit[k]; else { state.pay.edit[k] = code; n++; }
+      }
+      state.pay.schedMsg = n ? `Copiat din ${prev}: ${n} căsuțe. Verifică și apasă „Salvează graficul”.` : `Luna ${prev} nu are grafic de copiat.`;
+    }).catch((err) => { state.pay.schedMsg = err.message; }).finally(render);
+    return;
+  }
+  if (e.target.closest("[data-sched-clear]") && state.pay.data) {
+    const d = state.pay.data;
+    for (const x of d.schedule || []) state.pay.edit[x.date + "|" + x.store] = "";
+    state.pay.schedMsg = "Graficul e gol. Apasă „Salvează graficul” ca să rămână așa."; render(); return;
   }
   if (e.target.closest("[data-sched-save]") && state.pay.data) {
     const d = state.pay.data, map = new Map((d.schedule || []).map((x) => [x.date + "|" + x.store, x.code]));
