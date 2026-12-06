@@ -420,6 +420,22 @@ async function dashboardRenderTop(slot){
  catch(err){slot.innerHTML='<div class="dashboard-empty">'+esc(err.message)+'</div>'}
 }
 let dashboardCompareMonth=null;
+function dashboardTodayInPastYears(rows,stats,m){
+ const today=dashboardToday(),Y=Number(today.slice(0,4)),day=Number(today.slice(8,10));
+ if(Number(today.slice(5,7))!==m||!stats.length)return '';
+ const net=d=>rows.filter(t=>t.date===d).reduce((s,t)=>s+(t.type==='return'?-1:1)*Math.abs(Number(t.price)||0),0);
+ const iso=d=>{const x=new Date(d+'T12:00:00Z'),wd=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-wd);const y=x.getUTCFullYear();return {y,w:Math.ceil(((x-Date.UTC(y,0,1,12))/864e5+1)/7),wd}};
+ const fromIso=(y,w,wd)=>{const j=new Date(Date.UTC(y,0,4,12));j.setUTCDate(j.getUTCDate()-((j.getUTCDay()||7)-1)+(w-1)*7+wd-1);const r=j.toISOString().slice(0,10);return iso(r).w===w?r:null};
+ const t=iso(today),dn=d=>new Intl.DateTimeFormat('ro-MD',{weekday:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z')).replace('.','');
+ const mm=String(m).padStart(2,'0'),dd=String(day).padStart(2,'0');
+ const label=new Intl.DateTimeFormat('ro-MD',{day:'numeric',month:'long'}).format(new Date(today+'T12:00:00')),rangeLabel='1–'+day+' '+new Intl.DateTimeFormat('ro-MD',{month:'short'}).format(new Date(today+'T12:00:00')).replace('.','');
+ const body=stats.map(s=>{
+  const sameDate=s.y+'-'+mm+'-'+dd;
+  const wdDate=s.y===Y?today:fromIso(s.y,t.w,t.wd),cur=s.y===Y;
+  const toDay=s.cum[Math.min(day,s.cum.length)-1]||0;
+  return '<tr'+(cur?' class="forecast-current"':'')+'><td data-label="An"><b>'+s.y+'</b></td><td data-label="'+label+'">'+dashboardMoney(net(sameDate))+' <small>'+dn(sameDate)+(cur?' · până acum':'')+'</small></td><td data-label="Aceeași zi din săpt. '+t.w+'">'+(wdDate?dashboardMoney(net(wdDate))+' <small>'+dn(wdDate)+' '+wdDate.slice(8,10)+'.'+wdDate.slice(5,7)+'</small>':'—')+'</td><td data-label="'+rangeLabel+'">'+dashboardMoney(toDay)+'</td><td data-label="Toată luna">'+(cur?'<small>în curs</small>':dashboardMoney(s.net))+'</td></tr>'}).join('');
+ return '<div class="dashboard-table-wrap today-past"><table class="dashboard-table"><thead><tr><th>An</th><th>'+label+'</th><th>Aceeași zi din săpt. '+t.w+'</th><th>'+rangeLabel+'</th><th>Toată luna</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+}
 function dashboardMonthCompareMarkup(rows,f){
  const m=dashboardCompareMonth||f.curM,mm=String(m).padStart(2,'0'),today=dashboardToday();
  const years=[...new Set(rows.map(t=>Number((t.date||'').slice(0,4))).filter(Boolean))].sort();
@@ -439,7 +455,7 @@ function dashboardMonthCompareMarkup(rows,f){
  const lines=stats.map((s,i)=>{const upto=s.partial?Number(today.slice(8,10)):s.days,pts=s.cum.slice(0,upto).map((v,d)=>x(d+1).toFixed(1)+','+y(v).toFixed(1)).join(' ');return '<polyline points="'+pts+'" fill="none" stroke="'+colors[(colors.length-stats.length+i)%colors.length]+'" stroke-width="'+(i===stats.length-1?3:2)+'" stroke-linejoin="round"><title>'+s.y+': '+dashboardMoney(s.net)+'</title></polyline>'}).join('');
  const base=stats.length>1?stats[stats.length-2]:null;
  const cards=stats.map((s,i)=>{const prev=stats[i-1],upto=s.partial?Number(today.slice(8,10)):null,prevNet=prev?(upto?prev.cum[Math.min(upto,prev.cum.length)-1]||0:prev.net):0,d=prev&&prevNet?(s.net-prevNet)/prevNet*100:null;return '<article class="dashboard-kpi forecast-year-card" style="--year-color:'+colors[(colors.length-stats.length+i)%colors.length]+'"><small>'+s.y+(s.partial?' · până azi':'')+'</small><strong>'+dashboardMoney(s.net)+'</strong><span>'+s.receipts.toLocaleString('ro-MD')+' bonuri · '+s.items.toLocaleString('ro-MD')+' buc · bon mediu '+dashboardMoney(s.avg)+(d==null?'':' · <b class="'+(d>=0?'forecast-up':'forecast-down')+'">'+(d>=0?'+':'')+d.toFixed(0)+'% față de '+prev.y+(upto?' (aceleași '+upto+' zile: '+dashboardMoney(prevNet)+')':'')+'</b>')+'</span></article>'}).join('');
- return '<section class="dashboard-panel analytics-panel"><header><div><span class="category-kicker">COMPARĂ O LUNĂ</span><h2>'+new Intl.DateTimeFormat('ro-MD',{month:'long'}).format(new Date(2024,m-1,15))+' în fiecare an</h2><p>Vânzări nete cumulate pe zilele lunii. Linia groasă e anul cel mai recent.</p></div><label class="forecast-month">Luna<select id="dash-compare-month">'+opts+'</select></label></header><div class="forecast-legend">'+stats.map((s,i)=>'<span><i style="background:'+colors[(colors.length-stats.length+i)%colors.length]+'"></i>'+s.y+'</span>').join('')+'</div><div class="analytics-chart-wrap"><svg class="analytics-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Comparație pe ani pentru luna aleasă">'+grid+lines+'</svg></div><div class="dashboard-summary forecast-kpis">'+cards+'</div></section>';
+ return '<section class="dashboard-panel analytics-panel"><header><div><span class="category-kicker">COMPARĂ O LUNĂ</span><h2>'+new Intl.DateTimeFormat('ro-MD',{month:'long'}).format(new Date(2024,m-1,15))+' în fiecare an</h2><p>Vânzări nete cumulate pe zilele lunii. Linia groasă e anul cel mai recent.</p></div><label class="forecast-month">Luna<select id="dash-compare-month">'+opts+'</select></label></header><div class="forecast-legend">'+stats.map((s,i)=>'<span><i style="background:'+colors[(colors.length-stats.length+i)%colors.length]+'"></i>'+s.y+'</span>').join('')+'</div><div class="analytics-chart-wrap"><svg class="analytics-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Comparație pe ani pentru luna aleasă">'+grid+lines+'</svg></div>'+dashboardTodayInPastYears(rows,stats,m)+'<div class="dashboard-summary forecast-kpis">'+cards+'</div></section>';
 }
 async function dashboardRenderForecast(out){
  out.innerHTML='<div class="dashboard-empty">Se încarcă istoricul complet din baza MAGNET…</div>';
