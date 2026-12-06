@@ -64,7 +64,7 @@ async function cloudshopGet(path, params, token) {
   }
   const response = await fetch(url, {
     headers: { "X-CloudShop-API-Access-Token": token, "Accept": "application/json" },
-    signal: AbortSignal.timeout(15000)
+    signal: AbortSignal.timeout(45000)
   });
   if (!response.ok) {
     const responseText = await response.text();
