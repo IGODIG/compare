@@ -343,3 +343,4 @@ details.sec>div{margin-top:14px}
 .dashboard-page select option{background:#16181d;color:#f7f7f4;font-weight:600}
 .dashboard-page select option:checked{background:#ffd400;color:#111}
 .dashboard-page select::-ms-expand{display:none}
+.dash-goal-scope span{display:flex;align-items:center;gap:8px;color:var(--dash-white,#fff);font-weight:600}.dash-goal-scope input{width:18px;height:18px;accent-color:#ffd400}
