@@ -115,6 +115,13 @@ function normalizeDocument(doc, stores, isReturn = false) {
   const employee = doc.actor?.name || doc.actor?.email ||
     doc.user?.name || doc.user_name || doc.user_id || "—";
 
+  // Line prices in CloudShop are list prices. Spread any receipt-level discount
+  // across the lines so product totals add up to what the customer paid.
+  const docTotal = Math.abs(number(doc.total_price));
+  const listTotal = lines.reduce((sum, line) =>
+    sum + number(line.price) * Math.abs(number(line.quantity)), 0);
+  const ratio = listTotal > 0 ? docTotal / listTotal : 1;
+
   return {
     id: String(doc.id || doc.uuid || doc.order_number || doc.name || ""),
     date,
@@ -129,7 +136,7 @@ function normalizeDocument(doc, stores, isReturn = false) {
     lines: lines.map(line => ({
       product: line.title || line.name || "Produs",
       quantity: Math.abs(number(line.quantity)),
-      price: number(line.price) * Math.abs(number(line.quantity))
+      price: Math.round(number(line.price) * Math.abs(number(line.quantity)) * ratio * 100) / 100
     }))
   };
 }
