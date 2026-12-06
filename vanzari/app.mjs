@@ -197,7 +197,7 @@ function render() {
   const view = $("#view");
   if (state.tab === "today") { view.innerHTML = renderToday(); afterTodayRender(); }
   else if (state.tab === "plan") view.innerHTML = renderPlan();
-  else if (state.tab === "settings") { view.innerHTML = renderSettings(); if (!state.pay.bonus && !state.pay.bonusLoading) loadBonus(); }
+  else if (state.tab === "settings") { view.innerHTML = renderSettings(); if (!state.pay.bonus && !state.pay.bonusLoading && !state.pay.bonusTried) loadBonus(); }
   else if (state.tab === "sales") { view.innerHTML = renderSalesFrame(); bindSalesFrame(); }
   else if (state.tab === "team") { view.innerHTML = renderPayroll(); if (!state.pay.data && !state.pay.loading && !state.pay.error) loadPayroll(); }
   else { state.tab = "today"; view.innerHTML = renderToday(); afterTodayRender(); }
@@ -605,8 +605,13 @@ function renderPayroll() {
 }
 const SCHED_CYCLE = (staff) => [...Object.keys(staff), "X", ""];
 async function loadBonus() {
-  state.pay.bonusLoading = true;
-  try { [state.pay.bonus, state.pay.pins] = await Promise.all([api({ action: "bonus" }), api({ action: "staff-pins" }).catch(() => null)]); } catch (err) { state.pay.bonusMsg = err.message; }
+  // Load once per visit; an error must not trigger another load on every render.
+  state.pay.bonusLoading = true; state.pay.bonusTried = true;
+  try {
+    const [b, p] = await Promise.all([api({ action: "bonus" }), api({ action: "staff-pins" }).catch(() => null)]);
+    state.pay.bonus = Array.isArray(b?.levels) ? b : null;
+    state.pay.pins = p?.staff ? p : null;
+  } catch (err) { state.pay.bonusMsg = err.message; }
   state.pay.bonusLoading = false;
   if (state.tab === "settings") render();
 }
@@ -642,7 +647,7 @@ function renderSettings() {
 }
 function renderBonusSettings() {
   const b = state.pay.bonus;
-  if (!b) return `<section class="card"><h2 class="pay-h">Sistem de bonus</h2><p class="muted">${esc(state.pay.bonusMsg || "Se încarcă…")}</p></section>`;
+  if (!b) return `<section class="card"><h2 class="pay-h">Sistem de bonus</h2><p class="muted">${state.pay.bonusLoading ? "Se încarcă…" : "Setările nu sunt disponibile încă — Worker-ul din Cloudflare trebuie actualizat (Deploy)." + (state.pay.bonusMsg ? " (" + esc(state.pay.bonusMsg) + ")" : "")}</p>${state.pay.bonusLoading ? "" : `<button type="button" class="btn-ghost" data-action="retry-settings">Reîncearcă</button>`}</section>`;
   return `<section class="card bonus-card">
     <div class="card-head"><h2 class="pay-h">Sistem de bonus</h2></div>
     <form id="bonus-form" class="bonus-form">
@@ -828,6 +833,7 @@ document.addEventListener("click", (e) => {
       .catch((err) => { state.pay.schedMsg = err.message; render(); });
     return;
   }
+  if (e.target.closest("[data-action=retry-settings]")) { state.pay.bonusTried = false; state.pay.bonusMsg = ""; render(); return; }
   const pinRemove = e.target.closest("[data-pin-remove]");
   if (pinRemove) {
     const code = pinRemove.dataset.pinRemove;
