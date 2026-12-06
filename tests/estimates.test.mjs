@@ -41,3 +41,20 @@ test("today never estimates below what is already sold", () => {
   const e = createEstimator(h, "2026-12-06", 5000);
   assert.equal(Math.round(e.estimatePeriod(["2026-12-06"]).estimate), 5000);
 });
+
+import { createRecentEstimator, combineEstimators } from "../vanzari/estimates.mjs";
+
+test("new store uses its own recent weekday average", () => {
+  const h = history("2026-10-16", "2026-12-05", (d) => (new Date(d + "T12:00:00Z").getUTCDay() === 0 ? 500 : 200));
+  const e = createRecentEstimator(h, "2026-12-06", 100);
+  assert.equal(Math.round(e.estimateDay("2026-12-13")), 500); // Sunday
+  assert.equal(Math.round(e.estimateDay("2026-12-08")), 200); // Tuesday
+  assert.equal(Math.round(e.estimatePeriod(["2026-12-06"]).estimate), 500);
+});
+
+test("combined estimate is the sum of the stores", () => {
+  const a = createEstimator(history("2024-01-01", "2026-12-05", () => 1000), "2026-12-06", 0);
+  const b = createRecentEstimator(history("2026-10-16", "2026-12-05", () => 300), "2026-12-06", 0);
+  const c = combineEstimators([{ store: "A", est: a }, { store: "B", est: b }]);
+  assert.equal(Math.round(c.estimatePeriod(["2026-12-07"]).estimate), 1300);
+});
