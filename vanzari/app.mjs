@@ -309,12 +309,7 @@ function periodControls() {
   const r = periodRange(state.period.type, state.period.offset, today);
   return `<section class="period-bar">
     <div class="segmented" role="group" aria-label="Tip perioadă">${PERIOD_TYPES.map(([k, l]) => `<button type="button" data-period-type="${k}" aria-pressed="${state.period.type === k}">${l}</button>`).join("")}</div>
-    <div class="period-nav">
-      <button type="button" class="icon-btn" data-period-step="-1" aria-label="Perioada anterioară">‹</button>
-      <strong>${esc(r.label)}</strong>
-      <button type="button" class="icon-btn" data-period-step="1" aria-label="Perioada următoare" ${state.period.offset >= 0 ? "disabled" : ""}>›</button>
-      ${state.period.offset !== 0 ? `<button type="button" class="link-btn" data-period-step="0">Acum</button>` : ""}
-    </div>
+    <div class="period-nav"><strong>${esc(r.label)}</strong></div>
   </section>`;
 }
 
