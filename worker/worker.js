@@ -63,7 +63,8 @@ async function cloudshopGet(path, params, token) {
     }
   }
   const response = await fetch(url, {
-    headers: { "X-CloudShop-API-Access-Token": token, "Accept": "application/json" }
+    headers: { "X-CloudShop-API-Access-Token": token, "Accept": "application/json" },
+    signal: AbortSignal.timeout(15000)
   });
   if (!response.ok) {
     const responseText = await response.text();
@@ -159,23 +160,13 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   }
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "diagnostics") {
-    try {
-      // CloudShop API keys may not have access to /company.
-      // /stores is also used by the actual sales-data request, so it is the relevant permission check.
-      const storeMap = await fetchStores(env.CLOUDSHOP_API_TOKEN);
-      return json({
-        ok: true,
-        checks: { stores: true },
-        stores: Array.from(storeMap, ([id, name]) => ({ id, name })),
-        meta: { source: "CloudShop API", checked_at: new Date().toISOString() }
-      });
-    } catch (error) {
-      return json({
-        ok: false,
-        checks: { stores: false },
-        error: error.message || "Eroare la verificarea conexiunii CloudShop."
-      }, 502);
-    }
+    // The Worker has already validated X-Dashboard-Key above.
+    // Login verification must not depend on CloudShop API permissions or latency.
+    return json({
+      ok: true,
+      checks: { dashboard_key: true },
+      meta: { source: "MAGNET dashboard", checked_at: new Date().toISOString() }
+    });
   }
   const from = url.searchParams.get("from");
   const to = url.searchParams.get("to");
