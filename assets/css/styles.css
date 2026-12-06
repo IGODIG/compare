@@ -308,3 +308,19 @@ details.sec>div{margin-top:14px}
  .dashboard-page .dashboard-tabs button{white-space:normal;min-width:0;padding:11px 7px;font-size:13px;line-height:1.2}
  .dashboard-page .dashboard-intro p{font-size:16px;line-height:1.55}
 }
+
+/* MAGNET analytics charts */
+.analytics-panel{background:linear-gradient(145deg,#171d31,#111626)!important;border-color:#29334d!important}
+.analytics-panel>header{align-items:flex-start!important;flex-wrap:wrap}
+.analytics-panel header p{margin:5px 0 0;color:#929db7;font-size:12px}
+.analytics-switch{display:flex;gap:6px;flex-wrap:wrap}
+.dashboard-page .analytics-switch button{padding:8px 12px;font-size:12px;background:#202a40;border-color:#35415c}
+.dashboard-page .analytics-switch button[aria-pressed=true]{background:linear-gradient(110deg,#08cfc9,#8461ef);border-color:transparent;color:#fff}
+.analytics-chart-wrap{width:100%;overflow-x:auto}
+.analytics-chart{display:block;width:100%;min-width:520px;height:auto;overflow:visible}
+.analytics-chart text{fill:#aab5ce;font:11px Manrope,Arial,sans-serif}
+.analytics-bar rect{filter:drop-shadow(0 3px 8px #18d8d044);transform-origin:bottom}
+.analytics-bar:hover rect{filter:drop-shadow(0 0 10px #26e7e0)}
+.analytics-panel{animation:magnet-rise .5s both}
+.analytics-switch button{transition:all .2s ease}
+@media(max-width:640px){.analytics-panel>header{display:block}.analytics-switch{margin-top:14px}.dashboard-page .analytics-switch button{flex:1 1 auto;padding:9px 8px;font-size:11px}.analytics-chart{min-width:620px}}
