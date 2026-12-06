@@ -88,3 +88,5 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cal-head span:nth-child(n+6){color:#ffb4a8}
 .team .gap{min-width:2px;width:2px;padding:0;background:#ffd40055!important;border-radius:2px}.team .wk{box-shadow:none}
 .team td.we.c-o{background:#3a2a2e;color:#ffc2b8}.team th.we{background:#3a2a2e;border-radius:8px}
+.back-today{display:block;margin:0 0 8px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);font-size:13px;font-weight:700}
+.today-card{scroll-margin-top:130px}
