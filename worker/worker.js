@@ -529,6 +529,22 @@ async function handleSchedule(request, url, env) {
   return json({ month, staff: SALARY_STAFF, schedule: await readSchedule(env, month) });
 }
 
+// Pay per past shift, computed here so the rates themselves are not published.
+function shiftPays(stores, schedule, today) {
+  const out = {};
+  for (const e of schedule) {
+    if (!SALARY_STAFF[e.code] || SALARY_ADMINS[e.code] || e.date > today) continue;
+    const st = stores.find(s => s.store === e.store); if (!st) continue;
+    const row = st.days.find(x => x.date === e.date) || { net: 0, worked: false };
+    const lvl = SALARY_LEVELS.filter(v => row.net >= v).length, pct = SALARY_PERCENT[e.code] ?? st.percent;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    out[e.date + "|" + e.store] = row.worked
+      ? { fixed: st.daily, share: r2(row.net * pct / 100), bonus: lvl * SALARY_LEVEL_BONUS, pay: r2(st.daily + row.net * pct / 100 + lvl * SALARY_LEVEL_BONUS) }
+      : { fixed: 0, share: 0, bonus: 0, pay: 0 };
+  }
+  return out;
+}
+
 async function handleSalary(env) {
   if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
   const today = dateInZone(new Date().toISOString());
@@ -549,12 +565,12 @@ async function handleSalary(env) {
     const daysWorked = days.filter(d => d.worked).length;
     const bonus = days.reduce((s, d) => s + (d.worked ? SALARY_LEVELS.filter(v => d.net >= v).length * SALARY_LEVEL_BONUS : 0), 0);
     return {
-      store: name, daily: rule.daily, percent: rule.percent, days, monthNet, daysWorked, bonus,
+      store: name, daily: rule.daily, days, monthNet, daysWorked, bonus,
       salary: Math.round((daysWorked * rule.daily + monthNet * rule.percent / 100 + bonus) * 100) / 100
     };
   });
   const schedule = await readSchedule(env, today.slice(0, 7)).catch(() => []);
-  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: publicStaff(), roles: SALARY_ADMINS, percents: SALARY_PERCENT, schedule, updatedAt: updated?.at || null, stores });
+  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: publicStaff(), roles: SALARY_ADMINS, pay: shiftPays(stores, schedule, today), schedule, updatedAt: updated?.at || null, stores });
 }
 
 // Protected payroll: per store and day, who sold (pontaj) with first/last receipt
