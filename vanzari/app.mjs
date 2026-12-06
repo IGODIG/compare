@@ -546,8 +546,12 @@ function payrollModel(data, store) {
   const emp = new Map();
   // Admin days (Alina) are not paid as consultant shifts: shown in pontaj, no salary.
   const roles = data.roles || { A: "Admin" };
+  // Months without a schedule use the CloudShop seller name: match admins by name too.
+  const adminNames = Object.keys(roles).map((c) => (data.staff?.[c] || "").toLocaleLowerCase("ro")).filter(Boolean);
+  const isAdminName = (n) => adminNames.some((a) => String(n || "").toLocaleLowerCase("ro").includes(a));
   for (const d of days) {
-    d.admin = !!roles[sched.get(d.date)];
+    if (!sched.has(d.date)) { const rest = d.people.filter((q) => !isAdminName(q.name)); d.adminOnly = !rest.length && d.people.length > 0; if (rest.length) d.people = rest; }
+    d.admin = !!roles[sched.get(d.date)] || !!d.adminOnly;
     d.level = levels.filter((v) => d.net >= v).length;
     d.pct = data.percents?.[sched.get(d.date)] ?? rule.percent;
     d.fixed = rule.daily; d.share = d.net * d.pct / 100; d.bonus = d.level * B; d.pay = d.fixed + d.share + d.bonus;
