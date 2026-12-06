@@ -377,10 +377,12 @@ function renderProducts(rows, prev, last) {
   if (!sold.length) return `<section class="card"><p class="muted">Nicio vânzare în această perioadă.</p></section>`;
   const totalQty = sold.reduce((s, r) => s + Number(r.qty), 0), totalNet = sold.reduce((s, r) => s + Number(r.net), 0);
   const prevRank = new Map(prev.filter((r) => Number(r.qty) > 0).map((r, i) => [r.name, { rank: i + 1, qty: Number(r.qty) }]));
+  sold.sort((a, b) => Number(b.qty) - Number(a.qty) || String(a.name).localeCompare(String(b.name), "ro"));
   const top = sold.slice(0, 5);
   const topHtml = top.map((r, i) => {
     const p = prevRank.get(r.name), share = Number(r.qty) / totalQty * 100;
-    return `<li class="top5-item"><span class="rank r${i + 1}">${i + 1}</span><div class="top5-body">
+    const pos = 1 + sold.filter((x) => Number(x.qty) > Number(r.qty)).length;
+    return `<li class="top5-item"><span class="rank r${pos}">${pos}</span><div class="top5-body">
       <div class="top5-line"><span class="top5-name">${esc(r.name)}</span><b>${num(r.qty)} buc</b></div>
       <div class="bar thin"><i class="c0" data-w="${Math.max(2, share).toFixed(1)}"></i></div>
       <div class="top5-meta">${lei(r.net)} · ${share.toFixed(share < 10 ? 1 : 0)}% din bucăți${p ? ` · anul trecut locul ${p.rank}` : ""}</div>
