@@ -442,12 +442,19 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   }
 }
 
-// Cron: pull the last few days from CloudShop into D1 so the dashboard
-// stays current without anyone pressing the import button. Re-importing a
-// day is safe: documents and lines are upserted by id.
-async function syncRecent(env, days = 3) {
+// Cron: pull recent CloudShop sales into D1 so the dashboard stays current
+// without anyone pressing the import button. Re-importing is safe: documents
+// and lines are upserted by id.
+//  - hourly ("0 * * * *"): today and yesterday
+//  - nightly ("0 1 * * *"): the whole current month; in the first 3 days of a
+//    month also the previous month, so late corrections are picked up.
+async function syncRecent(env, mode = "hourly") {
   const to = dateInZone(new Date().toISOString());
-  const from = addDays(to, -(days - 1));
+  let from = addDays(to, -1);
+  if (mode === "month") {
+    from = to.slice(0, 8) + "01";
+    if (Number(to.slice(8, 10)) <= 3) from = addDays(from, -1).slice(0, 8) + "01";
+  }
   const url = "https://magnet-sales-api.internal/?from=" + from + "&to=" + to;
   const response = await handle(new Request(url, {
     headers: { "X-Dashboard-Key": env.DASHBOARD_ACCESS_KEY || "" }
@@ -457,10 +464,10 @@ async function syncRecent(env, days = 3) {
   if (env.DB) {
     await env.DB.prepare(
       "INSERT INTO sync_state (sync_key, last_completed_date, status, last_error, updated_at) " +
-      "VALUES ('cron:cloudshop', ?, ?, ?, CURRENT_TIMESTAMP) " +
+      "VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP) " +
       "ON CONFLICT(sync_key) DO UPDATE SET last_completed_date=excluded.last_completed_date, " +
       "status=excluded.status, last_error=excluded.last_error, updated_at=CURRENT_TIMESTAMP"
-    ).bind(to, status, response.ok ? null : String(body.error || response.status).slice(0, 500)).run();
+    ).bind("cron:cloudshop:" + mode, to, status, response.ok ? null : String(body.error || response.status).slice(0, 500)).run();
   }
   return { from, to, status, documents: body?.summary?.receipts };
 }
@@ -470,6 +477,6 @@ export default {
     return handle(request, env);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(syncRecent(env));
+    ctx.waitUntil(syncRecent(env, event.cron === "0 1 * * *" ? "month" : "hourly"));
   }
 };
