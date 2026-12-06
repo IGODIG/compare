@@ -26,7 +26,7 @@ const dayLabel = (iso, opts) => new Intl.DateTimeFormat("ro-MD", { timeZone: "UT
 const shortStore = (s) => s.replace(/^MAGNET\s*/i, "M");
 function people() {
   const d = state.data, staff = d.staff || {};
-  return Object.entries(staff).filter(([c]) => (d.schedule || []).some((e) => e.code === c));
+  return Object.entries(staff).filter(([c]) => !(d.roles || {})[c]).filter(([c]) => (d.schedule || []).some((e) => e.code === c));
 }
 function renderTabs() {
   const list = state.data ? people() : [];
@@ -95,7 +95,7 @@ function render() {
   const sched = new Map((d.schedule || []).map((e) => [e.date + "|" + e.store, e.code]));
   const dates = Array.from({ length: daysIn }, (_, i) => `${d.month}-${String(i + 1).padStart(2, "0")}`);
   const team = `<div class="team-scroll"><table class="team"><thead><tr><th></th>${dates.map((x) => `<th class="${x === d.today ? "t" : ""}">${Number(x.slice(8))}<br><small>${esc(dayLabel(x, { weekday: "narrow" }))}</small></th>`).join("")}</tr></thead><tbody>${stores.map((st) => `<tr><th>${esc(shortStore(st))}</th>${dates.map((x) => { const c = sched.get(x + "|" + st) || ""; return `<td class="c-${c === "X" ? "x" : c === state.person ? "me" : c ? "o" : "n"}${x === d.today ? " t" : ""}">${c === "X" ? "–" : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="muted legend">${Object.entries(d.staff).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" · ")} · – închis</p>`;
+    <p class="muted legend">${Object.entries({ ...d.staff, ...(d.roles || {}) }).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)}`).join(" · ")} · – închis</p>`;
 
   view.innerHTML = `
   <section class="card hero">
