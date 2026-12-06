@@ -82,3 +82,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .team .t{outline:2px solid var(--cyan);outline-offset:-1px}.team th.t{color:var(--cyan);outline:0}
 .legend{font-size:12px;margin:8px 0 0}
 .wrap>*{min-width:0}.team-scroll{max-width:100%}
+.team th.we{color:#ffb4a8}.team td.we:not(.c-me):not(.c-x):not(.c-adm){background:#2a2326}
+.team .wk{box-shadow:-5px 0 0 -3px #ffd40066}
+.team .c-adm{background:#ff6b9d33;color:#ff8fb6;border:1px solid #ff6b9d66}
+.cal-head span:nth-child(n+6){color:#ffb4a8}
+.team .gap{min-width:2px;width:2px;padding:0;background:#ffd40055!important;border-radius:2px}.team .wk{box-shadow:none}
+.team td.we.c-o{background:#3a2a2e;color:#ffc2b8}.team th.we{background:#3a2a2e;border-radius:8px}
