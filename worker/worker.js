@@ -482,6 +482,9 @@ const SALARY_RULES = {
 };
 const SALARY_LEVELS = [2000, 3000, 4000, 5000];
 const SALARY_STAFF = { A: "Alina", M: "Masha", D: "Dumitrița" };
+// Admins appear in the public schedule only by role, never with pay.
+const SALARY_ADMINS = { A: "Admin" };
+const publicStaff = () => Object.fromEntries(Object.entries(SALARY_STAFF).filter(([c]) => !SALARY_ADMINS[c]));
 const SALARY_LEVEL_BONUS = 25; // lei per level reached in a day (level 3 = 75 lei)
 
 // Work schedule (grafic): one consultant code per store and day, or "X" = closed.
@@ -549,7 +552,7 @@ async function handleSalary(env) {
     };
   });
   const schedule = await readSchedule(env, today.slice(0, 7)).catch(() => []);
-  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: SALARY_STAFF, schedule, updatedAt: updated?.at || null, stores });
+  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: publicStaff(), roles: SALARY_ADMINS, schedule, updatedAt: updated?.at || null, stores });
 }
 
 // Protected payroll: per store and day, who sold (pontaj) with first/last receipt
