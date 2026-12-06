@@ -570,7 +570,10 @@ async function handleSalary(env) {
     };
   });
   const schedule = await readSchedule(env, today.slice(0, 7)).catch(() => []);
-  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: publicStaff(), roles: SALARY_ADMINS, pay: shiftPays(stores, schedule, today), schedule, updatedAt: updated?.at || null, stores });
+  // Next month's schedule, read-only for the consultants (no pay).
+  const nm = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7), 1)).toISOString().slice(0, 7);
+  const nextSchedule = await readSchedule(env, nm).catch(() => []);
+  return json({ nextMonth: nm, nextSchedule, month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: publicStaff(), roles: SALARY_ADMINS, pay: shiftPays(stores, schedule, today), schedule, updatedAt: updated?.at || null, stores });
 }
 
 // Protected payroll: per store and day, who sold (pontaj) with first/last receipt
