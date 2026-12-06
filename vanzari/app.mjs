@@ -546,7 +546,8 @@ function payrollModel(data, store) {
   const emp = new Map();
   for (const d of days) {
     d.level = levels.filter((v) => d.net >= v).length;
-    d.fixed = rule.daily; d.share = d.net * rule.percent / 100; d.bonus = d.level * B; d.pay = d.fixed + d.share + d.bonus;
+    d.pct = data.percents?.[sched.get(d.date)] ?? rule.percent;
+    d.fixed = rule.daily; d.share = d.net * d.pct / 100; d.bonus = d.level * B; d.pay = d.fixed + d.share + d.bonus;
     const n = d.people.length;
     for (const p of d.people) {
       if (!emp.has(p.name)) emp.set(p.name, { name: p.name, days: 0, shared: 0, own: 0, fixed: 0, share: 0, bonus: 0, pay: 0 });
@@ -573,13 +574,13 @@ function renderPayroll() {
   const m = payrollModel(d, p.store), r = m.rule;
   const dl = (iso) => new Intl.DateTimeFormat("ro-MD", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
   const hm = (t) => (t || "").slice(0, 5);
-  const empRows = m.employees.map((e) => `<tr><td><b>${esc(e.name)}</b>${e.shared ? `<small>${e.shared} ${e.shared === 1 ? "zi împărțită" : "zile împărțite"}</small>` : ""}</td><td data-l="Zile">${e.days}</td><td data-l="Fix">${lei(e.fixed)}</td><td data-l="${r.percent}%">${lei(e.share)}</td><td data-l="Bonus">${lei(e.bonus)}</td><td data-l="De plată"><b class="pay-amt">${lei(e.pay)}</b></td></tr>`).join("");
+  const empRows = m.employees.map((e) => `<tr><td><b>${esc(e.name)}</b>${e.shared ? `<small>${e.shared} ${e.shared === 1 ? "zi împărțită" : "zile împărțite"}</small>` : ""}</td><td data-l="Zile">${e.days}</td><td data-l="Fix">${lei(e.fixed)}</td><td data-l="%">${lei(e.share)}</td><td data-l="Bonus">${lei(e.bonus)}</td><td data-l="De plată"><b class="pay-amt">${lei(e.pay)}</b></td></tr>`).join("");
   const dayRows = m.days.slice().reverse().map((x) => `<tr><td><b>${esc(dl(x.date))}</b></td><td>${x.people.map((q) => `${esc(q.name)} <small>${hm(q.first)}–${hm(q.last)}</small>`).join("<br>")}</td><td class="num">${lei(x.net)}</td><td class="num">${x.level ? "★".repeat(x.level) : "—"}</td><td class="num"><b>${lei(x.pay)}</b></td></tr>`).join("");
   return head + `
   <section class="card">
-    <div class="pay-total"><span>Total salarii ${esc(p.store)}</span><b>${lei(m.total.pay)}</b><small>${m.days.length} zile × ${lei(r.daily)} + ${r.percent}% din ${lei(m.total.net)} + bonus ${lei(m.total.bonus)}</small></div>
-    <div class="table-wrap"><table class="pay-table"><thead><tr><th>Consultant</th><th>Zile</th><th>Fix</th><th>${r.percent}%</th><th>Bonus</th><th>De plată</th></tr></thead><tbody>${empRows || `<tr><td colspan="6" class="muted">Nicio tură în luna aceasta.</td></tr>`}</tbody></table></div>
-    <p class="muted pay-note">Ziua se pontează când există bonuri. Câștigul zilei = ${lei(r.daily)} + ${r.percent}% din vânzările magazinului + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}). Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
+    <div class="pay-total"><span>Total salarii ${esc(p.store)}</span><b>${lei(m.total.pay)}</b><small>${m.days.length} zile × ${lei(r.daily)} + % din ${lei(m.total.net)} + bonus ${lei(m.total.bonus)}</small></div>
+    <div class="table-wrap"><table class="pay-table"><thead><tr><th>Consultant</th><th>Zile</th><th>Fix</th><th>%</th><th>Bonus</th><th>De plată</th></tr></thead><tbody>${empRows || `<tr><td colspan="6" class="muted">Nicio tură în luna aceasta.</td></tr>`}</tbody></table></div>
+    <p class="muted pay-note">Ziua se pontează când există bonuri. Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${Object.entries(d.percents || {}).map(([c, v]) => esc(d.staff[c] || c) + " " + v + "%").join(", ")}; altfel ${r.percent}%) din vânzările magazinului + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}). Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
   </section>
   <section class="card">
     <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>

@@ -35,8 +35,9 @@ function renderTabs() {
 }
 
 // Pay for one shift: fixed + % of that store's day sales + bonus per level.
-function shiftPay(d, store, date) {
-  const st = d.stores.find((x) => x.store === store); if (!st) return null;
+function shiftPay(d, store, date, code) {
+  const st0 = d.stores.find((x) => x.store === store); if (!st0) return null;
+  const st = { ...st0, percent: d.percents?.[code] ?? st0.percent };
   const row = st.days.find((x) => x.date === date) || { net: 0, worked: false };
   const lvl = levelOf(row.net, d.levels), B = d.levelBonus ?? 25;
   return { st, net: row.net, worked: row.worked, lvl, fixed: st.daily, share: row.net * st.percent / 100, bonus: lvl * B, pay: row.worked ? st.daily + row.net * st.percent / 100 + lvl * B : 0 };
@@ -51,7 +52,7 @@ function render() {
   if (!state.person) { view.innerHTML = `<section class="card"><h2>Graficul lunii nu e încă publicat</h2></section>`; return; }
   const name = d.staff[state.person], levels = d.levels, top = levels[levels.length - 1], B = d.levelBonus ?? 25;
   const mine = (d.schedule || []).filter((e) => e.code === state.person);
-  const shifts = mine.map((e) => ({ ...e, past: e.date <= d.today, ...(e.date <= d.today ? shiftPay(d, e.store, e.date) : {}) }));
+  const shifts = mine.map((e) => ({ ...e, past: e.date <= d.today, ...(e.date <= d.today ? shiftPay(d, e.store, e.date, e.code) : {}) }));
   const done = shifts.filter((x) => x.past), future = shifts.filter((x) => !x.past);
   const total = done.reduce((s, x) => s + (x.pay || 0), 0);
   const sum = (k) => done.reduce((s, x) => s + (x.worked ? x[k] : 0), 0);
@@ -103,7 +104,7 @@ function render() {
     <div class="big"><span data-count="salary-${esc(state.person)}" data-value="${total}">${lei(total)}</span></div>
     <div class="parts">
       <span><b>${done.filter((x) => x.worked).length}</b> ture × fix = <b>${lei(sum("fixed"))}</b></span>
-      <span>% din vânzări = <b>${lei(sum("share"))}</b></span>
+      <span>${d.percents?.[state.person] ?? ""}% din vânzări = <b>${lei(sum("share"))}</b></span>
       <span>🏆 bonus niveluri = <b class="gold">${lei(sum("bonus"))}</b></span>
     </div>
     <p class="muted plan-line">${future.length ? `Mai ai <b>${future.length}</b> ${future.length === 1 ? "tură" : "ture"} în ${esc(monthName)} — fiecare aduce minim ${[...new Set(future.map((x) => lei((d.stores.find((s) => s.store === x.store) || {}).daily)))].join(" / ")} + procent + bonus.` : "Toate turele lunii sunt încheiate."}</p>
@@ -116,7 +117,7 @@ function render() {
     <p class="sel-line">${selHtml}</p>
   </section>
   <section class="card"><div class="row-head"><h2>Graficul echipei</h2></div>${team}</section>
-  <p class="foot muted">Se actualizează singur la fiecare minut. Câștigul unei ture = fix (MAGNET 1: 150 L, MAGNET 2: 200 L) + procent (7% / 5%) din vânzările magazinului în ziua respectivă + ${B} L pentru fiecare nivel atins.</p>`;
+  <p class="foot muted">Se actualizează singur la fiecare minut. Câștigul unei ture = fix (MAGNET 1: 150 L, MAGNET 2: 200 L) + ${d.percents?.[state.person] ?? ""}% din vânzările magazinului în ziua respectivă + ${B} L pentru fiecare nivel atins.</p>`;
 
   $("#updated").textContent = d.updatedAt ? "Actualizat " + new Date(d.updatedAt.replace(" ", "T") + "Z").toLocaleTimeString("ro-MD", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Chisinau" }) : "";
   animate();

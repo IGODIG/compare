@@ -482,6 +482,8 @@ const SALARY_RULES = {
 };
 const SALARY_LEVELS = [2000, 3000, 4000, 5000];
 const SALARY_STAFF = { A: "Alina", M: "Masha", D: "Dumitrița" };
+// Sales percent belongs to the consultant (level), fixed pay to the store.
+const SALARY_PERCENT = { M: 5, D: 7 }; // Masha junior 5%, Dumitrița middle 7%
 // Admins appear in the public schedule only by role, never with pay.
 const SALARY_ADMINS = { A: "Admin" };
 const publicStaff = () => Object.fromEntries(Object.entries(SALARY_STAFF).filter(([c]) => !SALARY_ADMINS[c]));
@@ -552,7 +554,7 @@ async function handleSalary(env) {
     };
   });
   const schedule = await readSchedule(env, today.slice(0, 7)).catch(() => []);
-  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: publicStaff(), roles: SALARY_ADMINS, schedule, updatedAt: updated?.at || null, stores });
+  return json({ month: today.slice(0, 7), today, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: publicStaff(), roles: SALARY_ADMINS, percents: SALARY_PERCENT, schedule, updatedAt: updated?.at || null, stores });
 }
 
 // Protected payroll: per store and day, who sold (pontaj) with first/last receipt
@@ -570,7 +572,7 @@ async function handlePayroll(url, env) {
     "WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id, d.employee_name ORDER BY d.document_date"
   ).bind(from, to).all();
   const schedule = await readSchedule(env, month).catch(() => []);
-  return json({ month, today, rules: SALARY_RULES, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: SALARY_STAFF, schedule, rows: rows.results || [] });
+  return json({ month, today, rules: SALARY_RULES, levels: SALARY_LEVELS, levelBonus: SALARY_LEVEL_BONUS, staff: SALARY_STAFF, percents: SALARY_PERCENT, schedule, rows: rows.results || [] });
 }
 
 // Monthly sales goals live in D1 so every device sees the same target.
