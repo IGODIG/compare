@@ -442,8 +442,34 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   }
 }
 
+// Cron: pull the last few days from CloudShop into D1 so the dashboard
+// stays current without anyone pressing the import button. Re-importing a
+// day is safe: documents and lines are upserted by id.
+async function syncRecent(env, days = 3) {
+  const to = dateInZone(new Date().toISOString());
+  const from = addDays(to, -(days - 1));
+  const url = "https://magnet-sales-api.internal/?from=" + from + "&to=" + to;
+  const response = await handle(new Request(url, {
+    headers: { "X-Dashboard-Key": env.DASHBOARD_ACCESS_KEY || "" }
+  }), env);
+  const body = await response.json().catch(() => ({}));
+  const status = response.ok ? "ok" : "error";
+  if (env.DB) {
+    await env.DB.prepare(
+      "INSERT INTO sync_state (sync_key, last_completed_date, status, last_error, updated_at) " +
+      "VALUES ('cron:cloudshop', ?, ?, ?, CURRENT_TIMESTAMP) " +
+      "ON CONFLICT(sync_key) DO UPDATE SET last_completed_date=excluded.last_completed_date, " +
+      "status=excluded.status, last_error=excluded.last_error, updated_at=CURRENT_TIMESTAMP"
+    ).bind(to, status, response.ok ? null : String(body.error || response.status).slice(0, 500)).run();
+  }
+  return { from, to, status, documents: body?.summary?.receipts };
+}
+
 export default {
   async fetch(request, env) {
     return handle(request, env);
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(syncRecent(env));
   }
 };
