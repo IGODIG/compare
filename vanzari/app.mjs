@@ -5,7 +5,7 @@
 //   ?action=goals         monthly goals from D1
 //   ?action=diagnostics   password check
 
-import { createEstimator, weekDates, monthDates, isoWeek } from "./estimates.mjs?v=1";
+import { createEstimator, createRecentEstimator, combineEstimators, weekDates, monthDates, isoWeek } from "./estimates.mjs?v=2";
 
 const API = "https://magnet-sales-api.igdigori.workers.dev/";
 const HISTORY_START = "2024-01-01";
@@ -513,17 +513,32 @@ function todayModel() {
   return { today, now, nowMin, wd, agg, avgSoFar, avgFull, projection, perDay, steps, avgSeries, todaySeries, stores, feed, monthNet, goal, daysLeft, neededPerDay, est, estToday, estWeek, estMonth };
 }
 
+// Estimates are built per store and added up, so a store opened this year
+// (no past-year history) does not inflate the pace of the others.
+function netByDateFor(store, today) {
+  const rows = state.daily.filter((r) => store === "all" || r.store === store);
+  const byDate = new Map();
+  for (const r of rows) byDate.set(r.date, (byDate.get(r.date) || 0) + Number(r.net || 0));
+  const first = rows.reduce((m, r) => (r.date < m ? r.date : m), today);
+  for (let d = first; d < today; d = addDays(d, 1)) if (!byDate.has(d)) byDate.set(d, 0); // no sales = real zero
+  return { byDate, first };
+}
+function storeEstimator(store, today, todayNet) {
+  const { byDate, first } = netByDateFor(store, today);
+  // Past-year comparison needs the same 8 weeks one year ago.
+  const hasHistory = first <= addDays(today, -364 - 56);
+  return { store, kind: hasHistory ? "history" : "recent", first, est: hasHistory ? createEstimator(byDate, today, todayNet) : createRecentEstimator(byDate, today, todayNet) };
+}
 function estimatorFor(today, todayNet) {
   if (!state.daily || !state.daily.length) return null;
-  const byDate = new Map();
-  for (const r of state.daily) {
-    if (state.store !== "all" && r.store !== state.store) continue;
-    byDate.set(r.date, (byDate.get(r.date) || 0) + Number(r.net || 0));
-  }
-  // Days with no sales are real zeros, not missing data.
-  const first = state.daily.reduce((m, r) => (r.date < m ? r.date : m), today);
-  for (let d = first; d < today; d = addDays(d, 1)) if (!byDate.has(d)) byDate.set(d, 0);
-  return createEstimator(byDate, today, todayNet);
+  const liveByStore = new Map();
+  for (const t of state.live?.transactions || []) liveByStore.set(t.store, (liveByStore.get(t.store) || 0) + (t.type === "return" ? -1 : 1) * Math.abs(Number(t.price) || 0));
+  const stores = state.store !== "all" ? [state.store] : [...new Set(state.daily.map((r) => r.store))].filter((s) => s && s !== "—");
+  const parts = stores.map((st) => storeEstimator(st, today, liveByStore.get(st) || 0));
+  const combined = combineEstimators(parts);
+  // Past-year references (same date, same week, same month) come from the shop total.
+  const total = createEstimator(netByDateFor(state.store, today).byDate, today, todayNet);
+  return { ...combined, trend: total.trend, dayBasis: total.dayBasis, pastWeeks: total.pastWeeks, pastMonths: total.pastMonths };
 }
 const shortDate = (iso) => iso.slice(8, 10) + "." + iso.slice(5, 7) + "." + iso.slice(0, 4);
 const monthName = (iso, fmt = "long") => new Intl.DateTimeFormat("ro-MD", { month: fmt, timeZone: "UTC" }).format(new Date(iso.slice(0, 7) + "-15T12:00:00Z"));
@@ -540,11 +555,14 @@ function renderEstimates(m) {
   };
   const dayRefs = refs.length ? refs.map((r) => `${r.kind === "date" ? shortDate(r.date) : new Intl.DateTimeFormat("ro-MD", { weekday: "short", timeZone: "UTC" }).format(new Date(r.date + "T12:00:00Z")).replace(".", "") + " " + shortDate(r.date)}: <b>${lei(r.net)}</b>`).join(" · ") : "fără date";
   return `<section class="card o2 est-card">
-    <div class="card-head"><h2>Estimări</h2><span class="pace ${m.est.trend >= 1 ? "up" : "down"}" title="Ultimele 8 săptămâni față de aceleași săptămâni din anii trecuți">ritm ${pct((m.est.trend - 1) * 100)}</span></div>
+    <div class="card-head"><h2>Estimări</h2></div>
+    <div class="pace-list">${m.est.parts.map((p) => p.kind === "history"
+      ? `<span class="pace ${p.est.trend >= 1 ? "up" : "down"}" title="Ultimele 8 săptămâni față de aceleași săptămâni din anii trecuți">${esc(p.store)} · ritm ${pct((p.est.trend - 1) * 100)}</span>`
+      : `<span class="pace" title="Magazin fără istoric pe anul trecut">${esc(p.store)} · media de la ${shortDate(p.first).slice(0, 5)}</span>`).join("")}</div>
     ${row("Azi", m.agg.net, m.estToday, dayRefs)}
     ${row(`Săptămâna ${m.estWeek.week}`, m.estWeek.actual, m.estWeek.estimate, pastList(m.estWeek.past))}
     ${row(monthName(m.today).replace(/^./, (c) => c.toUpperCase()), m.estMonth.actual, m.estMonth.estimate, pastList(m.estMonth.past) + (m.goal ? ` · obiectiv <b>${lei(m.goal)}</b>` : ""))}
-    <p class="est-note">Media acelorași perioade din anii trecuți × ritmul actual. Pentru perioada în curs: realizat + estimarea zilelor rămase.</p>
+    <p class="est-note">Pe fiecare magazin: media acelorași zile din anii trecuți × ritmul lui; un magazin nou folosește media lui pe zi de la deschidere. Totalul = suma magazinelor.</p>
   </section>`;
 }
 

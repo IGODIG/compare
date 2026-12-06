@@ -304,3 +304,4 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .goal-total{border-color:#ffd40055;background:#1c1a10}
 .goal-total-value{font-size:26px;font-weight:800}
 .small-note{margin:-6px 0 0;font-size:12px}
+.pace-list{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}

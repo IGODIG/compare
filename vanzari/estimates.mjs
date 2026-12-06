@@ -129,3 +129,44 @@ export function createEstimator(netByDate, today, todayNet = 0) {
 
   return { trend, trendKnown: current != null && pastAvg != null, dayBasis, estimateDay, estimatePeriod, pastWeeks, pastMonths, net, firstDate };
 }
+
+/**
+ * Estimator for a store without past-year history (e.g. a store opened this
+ * year): each future day = average of the same weekday over the last 8 weeks
+ * of that store, falling back to its average day.
+ */
+export function createRecentEstimator(netByDate, today, todayNet = 0) {
+  const dates = [...netByDate.keys()].filter((d) => d < today).sort();
+  const firstDate = dates[0] || today;
+  const recent = dates.filter((d) => d >= addDays(today, -56));
+  const mean = (list) => (list.length ? list.reduce((s, d) => s + (netByDate.get(d) || 0), 0) / list.length : null);
+  const overall = mean(recent);
+  const weekdayOf = (iso) => new Date(iso + "T12:00:00Z").getUTCDay();
+  function estimateDay(iso) {
+    const same = recent.filter((d) => weekdayOf(d) === weekdayOf(iso));
+    return same.length >= 2 ? mean(same) : overall;
+  }
+  function estimatePeriod(list) {
+    let actual = 0, expected = 0;
+    for (const d of list) {
+      if (d < today) { if (d >= firstDate) actual += netByDate.get(d) || 0; }
+      else if (d === today) { const e = estimateDay(d); actual += todayNet; expected += Math.max(0, (e ?? todayNet) - todayNet); }
+      else { const e = estimateDay(d); if (e != null) expected += e; }
+    }
+    return { actual, estimate: actual + expected, missing: 0 };
+  }
+  return { kind: "recent", trend: null, firstDate, estimateDay, estimatePeriod };
+}
+
+/** Sum of several estimators (one per store). */
+export function combineEstimators(parts) {
+  return {
+    parts,
+    estimatePeriod(list) {
+      return parts.reduce((acc, p) => {
+        const r = p.est.estimatePeriod(list);
+        return { actual: acc.actual + r.actual, estimate: acc.estimate + r.estimate, missing: acc.missing + (r.missing || 0) };
+      }, { actual: 0, estimate: 0, missing: 0 });
+    },
+  };
+}
