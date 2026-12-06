@@ -26,6 +26,13 @@ const state = {
   drawn: false,
   chart: null,
   openReceipt: null,
+  period: { type: "month", offset: 0 },
+  groupToken: 0,
+  productRows: null,
+  productPrev: null,
+  productQuery: "",
+  productSort: "qty",
+  productShowAll: false,
   error: "",
   timer: null,
   ticker: null,
@@ -193,6 +200,8 @@ function render() {
   const view = $("#view");
   if (state.tab === "today") { view.innerHTML = renderToday(); afterTodayRender(); }
   else if (state.tab === "plan") view.innerHTML = renderPlan();
+  else if (state.tab === "products") view.innerHTML = renderGroupedTab("products");
+  else if (state.tab === "team") view.innerHTML = renderGroupedTab("team");
   else view.innerHTML = renderSoon(state.tab);
 }
 
@@ -250,6 +259,199 @@ function bindChartCursor() {
   svg.addEventListener("pointermove", move);
   svg.addEventListener("pointerdown", move);
   svg.addEventListener("pointerleave", leave);
+}
+
+// ---------- period (Produse, Echipa) ----------
+const PERIOD_TYPES = [["day", "Zi"], ["week", "Săptămână"], ["month", "Lună"], ["season", "Sezon"], ["year", "An"]];
+function periodRange(type, offset, today) {
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  if (type === "day") {
+    const d = addDays(today, offset);
+    return { from: d, to: d, label: offset === 0 ? "Azi" : offset === -1 ? "Ieri" : cap(longDate(d)) };
+  }
+  if (type === "week") {
+    const w = isoWeek(today), monday = addDays(weekDates(today)[0], offset * 7), sunday = addDays(monday, 6);
+    return { from: monday, to: sunday, label: `Săptămâna ${isoWeek(monday).week} · ${shortDate(monday).slice(0, 5)}–${shortDate(sunday)}`, iso: w };
+  }
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)) - 1;
+  let start, len;
+  if (type === "month") { start = new Date(Date.UTC(y, m + offset, 1)); len = 1; }
+  else if (type === "season") { const sm = m === 11 ? 11 : m < 2 ? -1 : m - (m - 2) % 3; start = new Date(Date.UTC(y, sm + offset * 3, 1)); len = 3; }
+  else { start = new Date(Date.UTC(y + offset, 0, 1)); len = 12; }
+  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + len, 0));
+  const from = start.toISOString().slice(0, 10), to = end.toISOString().slice(0, 10);
+  let label;
+  if (type === "month") label = cap(new Intl.DateTimeFormat("ro-MD", { month: "long", year: "numeric", timeZone: "UTC" }).format(start));
+  else if (type === "season") { const i = Math.floor(((start.getUTCMonth() + 1) % 12) / 3); label = ["Iarna", "Primăvara", "Vara", "Toamna"][i] + " " + (i === 0 ? start.getUTCFullYear() + "–" + (start.getUTCFullYear() + 1) : start.getUTCFullYear()); }
+  else label = "Anul " + start.getUTCFullYear();
+  return { from, to, label };
+}
+function shiftYear(range) {
+  const back = (d) => { const c = (Number(d.slice(0, 4)) - 1) + d.slice(4); return new Date(c + "T12:00:00Z").toISOString().slice(0, 10) === c ? c : addDays((Number(d.slice(0, 4)) - 1) + d.slice(4, 8) + "28", 0); };
+  return { from: back(range.from), to: back(range.to) };
+}
+function clampToToday(range, today) { return { ...range, to: range.to > today ? today : range.to }; }
+
+const groupCache = new Map();
+async function loadGrouped(action, range) {
+  const key = [action, range.from, range.to, state.store].join("|");
+  if (groupCache.has(key)) return groupCache.get(key);
+  const params = { action, from: range.from, to: range.to };
+  if (state.store !== "all") params.store = state.store;
+  const p = api(params).then((d) => d.rows || []);
+  groupCache.set(key, p);
+  p.catch(() => groupCache.delete(key));
+  return p;
+}
+
+function periodControls() {
+  const { date: today } = chisinauNow();
+  const r = periodRange(state.period.type, state.period.offset, today);
+  return `<section class="period-bar">
+    <div class="segmented" role="group" aria-label="Tip perioadă">${PERIOD_TYPES.map(([k, l]) => `<button type="button" data-period-type="${k}" aria-pressed="${state.period.type === k}">${l}</button>`).join("")}</div>
+    <div class="period-nav">
+      <button type="button" class="icon-btn" data-period-step="-1" aria-label="Perioada anterioară">‹</button>
+      <strong>${esc(r.label)}</strong>
+      <button type="button" class="icon-btn" data-period-step="1" aria-label="Perioada următoare" ${state.period.offset >= 0 ? "disabled" : ""}>›</button>
+      ${state.period.offset !== 0 ? `<button type="button" class="link-btn" data-period-step="0">Acum</button>` : ""}
+    </div>
+  </section>`;
+}
+
+function renderGroupedTab(kind) {
+  const token = ++state.groupToken;
+  setTimeout(() => fillGrouped(kind, token), 0);
+  return periodControls() + `<div id="grouped"><section class="card skeleton"><div></div><div></div><div></div></section></div>`;
+}
+
+async function fillGrouped(kind, token) {
+  const { date: today } = chisinauNow();
+  const range = periodRange(state.period.type, state.period.offset, today);
+  const cur = clampToToday(range, today);
+  const host = $("#grouped");
+  try {
+    if (kind === "products") {
+      const last = shiftYear(cur);
+      const [rows, prev] = await Promise.all([loadGrouped("products", cur), loadGrouped("products", last).catch(() => [])]);
+      if (token !== state.groupToken) return;
+      state.productRows = rows; state.productPrev = prev;
+      host.innerHTML = renderProducts(rows, prev, last);
+    } else {
+      const days = Math.round((Date.parse(cur.to) - Date.parse(cur.from)) / 86400000) + 1;
+      const prevRange = { from: addDays(cur.from, -days), to: addDays(cur.from, -1) };
+      if (state.period.type === "month" || state.period.type === "season" || state.period.type === "year") {
+        const p = periodRange(state.period.type, state.period.offset - 1, today);
+        prevRange.from = p.from; prevRange.to = addDays(p.from, days - 1);
+      }
+      const [rows, prev] = await Promise.all([loadGrouped("employees", cur), loadGrouped("employees", prevRange).catch(() => [])]);
+      if (token !== state.groupToken) return;
+      host.innerHTML = renderTeam(rows, prev);
+    }
+    growBars(host);
+  } catch (err) {
+    if (token !== state.groupToken) return;
+    host.innerHTML = `<section class="card error-card"><h2>Nu s-au putut încărca datele</h2><p>${esc(err.message)}</p></section>`;
+  }
+}
+function growBars(root) {
+  root.querySelectorAll("[data-w]").forEach((el) => { el.style.width = "0%"; });
+  requestAnimationFrame(() => requestAnimationFrame(() => root.querySelectorAll("[data-w]").forEach((el) => { el.style.width = el.dataset.w + "%"; })));
+}
+
+// Product names in CloudShop change over time, so year-over-year comparison
+// is done per category.
+const CATEGORIES = [
+  ["Pelicule", /pelicul|hidrogel|folie/i],
+  ["Sticle de protecție", /sticl/i],
+  ["Huse", /\bhus|carcas|case\b/i],
+  ["Cabluri", /cablu|cable/i],
+  ["Încărcătoare", /înc[ăa]rc|incarc|adaptor|charger|blok/i],
+  ["Suporturi auto", /suport|holder/i],
+  ["Căști", /c[ăa][șs]ti|airpods|headset|earbuds/i],
+  ["AUX", /\baux\b/i],
+];
+const categoryOf = (name) => (CATEGORIES.find(([, re]) => re.test(name)) || ["Altele"])[0];
+function byCategory(rows) {
+  const m = new Map();
+  for (const r of rows) { const c = categoryOf(String(r.name)), v = m.get(c) || { name: c, qty: 0, net: 0 }; v.qty += Number(r.qty) || 0; v.net += Number(r.net) || 0; m.set(c, v); }
+  return m;
+}
+
+function renderProducts(rows, prev, last) {
+  const sold = rows.filter((r) => Number(r.qty) > 0);
+  if (!sold.length) return `<section class="card"><p class="muted">Nicio vânzare în această perioadă.</p></section>`;
+  const totalQty = sold.reduce((s, r) => s + Number(r.qty), 0), totalNet = sold.reduce((s, r) => s + Number(r.net), 0);
+  const prevRank = new Map(prev.filter((r) => Number(r.qty) > 0).map((r, i) => [r.name, { rank: i + 1, qty: Number(r.qty) }]));
+  const top = sold.slice(0, 5);
+  const topHtml = top.map((r, i) => {
+    const p = prevRank.get(r.name), share = Number(r.qty) / totalQty * 100;
+    return `<li class="top5-item"><span class="rank r${i + 1}">${i + 1}</span><div class="top5-body">
+      <div class="top5-line"><span class="top5-name">${esc(r.name)}</span><b>${num(r.qty)} buc</b></div>
+      <div class="bar thin"><i class="c0" data-w="${Math.max(2, share).toFixed(1)}"></i></div>
+      <div class="top5-meta">${lei(r.net)} · ${share.toFixed(share < 10 ? 1 : 0)}% din bucăți${p ? ` · anul trecut locul ${p.rank}` : ""}</div>
+    </div></li>`;
+  }).join("");
+  const cats = [...byCategory(sold).values()].sort((a, b) => b.net - a.net), prevCats = byCategory(prev.filter((r) => Number(r.qty) > 0));
+  const catTotal = cats.reduce((s, c) => s + Math.max(0, c.net), 0) || 1;
+  const catHtml = cats.map((c, i) => {
+    const pc = prevCats.get(c.name), d = pc && pc.net > 0 ? (c.net - pc.net) / pc.net * 100 : null;
+    return `<li><span class="cat-name">${esc(c.name)}</span><div class="bar thin"><i class="c${i % 3}" data-w="${(Math.max(0, c.net) / catTotal * 100).toFixed(1)}"></i></div><span class="cat-q">${num(c.qty)} buc</span><b>${lei(c.net)}</b><span class="cat-d ${d == null ? "" : d >= 0 ? "up" : "down"}">${d == null ? "—" : pct(d)}</span></li>`;
+  }).join("");
+  return `
+  <div class="grid-two">
+    <section class="card">
+      <div class="card-head"><h2>Top 5 produse</h2><span class="muted">${num(totalQty)} buc · ${lei(totalNet)}</span></div>
+      <ol class="top5-list">${topHtml}</ol>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Pe categorii</h2><span class="muted">față de ${esc(last.from.slice(0, 4))}</span></div>
+      <ol class="cat-list">${catHtml}</ol>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Toate produsele</h2><span class="muted">${sold.length} produse</span></div>
+      <div class="list-tools">
+        <input type="search" id="product-search" placeholder="Caută produs…" value="${esc(state.productQuery)}" autocomplete="off">
+        <div class="segmented small" role="group" aria-label="Sortare">
+          <button type="button" data-product-sort="qty" aria-pressed="${state.productSort === "qty"}">buc</button>
+          <button type="button" data-product-sort="net" aria-pressed="${state.productSort === "net"}">lei</button>
+        </div>
+      </div>
+      <div id="product-list">${productListHtml()}</div>
+    </section>
+  </div>`;
+}
+function productListHtml() {
+  const q = state.productQuery.trim().toLocaleLowerCase("ro");
+  let rows = (state.productRows || []).filter((r) => Number(r.qty) > 0 && (!q || String(r.name).toLocaleLowerCase("ro").includes(q)));
+  rows = [...rows].sort((a, b) => state.productSort === "net" ? Number(b.net) - Number(a.net) : Number(b.qty) - Number(a.qty) || Number(b.net) - Number(a.net));
+  const shown = state.productShowAll ? rows : rows.slice(0, 25);
+  if (!rows.length) return `<p class="muted">Niciun produs găsit.</p>`;
+  return `<ol class="plist">${shown.map((r, i) => `<li><span class="pi">${i + 1}</span><span class="pn">${esc(r.name)}</span><span class="pq">${num(r.qty)} buc</span><b>${lei(r.net)}</b></li>`).join("")}</ol>
+    ${rows.length > shown.length ? `<button type="button" class="btn-ghost wide" data-action="show-all-products">Arată toate (${rows.length})</button>` : ""}`;
+}
+
+function renderTeam(rows, prev) {
+  const people = rows.filter((r) => Number(r.receipts) > 0 || Number(r.net) !== 0);
+  if (!people.length) return `<section class="card"><p class="muted">Nicio vânzare în această perioadă.</p></section>`;
+  const total = people.reduce((s, r) => s + Math.max(0, Number(r.net)), 0) || 1, max = Math.max(...people.map((r) => Number(r.net))) || 1;
+  const prevBy = new Map(prev.map((r) => [r.name, Number(r.net)]));
+  return `<div class="team-grid">${people.map((r, i) => {
+    const net = Number(r.net), receipts = Number(r.receipts), avg = receipts ? Number(r.gross) / receipts : 0, pn = prevBy.get(r.name);
+    const delta = pn ? (net - pn) / pn * 100 : null;
+    const initials = String(r.name).split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+    return `<section class="card person">
+      <div class="person-head"><span class="avatar a${i % 4}">${esc(initials)}</span><div><h2>${esc(r.name)}</h2><span class="muted">${(Math.max(0, net) / total * 100).toFixed(0)}% din vânzări · ${num(r.days)} zile</span></div>${i === 0 && people.length > 1 ? `<span class="crown" title="Locul 1">🏆</span>` : ""}</div>
+      <div class="person-net">${lei(net)}${delta != null ? ` <small class="${delta >= 0 ? "up" : "down"}">${pct(delta)}</small>` : ""}</div>
+      <div class="bar"><i class="c${i % 3}" data-w="${(Math.max(0, net) / max * 100).toFixed(1)}"></i></div>
+      <div class="person-stats">
+        <div><small>Bonuri</small><strong>${num(receipts)}</strong></div>
+        <div><small>Bon mediu</small><strong>${lei(avg)}</strong></div>
+        <div><small>Produse</small><strong>${num(r.items)}</strong></div>
+        <div><small>Pe zi</small><strong>${lei(Number(r.days) ? net / Number(r.days) : 0)}</strong></div>
+        <div><small>Retururi</small><strong>${num(r.returns)}</strong></div>
+      </div>
+    </section>`;
+  }).join("")}</div><p class="est-note">Procentul de lângă sumă: față de perioada anterioară de aceeași lungime.</p>`;
 }
 
 function renderSoon(tab) {
@@ -518,10 +720,21 @@ document.addEventListener("click", (e) => {
   if (tab) { state.tab = tab.dataset.tab; state.drawn = false; render(); window.scrollTo({ top: 0 }); history.replaceState(null, "", "#" + state.tab); return; }
   const store = e.target.closest("[data-store]");
   if (store) { state.store = store.dataset.store; state.drawn = false; prevValues.clear(); renderStoreFilter(); render(); return; }
+  const pt = e.target.closest("[data-period-type]");
+  if (pt) { state.period = { type: pt.dataset.periodType, offset: 0 }; state.productShowAll = false; render(); return; }
+  const ps = e.target.closest("[data-period-step]");
+  if (ps) { const st = Number(ps.dataset.periodStep); state.period.offset = st === 0 ? 0 : Math.min(0, state.period.offset + st); state.productShowAll = false; render(); return; }
+  const sort = e.target.closest("[data-product-sort]");
+  if (sort) { state.productSort = sort.dataset.productSort; document.querySelectorAll("[data-product-sort]").forEach((b) => b.setAttribute("aria-pressed", b === sort)); $("#product-list").innerHTML = productListHtml(); return; }
+  if (e.target.closest("[data-action=show-all-products]")) { state.productShowAll = true; $("#product-list").innerHTML = productListHtml(); return; }
   const receipt = e.target.closest("[data-receipt]");
   if (receipt) { state.openReceipt = state.openReceipt === receipt.dataset.receipt ? null : receipt.dataset.receipt; render(); return; }
   if (e.target.closest("[data-action=refresh]") || e.target.closest("#live-pill")) { refresh(); return; }
   if (e.target.closest("#logout-btn")) logout();
+});
+
+document.addEventListener("input", (e) => {
+  if (e.target.id === "product-search") { state.productQuery = e.target.value; state.productShowAll = false; $("#product-list").innerHTML = productListHtml(); }
 });
 
 document.addEventListener("keydown", (e) => {
