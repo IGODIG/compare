@@ -501,7 +501,7 @@ function todayModel() {
   // Month and goal
   const month = today.slice(0, 7);
   const monthNet = aggregate(base.filter((t) => t.date.startsWith(month))).net + agg.net;
-  const goal = state.goals ? (state.goals[month] || state.goals.default || 0) : 0;
+  const goal = goalFor(month, state.store);
   const daysInMonth = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0).getDate();
   const daysLeft = daysInMonth - Number(today.slice(8, 10)) + 1;
   const neededPerDay = goal > monthNet ? (goal - monthNet) / daysLeft : 0;
@@ -642,20 +642,67 @@ function renderDayChart(m) {
   </section>`;
 }
 
+// Goals: per store as "<period>@<store>" (month-specific, else the store's
+// default). The total is the sum of the stores; without store goals, the
+// shop-wide goal is used.
+function storeGoal(ym, store) {
+  const g = state.goals || {};
+  return g[ym + "@" + store] ?? g["default@" + store] ?? 0;
+}
+function goalStores() {
+  return [...new Set(Object.keys(state.goals || {}).filter((k) => k.includes("@")).map((k) => k.split("@")[1]))];
+}
+function goalFor(ym, store = "all") {
+  if (!state.goals) return 0;
+  if (store !== "all") return storeGoal(ym, store);
+  const stores = goalStores();
+  if (stores.length) return stores.reduce((s, st) => s + storeGoal(ym, st), 0);
+  return state.goals[ym] ?? state.goals.default ?? 0;
+}
+function knownStores() {
+  const names = new Set(goalStores());
+  for (const r of state.daily || []) if (r.store && r.store !== "—") names.add(r.store);
+  for (const t of state.live?.transactions || []) if (t.store && t.store !== "—") names.add(t.store);
+  return [...names].sort((a, b) => a.localeCompare(b, "ro"));
+}
+function monthNetByStore(ym, today) {
+  const by = new Map();
+  for (const r of state.daily || []) if (r.date.startsWith(ym) && r.date < today) by.set(r.store, (by.get(r.store) || 0) + Number(r.net || 0));
+  for (const t of state.live?.transactions || []) by.set(t.store, (by.get(t.store) || 0) + (t.type === "return" ? -1 : 1) * Math.abs(Number(t.price) || 0));
+  return by;
+}
+
 function renderPlan() {
   const { date: today } = chisinauNow();
   const month = today.slice(0, 7);
-  const goal = state.goals ? (state.goals[month] || state.goals.default || 0) : 0;
-  const own = state.goals?.[month];
+  const stores = knownStores(), done = monthNetByStore(month, today);
+  const monthName = new Intl.DateTimeFormat("ro-MD", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month + "-15T12:00:00Z"));
+  const anyOwn = stores.some((st) => state.goals?.[month + "@" + st] != null);
+  const total = stores.reduce((s, st) => s + storeGoal(month, st), 0), totalDone = stores.reduce((s, st) => s + (done.get(st) || 0), 0);
+  const rows = stores.map((st, i) => {
+    const g = storeGoal(month, st), d = done.get(st) || 0, p = g ? Math.min(100, d / g * 100) : 0;
+    return `<div class="goal-store">
+      <div class="goal-store-head"><b>${esc(st)}</b><span class="muted">${lei(d)} realizat${g ? ` · <b class="${p >= 100 ? "up" : ""}">${p.toFixed(0)}%</b>` : ""}</span></div>
+      <label class="goal-input"><input type="number" inputmode="numeric" min="0" step="500" data-goal-store="${esc(st)}" value="${g || ""}" placeholder="obiectiv în lei"><span>L</span></label>
+      <div class="bar"><i class="c${i % 3}" style="width:${p.toFixed(1)}%"></i></div>
+    </div>`;
+  }).join("");
+  const tp = total ? Math.min(100, totalDone / total * 100) : 0;
   return `
   <section class="card plan-card">
-    <h2>Obiectiv lunar</h2>
-    <p class="muted">Se salvează în baza MAGNET și apare la fel pe toate dispozitivele.</p>
-    <form id="goal-form" class="goal-form">
-      <label>Suma (lei)<input id="goal-amount" type="number" inputmode="numeric" min="1" step="500" value="${goal || ""}" placeholder="ex. 150000" required></label>
-      <label class="check"><input type="checkbox" id="goal-month-only" ${own ? "checked" : ""}> Doar pentru luna aceasta</label>
-      <button type="submit" class="btn-primary">Salvează</button>
-      <p class="muted" id="goal-status">${own ? "Luna aceasta are un obiectiv separat." : goal ? "Obiectivul se aplică fiecărei luni." : ""}</p>
+    <div class="card-head"><h2>Obiectiv lunar · ${esc(monthName)}</h2></div>
+    <p class="muted">Pui obiectivul fiecărui magazin. Totalul e suma lor. Se salvează în baza MAGNET, la fel pe toate dispozitivele.</p>
+    <form id="goal-form" class="goal-form wide-form">
+      ${rows || `<p class="muted">Se încarcă magazinele…</p>`}
+      <div class="goal-total">
+        <div class="goal-store-head"><b>Total magazine</b><span class="muted">${lei(totalDone)} realizat${total ? ` · <b>${tp.toFixed(0)}%</b>` : ""}</span></div>
+        <div class="goal-total-value" id="goal-total">${total ? lei(total) : "—"}</div>
+        <div class="bar"><i class="c1" style="width:${tp.toFixed(1)}%"></i></div>
+      </div>
+      <label class="check"><input type="checkbox" id="goal-month-only" ${anyOwn ? "checked" : ""}> Doar pentru ${esc(monthName)}</label>
+      <p class="muted small-note">Nebifat: obiectivele se aplică fiecărei luni.</p>
+      <button type="submit" class="btn-primary">Salvează obiectivele</button>
+      <p class="muted" id="goal-status"></p>
     </form>
   </section>
   <section class="card soon"><h2>Prognoza anului</h2><p>Se mută aici în pasul următor. Până atunci e în dashboard-ul complet, tab-ul „Prognoză”.</p><a class="btn-ghost" href="../?dashboard">Deschide dashboard-ul complet</a></section>`;
@@ -699,16 +746,21 @@ document.addEventListener("submit", async (e) => {
   }
   if (e.target.id === "goal-form") {
     e.preventDefault();
-    const amount = Number($("#goal-amount").value), status = $("#goal-status");
+    const status = $("#goal-status"), btn = e.target.querySelector("button[type=submit]");
     const period = $("#goal-month-only").checked ? chisinauNow().date.slice(0, 7) : "default";
-    status.textContent = "Se salvează…";
+    const inputs = [...document.querySelectorAll("[data-goal-store]")].filter((i) => Number(i.value) > 0);
+    if (!inputs.length) { status.textContent = "Completează obiectivul cel puțin pentru un magazin."; return; }
+    status.textContent = "Se salvează…"; btn.disabled = true;
     try {
-      const res = await fetch(API + "?action=goals", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify({ period, amount }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Nu s-a putut salva.");
-      state.goals = Object.fromEntries((data.goals || []).map((g) => [g.period, Number(g.amount)]));
-      status.textContent = "Salvat ✓";
-    } catch (err) { status.textContent = err.message + " Obiectivul NU a fost salvat."; }
+      for (const input of inputs) {
+        const res = await fetch(API + "?action=goals", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify({ period, store: input.dataset.goalStore, amount: Number(input.value) }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Nu s-a putut salva.");
+        state.goals = Object.fromEntries((data.goals || []).map((g) => [g.period, Number(g.amount)]));
+      }
+      render();
+      $("#goal-status").textContent = "Salvat ✓";
+    } catch (err) { status.textContent = err.message + " Obiectivele NU au fost salvate complet."; btn.disabled = false; }
   }
 });
 
@@ -731,6 +783,11 @@ document.addEventListener("click", (e) => {
 });
 
 document.addEventListener("input", (e) => {
+  if (e.target.matches?.("[data-goal-store]")) {
+    const sum = [...document.querySelectorAll("[data-goal-store]")].reduce((s, i) => s + (Number(i.value) || 0), 0);
+    $("#goal-total").textContent = sum ? lei(sum) : "—";
+    return;
+  }
   if (e.target.id === "product-search") { state.productQuery = e.target.value; state.productShowAll = false; $("#product-list").innerHTML = productListHtml(); }
 });
 
