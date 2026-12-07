@@ -37,7 +37,7 @@ const TABS = [
   ["sales", "Vânzări", '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'],
   ["team", "Angajați", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.3 1.9 5 5.4"/>'],
   ["plan", "Plan", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'],
-  ["taxes", "Taxe / Cheltuieli", '<path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 6v.01M8 12v.01M8 18v.01"/>'],
+  ["taxes", "Taxe", '<path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 6v.01M8 12v.01M8 18v.01"/>'],
   ["settings", "Setări", '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
 ];
 
@@ -269,7 +269,7 @@ function renderSalesFrame() {
   return `<iframe id="dash-frame" data-tab="sales" class="dash-frame" src="../?dashboard&embed=1&r=${FRAME_STAMP}" title="Dashboard vânzări" loading="eager"></iframe>`;
 }
 function renderTaxesFrame() {
-  return `<iframe id="taxes-frame" data-tab="taxes" class="dash-frame" src="../taxe/?embed=1" title="Taxe și cheltuieli MAGNET" loading="eager"></iframe>`;
+  return `<iframe id="taxes-frame" data-tab="taxes" class="dash-frame" src="../taxe/?embed=1" title="Taxe MAGNET" loading="eager"></iframe>`;
 }
 function bindTaxesFrame() {
   const frame = $("#taxes-frame");
