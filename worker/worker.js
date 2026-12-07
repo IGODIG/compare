@@ -753,13 +753,17 @@ async function handleTaxes(request, url, env) {
     if (b.action === "save") {
       const id = String(b.id || crypto.randomUUID()).slice(0, 80);
       const title = String(b.title || "").trim().slice(0, 160);
-      const category = String(b.category || "Cheltuieli").slice(0, 60);
+      const allowedCategories = ["Declarații fiscale","Taxe locale","Angajați","Cheltuieli","Furnizori","Documente pentru contabil"];
+      const category = allowedCategories.includes(b.category) ? b.category : "Cheltuieli";
       const frequency = ["monthly","quarterly","semiannual","once"].includes(b.frequency) ? b.frequency : "once";
       const due = String(b.due_date || "");
-      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return json({ error: "Completează denumirea și termenul." }, 400);
+      const amount = Number(b.amount);
+      const store = ["all","Magazin 1","Magazin 2"].includes(b.store) ? b.store : "all";
+      if (!title || !validDate(due)) return json({ error: "Completează denumirea și un termen calendaristic valid." }, 400);
+      if (!Number.isFinite(amount) || amount < 0 || amount > 100000000) return json({ error: "Suma trebuie să fie între 0 și 100.000.000 MDL." }, 400);
       const status = ["todo","submitted","paid"].includes(b.status) ? b.status : "todo";
       await env.DB.prepare("INSERT INTO tax_obligations (id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET title=excluded.title,category=excluded.category,frequency=excluded.frequency,due_date=excluded.due_date,amount=excluded.amount,store=excluded.store,status=excluded.status,submitted_at=excluded.submitted_at,paid_at=excluded.paid_at,notes=excluded.notes,updated_at=CURRENT_TIMESTAMP")
-        .bind(id,title,category,frequency,due,Math.max(0,Number(b.amount)||0),String(b.store||"all").slice(0,80),status,b.submitted_at||null,b.paid_at||null,String(b.notes||"").slice(0,500)).run();
+        .bind(id,title,category,frequency,due,amount,store,status,b.submitted_at||null,b.paid_at||null,String(b.notes||"").slice(0,500)).run();
     } else if (b.action === "delete") {
       await env.DB.prepare("DELETE FROM tax_obligations WHERE id = ?").bind(String(b.id || "")).run();
     }
