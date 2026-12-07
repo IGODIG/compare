@@ -459,3 +459,6 @@ a.footer-dashboard-link{text-decoration:none}
 .dashboard-date-presets{padding:4px 12px 6px;scroll-padding:0 12px}
 .dashboard-date-presets button:hover{transform:none}
 @media (hover:none){.dashboard-page button:hover{transform:none;box-shadow:none}}
+/* Daily trend: bar width follows how many days are shown (wide for a week, thin for a month) */
+.trend-fit .dashboard-bar{width:64%;max-width:clamp(8px,calc(620px / var(--n)),72px);border-radius:6px 6px 2px 2px}
+@media(max-width:640px){.trend-fit .dashboard-bar{width:70%;max-width:clamp(5px,calc(300px / var(--n)),44px)}}
