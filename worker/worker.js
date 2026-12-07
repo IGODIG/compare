@@ -739,6 +739,17 @@ async function ensureTaxTables(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS tax_obligations (id TEXT PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL, frequency TEXT NOT NULL DEFAULT 'once', due_date TEXT NOT NULL, amount REAL NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT 'all', status TEXT NOT NULL DEFAULT 'todo', submitted_at TEXT, paid_at TEXT, notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_tax_obligations_due ON tax_obligations(due_date, status)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS tax_payroll (employee_key TEXT PRIMARY KEY, display_name TEXT NOT NULL, gross REAL NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const obligationCols = await db.prepare("PRAGMA table_info(tax_obligations)").all();
+  const obligationNames = new Set((obligationCols.results || []).map(x => x.name));
+  for (const [name, sql] of [
+    ["submit_due_date", "ALTER TABLE tax_obligations ADD COLUMN submit_due_date TEXT"],
+    ["payment_due_date", "ALTER TABLE tax_obligations ADD COLUMN payment_due_date TEXT"],
+    ["fiscal_period", "ALTER TABLE tax_obligations ADD COLUMN fiscal_period TEXT NOT NULL DEFAULT ''"],
+    ["document_ref", "ALTER TABLE tax_obligations ADD COLUMN document_ref TEXT NOT NULL DEFAULT ''"]
+  ]) if (!obligationNames.has(name)) await db.prepare(sql).run();
+  const payrollCols = await db.prepare("PRAGMA table_info(tax_payroll)").all();
+  const payrollNames = new Set((payrollCols.results || []).map(x => x.name));
+  if (!payrollNames.has("personal_exemption")) await db.prepare("ALTER TABLE tax_payroll ADD COLUMN personal_exemption REAL NOT NULL DEFAULT 29700").run();
 }
 async function handleTaxes(request, url, env) {
   // Safety gate: this branch frontend calls the live API. Keep the module inert
@@ -753,35 +764,39 @@ async function handleTaxes(request, url, env) {
       const staff = await staffConfig(env);
       const allowed = new Map(staff.filter(p => p.role !== "admin" && p.role !== "extra").map(p => [p.code, p.name]));
       const stmts = people.filter(p => allowed.has(String(p.id))).map(p =>
-        env.DB.prepare("INSERT INTO tax_payroll (employee_key, display_name, gross, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(employee_key) DO UPDATE SET display_name=excluded.display_name, gross=excluded.gross, updated_at=CURRENT_TIMESTAMP")
-          .bind(String(p.id), allowed.get(String(p.id)), Math.max(0, Math.min(1000000, Number(p.gross) || 0))));
+        env.DB.prepare("INSERT INTO tax_payroll (employee_key, display_name, gross, personal_exemption, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(employee_key) DO UPDATE SET display_name=excluded.display_name, gross=excluded.gross, personal_exemption=excluded.personal_exemption, updated_at=CURRENT_TIMESTAMP")
+          .bind(String(p.id), allowed.get(String(p.id)), Math.max(0, Math.min(1000000, Number(p.gross) || 0)), Math.max(0, Math.min(1000000, Number(p.personal_exemption ?? 29700) || 0))));
       if (stmts.length) await env.DB.batch(stmts);
-      const rows = await env.DB.prepare("SELECT employee_key AS id, display_name AS name, gross FROM tax_payroll ORDER BY employee_key").all();
+      const rows = await env.DB.prepare("SELECT employee_key AS id, display_name AS name, gross, personal_exemption FROM tax_payroll ORDER BY employee_key").all();
       return json({ people: rows.results || [] });
     }
     if (b.action === "save") {
       const id = String(b.id || crypto.randomUUID()).slice(0, 80);
       const title = String(b.title || "").trim().slice(0, 160);
-      const allowedCategories = ["Declarații fiscale","Taxe locale","Angajați","Cheltuieli","Furnizori","Documente pentru contabil"];
+      const allowedCategories = ["Declarații fiscale","Taxe locale","Salubrizare","Angajați","Cheltuieli","Furnizori","Documente pentru contabil"];
       const category = allowedCategories.includes(b.category) ? b.category : "Cheltuieli";
       const frequency = ["monthly","quarterly","semiannual","once"].includes(b.frequency) ? b.frequency : "once";
-      const due = String(b.due_date || "");
+      const submitDue = String(b.submit_due_date || "");
+      const paymentDue = String(b.payment_due_date || "");
+      const due = String(b.due_date || paymentDue || submitDue || "");
+      const fiscalPeriod = String(b.fiscal_period || "").slice(0, 40);
+      const documentRef = String(b.document_ref || "").slice(0, 300);
       const amount = Number(b.amount);
       const knownStores = await env.DB.prepare("SELECT name FROM stores WHERE name IS NOT NULL AND name <> '' AND name <> '—'").all();
       const store = b.store === "all" || (knownStores.results || []).some(x => x.name === b.store) ? String(b.store || "all") : "all";
-      if (!title || !validDate(due)) return json({ error: "Completează denumirea și un termen calendaristic valid." }, 400);
+      if (!title || !validDate(due) || (submitDue && !validDate(submitDue)) || (paymentDue && !validDate(paymentDue))) return json({ error: "Completează denumirea și termene calendaristice valide." }, 400);
       if (!Number.isFinite(amount) || amount < 0 || amount > 100000000) return json({ error: "Suma trebuie să fie între 0 și 100.000.000 MDL." }, 400);
       const status = ["todo","submitted","paid"].includes(b.status) ? b.status : "todo";
       const submittedAt = status === "submitted" && validDate(b.submitted_at) ? b.submitted_at : null;
       const paidAt = status === "paid" && validDate(b.paid_at) ? b.paid_at : null;
-      await env.DB.prepare("INSERT INTO tax_obligations (id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET title=excluded.title,category=excluded.category,frequency=excluded.frequency,due_date=excluded.due_date,amount=excluded.amount,store=excluded.store,status=excluded.status,submitted_at=excluded.submitted_at,paid_at=excluded.paid_at,notes=excluded.notes,updated_at=CURRENT_TIMESTAMP")
-        .bind(id,title,category,frequency,due,amount,store,status,submittedAt,paidAt,String(b.notes||"").slice(0,500)).run();
+      await env.DB.prepare("INSERT INTO tax_obligations (id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes,submit_due_date,payment_due_date,fiscal_period,document_ref,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET title=excluded.title,category=excluded.category,frequency=excluded.frequency,due_date=excluded.due_date,amount=excluded.amount,store=excluded.store,status=excluded.status,submitted_at=excluded.submitted_at,paid_at=excluded.paid_at,notes=excluded.notes,submit_due_date=excluded.submit_due_date,payment_due_date=excluded.payment_due_date,fiscal_period=excluded.fiscal_period,document_ref=excluded.document_ref,updated_at=CURRENT_TIMESTAMP")
+        .bind(id,title,category,frequency,due,amount,store,status,submittedAt,paidAt,String(b.notes||"").slice(0,500),submitDue||null,paymentDue||null,fiscalPeriod,documentRef).run();
     } else if (b.action === "delete") {
       await env.DB.prepare("DELETE FROM tax_obligations WHERE id = ?").bind(String(b.id || "")).run();
     }
   }
   const [items, people, chats, staff, stores] = await Promise.all([
-    env.DB.prepare("SELECT id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes FROM tax_obligations ORDER BY due_date,category,title").all(),
+    env.DB.prepare("SELECT id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes,submit_due_date,payment_due_date,fiscal_period,document_ref FROM tax_obligations ORDER BY due_date,category,title").all(),
     env.DB.prepare("SELECT employee_key AS id,display_name AS name,gross FROM tax_payroll ORDER BY employee_key").all(),
     getSetting(env.DB,"telegram_chats",[]),
     staffConfig(env),
