@@ -411,3 +411,15 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .est-how ul{margin:8px 0;padding-left:18px;display:grid;gap:4px}.est-how p{margin:0}
 /* Same spacing between cards on every tab */
 #view>.card+.card,#view>.card+section,#view>section+.card,#view>section+section{margin-top:14px}
+.adm-tag{font-style:normal;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#ff6b9d33;color:#ff8fb6;margin-left:4px}.pay-days td:nth-child(2)>small+*{margin-top:6px}
+.staff-rows{display:grid;gap:8px}
+.staff-row{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 46px 12px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel-2)}
+.staff-row label{display:grid;gap:4px;min-width:0}.staff-row small{font-size:11px;font-weight:700;color:var(--muted)}
+.staff-row input,.staff-row select{min-height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;min-width:0;width:100%}
+.staff-row label:first-child{grid-column:1/-1}
+.staff-row .s-alias{grid-column:1/-1}
+.staff-row .s-del{position:absolute;top:10px;right:10px;width:30px;height:30px;padding:0;border-radius:8px}
+@media(min-width:900px){.staff-row{grid-template-columns:1.6fr .6fr 1.1fr .8fr .9fr 1.3fr}.staff-row label:first-child,.staff-row .s-alias{grid-column:auto}}
+.staff-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.staff-actions .btn-primary,.staff-actions .btn-ghost{min-height:44px;padding:0 16px}
+.staff-warn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#3a2a10;border:1px solid #ffd40055;font-size:13px}

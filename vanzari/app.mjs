@@ -539,41 +539,34 @@ async function loadPayroll() {
   if (state.tab === "team") render();
 }
 function payrollModel(data, store) {
+  // Who worked = who sold in CloudShop (seller account on the receipts), mapped to
+  // the staff list from Setări (name + aliases). Admins are shown, never paid.
   const rule = data.rules[store] || { daily: 0, percent: 0 }, levels = data.levels, B = data.levelBonus;
+  const norm = (x) => String(x || "").trim().toUpperCase();
+  const idx = new Map();
+  for (const p of data.staffList || []) for (const n of [p.name, ...(p.aliases || [])]) if (n) idx.set(norm(n), p);
   const byDay = new Map();
   for (const r of data.rows.filter((r) => r.store === store)) {
     if (!byDay.has(r.date)) byDay.set(r.date, { date: r.date, net: 0, people: [] });
     const d = byDay.get(r.date); d.net += Number(r.net) || 0;
-    if (Number(r.receipts) > 0) d.people.push({ name: r.employee || "—", net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
-  }
-  // The schedule (grafic) decides who worked; receipts only give sales and shift times.
-  const sched = new Map((data.schedule || []).filter((e) => e.store === store).map((e) => [e.date, e.code]));
-  for (const d of byDay.values()) {
-    const code = sched.get(d.date);
-    if (code && data.staff?.[code]) {
-      const times = d.people.map((q) => [q.first, q.last]).flat().filter(Boolean).sort();
-      d.people = d.people.length ? [{ name: data.staff[code], net: d.net, receipts: d.people.reduce((a, q) => a + q.receipts, 0), first: times[0], last: times[times.length - 1] }] : [];
+    if (Number(r.receipts) > 0) {
+      const st = idx.get(norm(r.employee));
+      d.people.push({ name: st?.name || r.employee || "—", admin: st?.role === "admin", pct: st ? st.percent : rule.percent, net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
     }
   }
   const days = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => d.people.length);
   const emp = new Map();
-  // Admin days (Alina) are not paid as consultant shifts: shown in pontaj, no salary.
-  const roles = data.roles || { A: "Admin" };
-  // Months without a schedule use the CloudShop seller name: match admins by name too.
-  const adminNames = Object.keys(roles).map((c) => (data.staff?.[c] || "").toLocaleLowerCase("ro")).filter(Boolean);
-  const isAdminName = (n) => adminNames.some((a) => String(n || "").toLocaleLowerCase("ro").includes(a));
   for (const d of days) {
-    if (!sched.has(d.date)) { const rest = d.people.filter((q) => !isAdminName(q.name)); d.adminOnly = !rest.length && d.people.length > 0; if (rest.length) d.people = rest; }
-    d.admin = !!roles[sched.get(d.date)] || !!d.adminOnly;
     d.level = levels.filter((v) => d.net >= v).length;
-    d.pct = data.percents?.[sched.get(d.date)] ?? rule.percent;
-    d.fixed = rule.daily; d.share = d.net * d.pct / 100; d.bonus = d.level * B; d.pay = d.fixed + d.share + d.bonus;
-    if (d.admin) { d.fixed = d.share = d.bonus = d.pay = 0; continue; }
-    const n = d.people.length;
-    for (const p of d.people) {
-      if (!emp.has(p.name)) emp.set(p.name, { name: p.name, days: 0, shared: 0, own: 0, fixed: 0, share: 0, bonus: 0, pay: 0 });
-      const e = emp.get(p.name); e.days += 1; if (n > 1) e.shared += 1; e.own += p.net;
-      e.fixed += d.fixed / n; e.share += d.share / n; e.bonus += d.bonus / n; e.pay += d.pay / n;
+    const paidPeople = d.people.filter((q) => !q.admin), n = paidPeople.length;
+    d.admin = n === 0;
+    d.fixed = d.share = d.bonus = d.pay = 0;
+    for (const q of paidPeople) {
+      const fixed = rule.daily / n, share = d.net * q.pct / 100 / n, bonus = d.level * B / n;
+      d.fixed += fixed; d.share += share; d.bonus += bonus; d.pay += fixed + share + bonus;
+      if (!emp.has(q.name)) emp.set(q.name, { name: q.name, days: 0, shared: 0, own: 0, fixed: 0, share: 0, bonus: 0, pay: 0 });
+      const e = emp.get(q.name); e.days += 1; if (n > 1) e.shared += 1; e.own += q.net;
+      e.fixed += fixed; e.share += share; e.bonus += bonus; e.pay += fixed + share + bonus;
     }
   }
   const paid = days.filter((d) => !d.admin);
@@ -601,12 +594,12 @@ function renderPayroll() {
   const dl = (iso) => new Intl.DateTimeFormat("ro-MD", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
   const hm = (t) => (t || "").slice(0, 5);
   const empRows = m.employees.map((e) => `<tr><td><b>${esc(e.name)}</b>${e.shared ? `<small>${e.shared} ${e.shared === 1 ? "zi împărțită" : "zile împărțite"}</small>` : ""}</td><td data-l="Zile">${e.days}</td><td data-l="Fix">${lei(e.fixed)}</td><td data-l="%">${lei(e.share)}</td><td data-l="Bonus">${lei(e.bonus)}</td><td data-l="De plată"><b class="pay-amt">${lei(e.pay)}</b></td></tr>`).join("");
-  const dayRows = m.days.slice().reverse().map((x) => `<tr><td><b>${esc(dl(x.date))}</b></td><td>${x.people.map((q) => `${esc(q.name)} <small>${hm(q.first)}–${hm(q.last)}</small>`).join("<br>")}</td><td class="num">${lei(x.net)}</td><td class="num">${d.bonusEnabled !== false && x.level ? "★".repeat(x.level) : "—"}</td><td class="num">${x.admin ? '<small class="muted">Admin</small>' : `<b>${lei(x.pay)}</b>`}</td></tr>`).join("");
+  const dayRows = m.days.slice().reverse().map((x) => `<tr><td><b>${esc(dl(x.date))}</b></td><td>${x.people.map((q) => `${esc(q.name)}${q.admin ? ' <em class="adm-tag">Admin</em>' : ""} <small>${hm(q.first)}–${hm(q.last)}</small>`).join("")}</td><td class="num">${lei(x.net)}</td><td class="num">${d.bonusEnabled !== false && x.level ? "★".repeat(x.level) : "—"}</td><td class="num">${x.admin ? '<small class="muted">Admin</small>' : `<b>${lei(x.pay)}</b>`}</td></tr>`).join("");
   return head + `
   <section class="card">
     <div class="pay-total"><span>Total salarii ${esc(p.store)}</span><b>${lei(m.total.pay)}</b><small>${m.paidDays} zile × ${lei(r.daily)} + % din ${lei(m.total.net)}${d.bonusEnabled === false ? "" : " + bonus " + lei(m.total.bonus)}</small></div>
     <div class="table-wrap"><table class="pay-table"><thead><tr><th>Consultant</th><th>Zile</th><th>Fix</th><th>%</th><th>Bonus</th><th>De plată</th></tr></thead><tbody>${empRows || `<tr><td colspan="6" class="muted">Nicio tură în luna aceasta.</td></tr>`}</tbody></table></div>
-    <p class="muted pay-note">Ziua se pontează când există bonuri. Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${Object.entries(d.percents || {}).map(([c, v]) => esc(d.staff[c] || c) + " " + v + "%").join(", ")}; altfel ${r.percent}%) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
+    <p class="muted pay-note">Pontajul vine din CloudShop: cine a vândut în ziua respectivă (contul de pe bon). Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(d.staffList || []).filter((q) => q.role !== "admin").map((q) => esc(q.name) + " " + q.percent + "%").join(", ")}) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
   </section>
   <section class="card">
     <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>
@@ -619,7 +612,8 @@ async function loadBonus() {
   // Load once per visit; an error must not trigger another load on every render.
   state.pay.bonusLoading = true; state.pay.bonusTried = true;
   try {
-    const [b, p] = await Promise.all([api({ action: "bonus" }), api({ action: "staff-pins" }).catch(() => null)]);
+    const [b, p, st] = await Promise.all([api({ action: "bonus" }), api({ action: "staff-pins" }).catch(() => null), api({ action: "staff" }).catch(() => null)]);
+    state.pay.staffCfg = Array.isArray(st?.staff) ? st : null;
     state.pay.bonus = Array.isArray(b?.levels) ? b : null;
     state.pay.pins = p?.staff ? p : null;
   } catch (err) { state.pay.bonusMsg = err.message; }
@@ -645,8 +639,40 @@ async function savePin(body) {
   if (!res.ok) throw new Error(j.error || "Eroare " + res.status);
   state.pay.pins = j;
 }
+function renderStaff() {
+  const c = state.pay.staffCfg; if (!c) return "";
+  const rows = state.pay.staffDraft ||= c.staff.map((p) => ({ ...p, aliases: (p.aliases || []).join(", ") }));
+  const sellers = c.sellers || [];
+  const known = new Set(rows.flatMap((p) => [p.name, ...String(p.aliases).split(",")].map((x) => x.trim().toUpperCase())));
+  const unmapped = sellers.filter((x) => x.name && !known.has(String(x.name).toUpperCase()));
+  return `<section class="card"><div class="card-head"><h2 class="pay-h">Consultanți</h2></div>
+    <p class="muted pay-note" style="margin:0 0 10px">Fiecare persoană e legată de contul ei din CloudShop (numele de pe bon). Pontajul și salariul se calculează după cine a vândut. Numele apare pe pagina consultanților exact ca în CloudShop.</p>
+    <datalist id="cs-sellers">${sellers.map((x) => `<option value="${esc(x.name)}">`).join("")}</datalist>
+    <form id="staff-form" class="staff-rows">
+      ${rows.map((p, i) => `<div class="staff-row" data-i="${i}">
+        <label><small>Cont CloudShop</small><input name="name" list="cs-sellers" value="${esc(p.name)}" required></label>
+        <label class="s-code"><small>Literă grafic</small><input name="code" maxlength="1" value="${esc(p.code)}" required></label>
+        <label class="s-role"><small>Rol</small><select name="role"><option value="consultant"${p.role !== "admin" ? " selected" : ""}>Consultant</option><option value="admin"${p.role === "admin" ? " selected" : ""}>Admin (fără salariu)</option></select></label>
+        <label class="s-pct"><small>% din vânzări</small><input name="percent" type="number" min="0" max="50" step="0.5" value="${esc(p.percent)}"></label>
+        <label class="s-lvl"><small>Nivel</small><input name="level" value="${esc(p.level || "")}" placeholder="junior / middle"></label>
+        <label class="s-alias"><small>Și conturile (vechi)</small><input name="aliases" value="${esc(p.aliases)}" placeholder="ex. CONSULTANT"></label>
+        <button type="button" class="btn-ghost s-del" data-staff-del="${i}" aria-label="Șterge">✕</button>
+      </div>`).join("")}
+      <div class="staff-actions"><button type="button" class="btn-ghost" data-staff-add>+ Adaugă persoană</button><button type="submit" class="btn-primary">Salvează consultanții</button></div>
+    </form>
+    ${unmapped.length ? `<p class="staff-warn">Conturi din CloudShop fără persoană (ultimele 90 de zile): ${unmapped.map((x) => `<b>${esc(x.name)}</b> (${x.receipts} bonuri)`).join(", ")}. Adaugă-le la o persoană ca să intre în pontaj.</p>` : ""}
+    <p class="muted" id="staff-status">${esc(state.pay.staffMsg || "")}</p>
+  </section>`;
+}
+function readStaffForm() {
+  return [...document.querySelectorAll("#staff-form .staff-row")].map((r) => ({
+    name: r.querySelector("[name=name]").value, code: r.querySelector("[name=code]").value, role: r.querySelector("[name=role]").value,
+    percent: r.querySelector("[name=percent]").value, level: r.querySelector("[name=level]").value, aliases: r.querySelector("[name=aliases]").value,
+  }));
+}
 function renderSettings() {
-  return `${renderBonusSettings()}
+  return `${renderStaff()}
+  ${renderBonusSettings()}
   ${renderPins()}
   <section class="card"><div class="card-head"><h2 class="pay-h">Pagini</h2></div>
     <div class="settings-links">
@@ -772,6 +798,19 @@ document.addEventListener("submit", async (e) => {
     catch (err) { state.pay.pinMsg = err.message; }
     render(); return;
   }
+  if (e.target.id === "staff-form") {
+    e.preventDefault();
+    const list = readStaffForm().map((p) => ({ ...p, aliases: p.aliases.split(",").map((x) => x.trim()).filter(Boolean) }));
+    $("#staff-status").textContent = "Se salvează…";
+    try {
+      const res = await fetch(API + "?action=staff", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify({ staff: list }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "Eroare " + res.status);
+      state.pay.staffCfg = j; state.pay.staffDraft = null; state.pay.staffMsg = "Salvat ✓ — pontajul și pagina consultanților folosesc noile date."; state.pay.data = null;
+      [state.pay.pins] = await Promise.all([api({ action: "staff-pins" }).catch(() => state.pay.pins)]);
+    } catch (err) { state.pay.staffMsg = err.message; }
+    render(); return;
+  }
   if (e.target.id === "bonus-form") {
     e.preventDefault();
     const f = e.target, btn = f.querySelector("button");
@@ -868,6 +907,9 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (e.target.closest("[data-action=retry-settings]")) { state.pay.bonusTried = false; state.pay.bonusMsg = ""; render(); return; }
+  if (e.target.closest("[data-staff-add]")) { state.pay.staffDraft = [...readStaffForm(), { name: "", code: "", role: "consultant", percent: 5, level: "", aliases: "" }]; render(); return; }
+  const sdel = e.target.closest("[data-staff-del]");
+  if (sdel) { const list = readStaffForm(); list.splice(Number(sdel.dataset.staffDel), 1); state.pay.staffDraft = list; render(); return; }
   const pinRemove = e.target.closest("[data-pin-remove]");
   if (pinRemove) {
     const code = pinRemove.dataset.pinRemove;
