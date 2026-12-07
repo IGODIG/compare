@@ -131,9 +131,10 @@ function shiftRing(hrs, isToday, closed) {
   const p = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Chisinau" }).formatToParts(new Date());
   const now = Number(p.find((x) => x.type === "hour").value) + Number(p.find((x) => x.type === "minute").value) / 60;
   const frac = !isToday || closed ? 1 : Math.max(0, Math.min(1, (now - hrs[0]) / (hrs[1] - hrs[0])));
-  const left = Math.max(0, hrs[1] - now), r = 26, c = 2 * Math.PI * r;
-  const label = frac >= 1 ? "✓" : frac <= 0 ? hhmm(hrs[0]) : (left >= 1 ? Math.floor(left) + "h" : "") + Math.round((left % 1) * 60) + "m";
-  return `<div class="ring${frac >= 1 ? " done" : ""}" title="${Math.round(frac * 100)}% din tură"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="rb"/><circle cx="32" cy="32" r="${r}" class="rf" style="--c:${c.toFixed(1)};--o:${(c * (1 - frac)).toFixed(1)}"/></svg><span>${label}<small>${frac >= 1 ? "gata" : frac <= 0 ? "start" : "rămas"}</small></span></div>`;
+  const left = Math.max(0, hrs[1] - now), r = 42, c = 2 * Math.PI * r;
+  const h = Math.floor(left), m = Math.round((left - h) * 60);
+  const label = frac >= 1 ? "✓" : frac <= 0 ? hhmm(hrs[0]) : (h ? `${h}<i>h</i> ` : "") + `${m}<i>m</i>`;
+  return `<div class="ring${frac >= 1 ? " done" : ""}" title="${Math.round(frac * 100)}% din tură"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="rb"/><circle cx="50" cy="50" r="${r}" class="rf" style="--c:${c.toFixed(1)};--o:${(c * (1 - frac)).toFixed(1)}"/></svg><span><b>${label}</b><small>${frac >= 1 ? "tură gata" : frac <= 0 ? "începe" : "până la final"}</small></span></div>`;
 }
 // "DUMITRITA" → "Dumitrita" for the greeting (the tabs keep the CloudShop name).
 const niceName = (n) => String(n || "").toLowerCase().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase());
@@ -190,8 +191,8 @@ function render() {
     if (isToday) { const prev = state.lastLevel.get(state.person); if (prev != null && lvl > prev) celebrate(); state.lastLevel.set(state.person, lvl); }
     const title = isToday ? "Azi" : dayLabel(t.date, { weekday: "long", day: "numeric", month: "long" });
     todayHtml = `<section class="card today-card">
-    <div class="shift-head">${shiftRing(hrs, isToday, closed)}<div><h2>${esc(title)} · ${esc(t.store)}</h2><span class="muted">${hrs ? hhmm(hrs[0]) + "–" + hhmm(hrs[1]) + " · " : ""}${!isToday ? (t.worked ? "tură încheiată" : "fără vânzări") : closed ? "tura s-a închis" : t.worked ? "tura e deschisă" : "tura nu e deschisă încă"}</span></div></div>
-    <div class="today-net"><span data-count="day-${esc(state.person)}-${t.date}" data-value="${t.net}">${lei(t.net)}</span><small>vânzări</small></div>
+    <div class="shift-head"><div><h2>${esc(title)} · ${esc(t.store)}</h2><span class="muted">${hrs ? hhmm(hrs[0]) + "–" + hhmm(hrs[1]) + " · " : ""}${!isToday ? (t.worked ? "tură încheiată" : "fără vânzări") : closed ? "tura s-a închis" : t.worked ? "tura e deschisă" : "tura nu e deschisă încă"}</span></div></div>
+    <div class="today-row"><div class="today-net"><span data-count="day-${esc(state.person)}-${t.date}" data-value="${t.net}">${lei(t.net)}</span><small>vânzări</small></div>${shiftRing(hrs, isToday, closed)}</div>
     ${bonusOn ? `<div class="levels"><div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
       ${levels.map((v, i) => `<span class="mark${t.net >= v ? " hit" : ""}" style="left:${(v / top * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join("")}</div>
       <div class="ticks">${levels.map((v) => `<span style="left:${(v / top * 100).toFixed(2)}%">${(v / 1000).toLocaleString("ro-MD")}k</span>`).join("")}</div></div>
