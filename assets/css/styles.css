@@ -435,7 +435,7 @@ details.sec>div{margin-top:14px}
 .trend-summary{margin:4px 0 0;color:var(--dash-muted,#a4a9b2);font-size:13px}
 .trend-summary b{color:#fff}
 .trend-hint{margin:6px 0 0;font-size:11px;color:#7d838f}
-.trend-fit .dashboard-bar-item:last-child .bar-label{align-self:flex-end}.trend-fit .dashboard-bar-item:first-child .bar-label{align-self:flex-start}
+.trend-fit .bar-label{align-self:center}.trend-fit.dense .dashboard-bar-item:last-child .bar-label{align-self:flex-end}.trend-fit.dense .dashboard-bar-item:first-child .bar-label{align-self:flex-start}
 /* Embedded in the /vanzari app: dashboard only */
 .embed .hero,.embed .product-nav-band,.embed .site-footer{display:none!important}
 .embed body{background:#0f1012;padding:0;margin:0}
