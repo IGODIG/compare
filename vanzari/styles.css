@@ -36,7 +36,7 @@ button{cursor:pointer}
 .segmented button[aria-pressed=true]{background:var(--yellow);color:#111}
 
 /* Tabs: bottom bar on phones, top row on desktop */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);height:calc(var(--tabbar) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:rgba(18,19,22,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:calc(var(--tabbar) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:rgba(18,19,22,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:none;color:var(--muted);font-size:11px;font-weight:700}
 .tabs button[aria-current=page]{color:var(--yellow)}
 .tabs button[aria-current=page] svg{filter:drop-shadow(0 0 8px rgba(255,212,0,.35))}
