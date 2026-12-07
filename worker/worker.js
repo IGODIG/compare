@@ -760,7 +760,7 @@ async function handleTaxes(request, url, env) {
       const frequency = ["monthly","quarterly","semiannual","once"].includes(b.frequency) ? b.frequency : "once";
       const due = String(b.due_date || "");
       const amount = Number(b.amount);
-      const knownStores = await env.DB.prepare("SELECT name FROM stores WHERE name IS NOT NULL AND name <> ''").all();
+      const knownStores = await env.DB.prepare("SELECT name FROM stores WHERE name IS NOT NULL AND name <> '' AND name <> '—'").all();
       const store = b.store === "all" || (knownStores.results || []).some(x => x.name === b.store) ? String(b.store || "all") : "all";
       if (!title || !validDate(due)) return json({ error: "Completează denumirea și un termen calendaristic valid." }, 400);
       if (!Number.isFinite(amount) || amount < 0 || amount > 100000000) return json({ error: "Suma trebuie să fie între 0 și 100.000.000 MDL." }, 400);
@@ -776,7 +776,7 @@ async function handleTaxes(request, url, env) {
     env.DB.prepare("SELECT employee_key AS id,display_name AS name,gross FROM tax_payroll ORDER BY employee_key").all(),
     getSetting(env.DB,"telegram_chats",[]),
     staffConfig(env),
-    env.DB.prepare("SELECT DISTINCT name FROM stores WHERE name IS NOT NULL AND name <> '' ORDER BY name").all()
+    env.DB.prepare("SELECT DISTINCT name FROM stores WHERE name IS NOT NULL AND name <> '' AND name <> '—' ORDER BY name").all()
   ]);
   return json({ obligations: items.results || [], people: people.results || [], staff, stores: (stores.results || []).map(x => x.name), telegram: { configured: !!env.TELEGRAM_BOT_TOKEN, chats: chats.length } });
 }
