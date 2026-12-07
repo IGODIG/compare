@@ -46,7 +46,7 @@ function statutoryCalendar(y){
 }
 async function ensureStatutoryCalendar(){
  const existing=new Set((data.obligations||[]).map(x=>x.id));
- const obsolete=(data.obligations||[]).filter(x=>/^AUTO-TL13-S[12]-\\d{4}$/.test(x.id));
+ const obsolete=(data.obligations||[]).filter(x=>x.id.startsWith("AUTO-TL13-S1-")||x.id.startsWith("AUTO-TL13-S2-"));
  for(const item of obsolete) await api({action:"taxes"},{action:"delete",id:item.id});
  const missing=statutoryCalendar(year).filter(x=>!existing.has(x.id));
  for(const item of missing) await api({action:"taxes"},{action:"save",...item});
