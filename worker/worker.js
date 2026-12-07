@@ -785,8 +785,6 @@ async function sendTaxReminders(env) {
   const chats = await getSetting(env.DB, "telegram_chats", []);
   if (!chats.length) return;
   const today = dateInZone(new Date().toISOString());
-  const reminderKey = "tax_reminders_sent_" + today;
-  if (await getSetting(env.DB, reminderKey, false)) return;
   const tomorrow = addDays(today, 1);
   const rows = await env.DB.prepare("SELECT title,category,due_date,amount,store,status FROM tax_obligations WHERE due_date >= ? AND due_date <= ? AND status <> 'paid' ORDER BY due_date,category,title").bind(today, tomorrow).all();
   if (!rows.results?.length) return;
@@ -796,8 +794,18 @@ async function sendTaxReminders(env) {
     return "• <b>"+when+" · "+escHtml(x.title)+"</b> — "+money(x.amount)+" · "+escHtml(x.store==="all"?"MAGNET":x.store);
   });
   const message = heading+"\n"+lines.join("\n")+"\n\nVerifică depunerea și plata în dashboard: Taxe / Cheltuieli.";
-  for (const chat of chats) await telegram(env,"sendMessage",{chat_id:chat.id,text:message,parse_mode:"HTML",disable_web_page_preview:true}).catch(()=>{});
-  await setSetting(env.DB, reminderKey, true);
+  // Track delivery per chat: one failed Telegram destination must not suppress
+  // retries for that chat or prevent successful destinations from receiving duplicates.
+  for (const chat of chats) {
+    const deliveryKey = "tax_reminders_sent_" + today + "_" + String(chat.id);
+    if (await getSetting(env.DB, deliveryKey, false)) continue;
+    try {
+      await telegram(env,"sendMessage",{chat_id:chat.id,text:message,parse_mode:"HTML",disable_web_page_preview:true});
+      await setSetting(env.DB, deliveryKey, true);
+    } catch (_) {
+      // The hourly cron retries failed destinations later in the day.
+    }
+  }
 }
 
 
@@ -1105,7 +1113,8 @@ export default {
       return;
     }
     const local = timeInZone(new Date().toISOString());
-    if (local.slice(0,2) === "09" && local.slice(3,5) === "00") ctx.waitUntil(sendTaxReminders(env));
+    const localHour = Number(local.slice(0,2));
+    if (local.slice(3,5) === "00" && localHour >= 9 && localHour <= 17) ctx.waitUntil(sendTaxReminders(env));
     const mode = event.cron === "0 1 * * *" ? "month" : event.cron === "* * * * *" ? "live" : "hourly";
     ctx.waitUntil(syncRecent(env, mode));
   }
