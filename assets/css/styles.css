@@ -470,3 +470,8 @@ a.footer-dashboard-link{text-decoration:none}
 .analytics-panel .trend-summary{margin:6px 0 0;font-size:14px}
 .analytics-panel .analytics-note{margin:4px 0 0;font-size:12px;color:var(--dash-muted,#a4a9b2)}
 .dashboard-insight-grid.one{grid-template-columns:1fr!important}
+.range-past{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0;font-size:13px}
+.range-past .rp-label{color:var(--dash-muted,#a4a9b2);font-weight:700}
+.range-past .rp{padding:4px 10px;border-radius:999px;background:#20232a;border:1px solid #30343b}
+.range-past em{font-style:normal;font-weight:800;margin-left:4px}.range-past em.up{color:#34d399}.range-past em.down{color:#f87171}
+.range-past .muted{color:var(--dash-muted,#a4a9b2)}
