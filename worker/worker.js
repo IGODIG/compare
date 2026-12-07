@@ -769,8 +769,10 @@ async function handleTaxes(request, url, env) {
       if (!title || !validDate(due)) return json({ error: "Completează denumirea și un termen calendaristic valid." }, 400);
       if (!Number.isFinite(amount) || amount < 0 || amount > 100000000) return json({ error: "Suma trebuie să fie între 0 și 100.000.000 MDL." }, 400);
       const status = ["todo","submitted","paid"].includes(b.status) ? b.status : "todo";
+      const submittedAt = status === "submitted" && validDate(b.submitted_at) ? b.submitted_at : null;
+      const paidAt = status === "paid" && validDate(b.paid_at) ? b.paid_at : null;
       await env.DB.prepare("INSERT INTO tax_obligations (id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET title=excluded.title,category=excluded.category,frequency=excluded.frequency,due_date=excluded.due_date,amount=excluded.amount,store=excluded.store,status=excluded.status,submitted_at=excluded.submitted_at,paid_at=excluded.paid_at,notes=excluded.notes,updated_at=CURRENT_TIMESTAMP")
-        .bind(id,title,category,frequency,due,amount,store,status,b.submitted_at||null,b.paid_at||null,String(b.notes||"").slice(0,500)).run();
+        .bind(id,title,category,frequency,due,amount,store,status,submittedAt,paidAt,String(b.notes||"").slice(0,500)).run();
     } else if (b.action === "delete") {
       await env.DB.prepare("DELETE FROM tax_obligations WHERE id = ?").bind(String(b.id || "")).run();
     }
