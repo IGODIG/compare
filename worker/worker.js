@@ -539,10 +539,13 @@ async function handleStaff(request, env) {
     .bind(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).all().catch(() => ({ results: [] }));
   return json({ staff: await staffConfig(env), sellers: sellers.results || [] });
 }
-// Pay per store day from the receipts: the consultants who sold that day share
-// fixed + their percent of the store's day sales + level bonus (split if several).
-function dayPays(rows, staff, cfg, today) {
+// Pay per store day. The schedule (grafic) decides who worked: a store's
+// CloudShop account is shared by whoever stands at the till (e.g. MAGNET 2's
+// account), so the seller name is only used for days without a schedule.
+// Fixed + her percent of the store's day sales + level bonus (split if several).
+function dayPays(rows, staff, cfg, today, schedule = []) {
   const idx = staffByName(staff), days = new Map();
+  const sched = new Map(schedule.map(e => [e.date + "|" + e.store, e.code]));
   for (const r of rows) {
     if (r.date > today) continue;
     const k = r.date + "|" + r.store;
@@ -550,6 +553,10 @@ function dayPays(rows, staff, cfg, today) {
     const d = days.get(k); d.net += Number(r.net) || 0;
     const p = idx.get(normName(r.employee));
     if (p && p.role !== "admin" && Number(r.receipts) > 0) d.sellers.add(p.code);
+  }
+  for (const [k, d] of days) {
+    const code = sched.get(k), p = code && staff.find(x => x.code === code);
+    if (p) d.sellers = new Set(p.role === "admin" ? [] : [p.code]);
   }
   const r2 = (v) => Math.round(v * 100) / 100, out = {};
   for (const [k, d] of days) {
@@ -693,7 +700,7 @@ async function handleSalary(request, env) {
   const code = await staffFromPin(env, request.headers.get("X-Staff-Pin"));
   if (!code) return json({ ...base, locked: true, pinError: request.headers.get("X-Staff-Pin") ? "PIN greșit." : "" });
   // Her days = days she actually sold (CloudShop) + her planned shifts from the schedule.
-  const pay = dayPays(sellerRows, staff, cfg, today)[code] || {};
+  const pay = dayPays(sellerRows, staff, cfg, today, schedule)[code] || {};
   const mine = new Set([...Object.keys(pay), ...schedule.filter(e => e.code === code).map(e => e.date + "|" + e.store)]);
   const myStores = stores.map(st => ({ store: st.store, days: st.days.filter(d => mine.has(d.date + "|" + st.store)) }));
   return json({ ...base, me: code, worked: Object.keys(pay), levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, pay, updatedAt: updated?.at || null, stores: myStores });

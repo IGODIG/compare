@@ -554,6 +554,16 @@ function payrollModel(data, store) {
       d.people.push({ name: st?.name || r.employee || "—", admin: st?.role === "admin", pct: st?.percent ?? rule.percent, net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
     }
   }
+  // The schedule decides who is paid (a store's CloudShop account can be shared at the till);
+  // the receipts give sales and shift hours. A mismatch is flagged so the schedule can be fixed.
+  const byCode = new Map((data.staffList || []).map((p) => [p.code, p]));
+  const sched = new Map((data.schedule || []).filter((e) => e.store === store).map((e) => [e.date, e.code]));
+  for (const d of byDay.values()) {
+    const p = byCode.get(sched.get(d.date)); if (!p || !d.people.length) continue;
+    const sellers = d.people.map((q) => q.name), times = d.people.flatMap((q) => [q.first, q.last]).filter(Boolean).sort();
+    d.mismatch = !sellers.every((n) => n === p.name) ? sellers.join(", ") : "";
+    d.people = [{ name: p.name, admin: p.role === "admin", pct: p.percent ?? rule.percent, net: d.net, receipts: d.people.reduce((a, q) => a + q.receipts, 0), first: times[0], last: times[times.length - 1] }];
+  }
   const days = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => d.people.length);
   const emp = new Map();
   for (const d of days) {
@@ -594,12 +604,12 @@ function renderPayroll() {
   const dl = (iso) => new Intl.DateTimeFormat("ro-MD", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
   const hm = (t) => (t || "").slice(0, 5);
   const empRows = m.employees.map((e) => `<tr><td><b>${esc(e.name)}</b>${e.shared ? `<small>${e.shared} ${e.shared === 1 ? "zi împărțită" : "zile împărțite"}</small>` : ""}</td><td data-l="Zile">${e.days}</td><td data-l="Fix">${lei(e.fixed)}</td><td data-l="%">${lei(e.share)}</td><td data-l="Bonus">${lei(e.bonus)}</td><td data-l="De plată"><b class="pay-amt">${lei(e.pay)}</b></td></tr>`).join("");
-  const dayRows = m.days.slice().reverse().map((x) => `<tr><td><b>${esc(dl(x.date))}</b></td><td>${x.people.map((q) => `${esc(q.name)}${q.admin ? ' <em class="adm-tag">Admin</em>' : ""} <small>${hm(q.first)}–${hm(q.last)}</small>`).join("")}</td><td class="num">${lei(x.net)}</td><td class="num">${d.bonusEnabled !== false && x.level ? "★".repeat(x.level) : "—"}</td><td class="num">${x.admin ? '<small class="muted">Admin</small>' : `<b>${lei(x.pay)}</b>`}</td></tr>`).join("");
+  const dayRows = m.days.slice().reverse().map((x) => `<tr><td><b>${esc(dl(x.date))}</b></td><td>${x.people.map((q) => `${esc(q.name)}${q.admin ? ' <em class="adm-tag">Admin</em>' : ""} <small>${hm(q.first)}–${hm(q.last)}</small>`).join("")}${x.mismatch ? `<small class="mismatch">⚠ în CloudShop: ${esc(x.mismatch)}</small>` : ""}</td><td class="num">${lei(x.net)}</td><td class="num">${d.bonusEnabled !== false && x.level ? "★".repeat(x.level) : "—"}</td><td class="num">${x.admin ? '<small class="muted">Admin</small>' : `<b>${lei(x.pay)}</b>`}</td></tr>`).join("");
   return head + `
   <section class="card">
     <div class="pay-total"><span>Total salarii ${esc(p.store)}</span><b>${lei(m.total.pay)}</b><small>${m.paidDays} zile × ${lei(r.daily)} + % din ${lei(m.total.net)}${d.bonusEnabled === false ? "" : " + bonus " + lei(m.total.bonus)}</small></div>
     <div class="table-wrap"><table class="pay-table"><thead><tr><th>Consultant</th><th>Zile</th><th>Fix</th><th>%</th><th>Bonus</th><th>De plată</th></tr></thead><tbody>${empRows || `<tr><td colspan="6" class="muted">Nicio tură în luna aceasta.</td></tr>`}</tbody></table></div>
-    <p class="muted pay-note">Pontajul vine din CloudShop: cine a vândut în ziua respectivă (contul de pe bon). Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(d.staffList || []).filter((q) => q.role !== "admin").map((q) => esc(q.name) + " " + (q.percent ?? r.percent) + "%").join(", ")}) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
+    <p class="muted pay-note">Cine a lucrat se ia din grafic (contul din CloudShop poate fi al casei, folosit de oricine e la magazin); fără grafic, după contul de pe bon. ⚠ = graficul nu se potrivește cu contul din CloudShop. Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(d.staffList || []).filter((q) => q.role !== "admin").map((q) => esc(q.name) + " " + (q.percent ?? r.percent) + "%").join(", ")}) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
   </section>
   <section class="card">
     <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>
