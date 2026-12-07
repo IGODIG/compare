@@ -729,6 +729,68 @@ async function handlePayroll(url, env) {
   return json({ month, today, rules: SALARY_RULES, levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, staff: staffNames(staff), staffList: staff, roles: adminRoles(staff), schedule, rows: rows.results || [] });
 }
 
+// ---------- Taxes / expenses ----------
+// Stored in the existing D1 database; no separate service or database is used.
+async function ensureTaxTables(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS tax_obligations (id TEXT PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL, frequency TEXT NOT NULL DEFAULT 'once', due_date TEXT NOT NULL, amount REAL NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT 'all', status TEXT NOT NULL DEFAULT 'todo', submitted_at TEXT, paid_at TEXT, notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_tax_obligations_due ON tax_obligations(due_date, status)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS tax_payroll (employee_key TEXT PRIMARY KEY, display_name TEXT NOT NULL, gross REAL NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+async function handleTaxes(request, url, env) {
+  if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker." }, 503);
+  await ensureTaxTables(env.DB);
+  if (request.method === "POST") {
+    let b; try { b = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
+    if (b.action === "payroll") {
+      const people = Array.isArray(b.people) ? b.people : [];
+      const stmts = people.filter(p => ["employee1","employee2"].includes(p.id)).map(p =>
+        env.DB.prepare("INSERT INTO tax_payroll (employee_key, display_name, gross, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(employee_key) DO UPDATE SET display_name=excluded.display_name, gross=excluded.gross, updated_at=CURRENT_TIMESTAMP")
+          .bind(p.id, String(p.name || p.id).slice(0, 80), Math.max(0, Math.min(1000000, Number(p.gross) || 0))));
+      if (stmts.length) await env.DB.batch(stmts);
+      const rows = await env.DB.prepare("SELECT employee_key AS id, display_name AS name, gross FROM tax_payroll ORDER BY employee_key").all();
+      return json({ people: rows.results || [] });
+    }
+    if (b.action === "save") {
+      const id = String(b.id || crypto.randomUUID()).slice(0, 80);
+      const title = String(b.title || "").trim().slice(0, 160);
+      const allowedCategories = ["Declarații fiscale","Taxe locale","Angajați","Cheltuieli","Furnizori","Documente pentru contabil"];
+      const category = allowedCategories.includes(b.category) ? b.category : "Cheltuieli";
+      const frequency = ["monthly","quarterly","semiannual","once"].includes(b.frequency) ? b.frequency : "once";
+      const due = String(b.due_date || "");
+      const amount = Number(b.amount);
+      const store = ["all","Magazin 1","Magazin 2"].includes(b.store) ? b.store : "all";
+      if (!title || !validDate(due)) return json({ error: "Completează denumirea și un termen calendaristic valid." }, 400);
+      if (!Number.isFinite(amount) || amount < 0 || amount > 100000000) return json({ error: "Suma trebuie să fie între 0 și 100.000.000 MDL." }, 400);
+      const status = ["todo","submitted","paid"].includes(b.status) ? b.status : "todo";
+      await env.DB.prepare("INSERT INTO tax_obligations (id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET title=excluded.title,category=excluded.category,frequency=excluded.frequency,due_date=excluded.due_date,amount=excluded.amount,store=excluded.store,status=excluded.status,submitted_at=excluded.submitted_at,paid_at=excluded.paid_at,notes=excluded.notes,updated_at=CURRENT_TIMESTAMP")
+        .bind(id,title,category,frequency,due,amount,store,status,b.submitted_at||null,b.paid_at||null,String(b.notes||"").slice(0,500)).run();
+    } else if (b.action === "delete") {
+      await env.DB.prepare("DELETE FROM tax_obligations WHERE id = ?").bind(String(b.id || "")).run();
+    }
+  }
+  const [items, people, chats] = await Promise.all([
+    env.DB.prepare("SELECT id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes FROM tax_obligations ORDER BY due_date,category,title").all(),
+    env.DB.prepare("SELECT employee_key AS id,display_name AS name,gross FROM tax_payroll ORDER BY employee_key").all(),
+    getSetting(env.DB,"telegram_chats",[])
+  ]);
+  return json({ obligations: items.results || [], people: people.results || [], telegram: { configured: !!env.TELEGRAM_BOT_TOKEN, chats: chats.length } });
+}
+async function sendTaxReminders(env) {
+  if (!env.DB || !env.TELEGRAM_BOT_TOKEN) return;
+  const chats = await getSetting(env.DB, "telegram_chats", []);
+  if (!chats.length) return;
+  const today = dateInZone(new Date().toISOString());
+  const day = Number(today.slice(8,10));
+  if (day !== 24 && day !== 25) return;
+  const target = day === 24 ? addDays(today, 1) : today;
+  const rows = await env.DB.prepare("SELECT title,category,due_date,amount,store,status FROM tax_obligations WHERE due_date = ? AND status <> 'paid' ORDER BY category,title").bind(target).all();
+  if (!rows.results?.length) return;
+  const heading = day === 24 ? "⏰ MAGNET · Reminder pentru mâine" : "⚠️ MAGNET · Obligații scadente astăzi";
+  const lines = rows.results.map(x => "• <b>"+escHtml(x.title)+"</b> — "+money(x.amount)+" · "+escHtml(x.store==="all"?"MAGNET":x.store));
+  const message = heading+"\n"+lines.join("\n")+"\n\nVerifică depunerea și plata în dashboard: Taxe / Cheltuieli.";
+  for (const chat of chats) await telegram(env,"sendMessage",{chat_id:chat.id,text:message,parse_mode:"HTML",disable_web_page_preview:true}).catch(()=>{});
+}
+
 // Monthly sales goals live in D1 so every device sees the same target.
 // period is "default" (applies to every month) or a specific "YYYY-MM".
 async function handleGoals(request, env) {
@@ -784,6 +846,7 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
     return json({ error: "Parolă incorectă." }, 401);
   }
   const url = new URL(request.url);
+  if (url.searchParams.get("action") === "taxes") return handleTaxes(request, url, env);
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
   if (url.searchParams.get("action") === "payroll") return handlePayroll(url, env);
   if (url.searchParams.get("action") === "schedule") return handleSchedule(request, url, env);
@@ -1031,6 +1094,8 @@ export default {
       if (hour === 20) ctx.waitUntil(sendDailySummary(env));
       return;
     }
+    const local = timeInZone(new Date().toISOString());
+    if (local.slice(0,2) === "09" && local.slice(3,5) === "00") ctx.waitUntil(sendTaxReminders(env));
     const mode = event.cron === "0 1 * * *" ? "month" : event.cron === "* * * * *" ? "live" : "hourly";
     ctx.waitUntil(syncRecent(env, mode));
   }
