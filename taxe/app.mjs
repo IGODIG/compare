@@ -31,21 +31,26 @@ function statutoryCalendar(y){
  }
  for(let q=1;q<=4;q++){
   const m=q*3,d=due(y,m),p=`T${q} ${y}`;
-  out.push({id:`AUTO-SIMM24-T${q}-${y}`,title:`SIMM24 – plată trimestrială T${q} ${y}`,category:"Declarații fiscale",frequency:"quarterly",fiscal_period:p,due_date:d,submit_due_date:"",payment_due_date:d,amount:0,store:"all",status:"todo",document_ref:"",notes:note});
+  out.push({id:`AUTO-SIMM24-T${q}-${y}`,title:`Impozit pe venit 4% din rulaj – T${q} ${y}`,category:"Declarații fiscale",frequency:"quarterly",fiscal_period:p,due_date:d,submit_due_date:"",payment_due_date:d,amount:0,store:"all",status:"todo",document_ref:"",notes:note+" Impozit pe venit calculat la cota de 4% din rulajul perioadei. Completează rulajul/baza și verifică suma calculată cu contabilul."});
  }
  const annual=due(y+1,2);
  out.push({id:`AUTO-SIMM24-DECL-${y}`,title:`SIMM24 – declarație anuală ${y}`,category:"Declarații fiscale",frequency:"once",fiscal_period:String(y),due_date:annual,submit_due_date:annual,payment_due_date:"",amount:0,store:"all",status:"todo",document_ref:"",notes:note});
  for(let s=1;s<=2;s++){
   const d=s===1?`${y}-07-25`:`${y+1}-01-25`,p=`S${s} ${y}`;
-  out.push({id:`AUTO-TL13-S${s}-${y}`,title:`TL13 – taxe locale S${s} ${y}`,category:"Taxe locale",frequency:"semiannual",fiscal_period:p,due_date:d,submit_due_date:d,payment_due_date:d,amount:0,store:"all",status:"todo",document_ref:"",notes:note+" Salubrizarea nu este inclusă în TL13."});
+  for(const store of [{name:"MAGNET 1",annual:4200},{name:"MAGNET 2",annual:6000}]){
+   out.push({id:`AUTO-LOCAL-${store.name.replace(/ /g,"")}-S${s}-${y}`,title:`Taxe locale – ${store.name} – S${s} ${y}`,category:"Taxe locale",frequency:"semiannual",fiscal_period:p,due_date:d,submit_due_date:"",payment_due_date:d,amount:store.annual/2,store:store.name,status:"todo",document_ref:"",notes:note+` Valoare anuală comunicată de administrator: ${store.annual} MDL. Plata semestrială: ${store.annual/2} MDL.`});
+   out.push({id:`AUTO-AD-${store.name.replace(/ /g,"")}-S${s}-${y}`,title:`Taxa pentru reclamă – ${store.name} – S${s} ${y}`,category:"Taxe locale",frequency:"semiannual",fiscal_period:p,due_date:d,submit_due_date:"",payment_due_date:d,amount:0,store:store.name,status:"todo",document_ref:"",notes:note+" Cotă comunicată: 550 MDL/m²/an, respectiv 275 MDL/m²/semestru. Completează suprafața dispozitivului publicitar și suma aferentă."});
+  }
  }
  return out;
 }
 async function ensureStatutoryCalendar(){
  const existing=new Set((data.obligations||[]).map(x=>x.id));
+ const obsolete=(data.obligations||[]).filter(x=>/^AUTO-TL13-S[12]-\\d{4}$/.test(x.id));
+ for(const item of obsolete) await api({action:"taxes"},{action:"delete",id:item.id});
  const missing=statutoryCalendar(year).filter(x=>!existing.has(x.id));
  for(const item of missing) await api({action:"taxes"},{action:"save",...item});
- if(missing.length) data=await api({action:"taxes"});
+ if(missing.length||obsolete.length) data=await api({action:"taxes"});
 }
 async function load(){data=await api({action:"taxes"});await ensureStatutoryCalendar();$("#tg").textContent=data.telegram.configured&&data.telegram.chats? "Telegram conectat":"Telegram neconfirmat";$("#tg").classList.toggle("ok",!!(data.telegram.configured&&data.telegram.chats));$("#app").hidden=false;render()}
 function shareTextFor(id){
