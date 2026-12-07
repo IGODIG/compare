@@ -790,7 +790,7 @@ async function handleTaxes(request, url, env) {
   return json({ obligations: items.results || [], people: people.results || [], staff, stores: (stores.results || []).map(x => x.name), telegram: { configured: !!env.TELEGRAM_BOT_TOKEN, chats: chats.length } });
 }
 async function sendTaxReminders(env) {
-  if (!env.DB || !env.TELEGRAM_BOT_TOKEN) return;
+  if (env.TAXES_ENABLED !== "true" || !env.DB || !env.TELEGRAM_BOT_TOKEN) return;
   const chats = await getSetting(env.DB, "telegram_chats", []);
   if (!chats.length) return;
   const today = dateInZone(new Date().toISOString());
