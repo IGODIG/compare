@@ -381,3 +381,6 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .pin-row input{grid-column:1/-1;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700}
 .pin-row .btn-primary,.pin-row .btn-ghost{min-height:42px;padding:0 16px}
 @media(min-width:800px){.pin-row{grid-template-columns:140px 120px 1fr auto auto}.pin-row input{grid-column:auto}.pin-state{justify-self:start}}
+/* Pontaj: one format — day on one line, consultant name with the shift hours always below */
+.pay-days td:first-child{white-space:nowrap}
+.pay-days td small,.pay-days td:nth-child(2) small{display:block!important;white-space:nowrap;margin-top:2px}
