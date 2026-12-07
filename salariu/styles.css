@@ -171,3 +171,36 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .pin-box.checking .pin-cells i.dot::after{animation:pulseDot .8s ease-in-out infinite}
 @keyframes pulseDot{50%{opacity:.3;transform:scale(.7)}}
+/* breakdown of the month salary */
+.how{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.how summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px}
+.how summary::before{content:"▸";transition:transform .2s}.how[open] summary::before{transform:rotate(90deg)}
+.how-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px;max-height:260px;overflow:auto}
+.how-list li{display:grid;grid-template-columns:92px 1fr auto;align-items:center;gap:8px;font-size:13px;animation:chipIn .35s ease-out backwards;animation-delay:calc(var(--i)*40ms)}
+.how-list .hd{display:grid;line-height:1.15;font-weight:700}.how-list .hd small{font-size:10px;color:var(--muted);font-weight:700}
+.how-list .hb{height:8px;border-radius:5px;background:var(--panel-2);overflow:hidden}
+.how-list .hb i{display:block;height:100%;width:var(--w);border-radius:5px;background:linear-gradient(90deg,var(--cyan),var(--yellow));animation:grow .8s cubic-bezier(.2,.8,.2,1) backwards;transform-origin:left}
+.how-list b{font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+.how-list em{grid-column:2/-1;font-style:normal;font-size:11px;color:var(--yellow);margin-top:-3px;text-align:right}
+.how-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}.how-total b{font-size:16px;color:var(--ink)}
+/* shift ring */
+.shift-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}.shift-head h2{margin:0}.shift-head .muted{font-size:13px}
+.ring{position:relative;flex:0 0 64px;width:64px;height:64px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7}.ring .rb{stroke:#2a2d33}
+.ring .rf{stroke:url(#none);stroke:var(--cyan);stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--c);animation:ringFill 1.4s cubic-bezier(.2,.8,.2,1) .2s forwards}
+.ring.done .rf{stroke:#34d399}
+@keyframes ringFill{to{stroke-dashoffset:var(--o)}}
+.ring span{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:800;font-size:13px;line-height:1.05}
+.ring span small{font-size:9px;color:var(--muted);font-weight:700}
+/* Cheerful touch */
+body{background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),radial-gradient(50% 35% at 0% 30%,#22e6df10,transparent 70%),var(--bg);background-attachment:fixed}
+.hero{position:relative;overflow:hidden;background:radial-gradient(90% 120% at 100% 0%,rgba(255,180,0,.28),transparent 60%),radial-gradient(70% 90% at 0% 100%,rgba(34,230,223,.12),transparent 60%),var(--panel)!important;border-color:#ffd40044}
+.mood{position:absolute;top:14px;right:16px;font-size:64px;line-height:1;filter:drop-shadow(0 6px 14px rgba(255,190,0,.35));animation:bob 3s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(5deg)}}
+@media(max-width:420px){.mood{font-size:52px;top:12px;right:12px}}
+.earn{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:linear-gradient(120deg,#1f2a14,#2a2410)!important;border-color:#a3e63566!important}
+.earn-ico{font-size:22px;margin-right:4px;animation:bob 2.4s ease-in-out infinite}
+.parts span{background:linear-gradient(120deg,#20232a,#1b1e23)}
+.greet b{background:linear-gradient(90deg,#fff,#ffe680);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(prefers-reduced-motion:reduce){.mood,.earn-ico{animation:none}}

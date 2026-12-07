@@ -125,9 +125,29 @@ function renderLogin(d) {
   if (d.pinError) setTimeout(() => document.getElementById("pin")?.focus(), 450);
 }
 
+// Ring that fills as the shift time passes (Chisinau time).
+function shiftRing(hrs, isToday, closed) {
+  if (!hrs) return "";
+  const p = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Chisinau" }).formatToParts(new Date());
+  const now = Number(p.find((x) => x.type === "hour").value) + Number(p.find((x) => x.type === "minute").value) / 60;
+  const frac = !isToday || closed ? 1 : Math.max(0, Math.min(1, (now - hrs[0]) / (hrs[1] - hrs[0])));
+  const left = Math.max(0, hrs[1] - now), r = 26, c = 2 * Math.PI * r;
+  const label = frac >= 1 ? "✓" : frac <= 0 ? hhmm(hrs[0]) : (left >= 1 ? Math.floor(left) + "h" : "") + Math.round((left % 1) * 60) + "m";
+  return `<div class="ring${frac >= 1 ? " done" : ""}" title="${Math.round(frac * 100)}% din tură"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="rb"/><circle cx="32" cy="32" r="${r}" class="rf" style="--c:${c.toFixed(1)};--o:${(c * (1 - frac)).toFixed(1)}"/></svg><span>${label}<small>${frac >= 1 ? "gata" : frac <= 0 ? "start" : "rămas"}</small></span></div>`;
+}
 // "DUMITRITA" → "Dumitrita" for the greeting (the tabs keep the CloudShop name).
 const niceName = (n) => String(n || "").toLowerCase().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase());
 // Two motivating words, chosen by how the day is going (same words all day otherwise).
+// Big face in the salary card, happier as the day goes well.
+function mood(t, levels) {
+  if (!t) return "😎";
+  const lvl = t.lvl || 0;
+  if (lvl >= levels.length) return "🤩";
+  if (lvl >= 2) return "😄";
+  if (lvl >= 1) return "😁";
+  if (t.worked) return "😊";
+  return "🙂";
+}
 function motto(d, t, levels) {
   if (!t) return "Odihnă plăcută! 🌿";
   const lvl = t.lvl || 0, next = levels[lvl];
@@ -170,13 +190,13 @@ function render() {
     if (isToday) { const prev = state.lastLevel.get(state.person); if (prev != null && lvl > prev) celebrate(); state.lastLevel.set(state.person, lvl); }
     const title = isToday ? "Azi" : dayLabel(t.date, { weekday: "long", day: "numeric", month: "long" });
     todayHtml = `<section class="card today-card">
-    <div class="row-head"><h2>${esc(title)} · ${esc(t.store)}</h2><span class="muted">${hrs ? hhmm(hrs[0]) + "–" + hhmm(hrs[1]) + " · " : ""}${!isToday ? (t.worked ? "tură încheiată" : "fără vânzări") : closed ? "tura s-a închis" : t.worked ? "tura e deschisă" : "tura nu e deschisă încă"}</span></div>
+    <div class="shift-head">${shiftRing(hrs, isToday, closed)}<div><h2>${esc(title)} · ${esc(t.store)}</h2><span class="muted">${hrs ? hhmm(hrs[0]) + "–" + hhmm(hrs[1]) + " · " : ""}${!isToday ? (t.worked ? "tură încheiată" : "fără vânzări") : closed ? "tura s-a închis" : t.worked ? "tura e deschisă" : "tura nu e deschisă încă"}</span></div></div>
     <div class="today-net"><span data-count="day-${esc(state.person)}-${t.date}" data-value="${t.net}">${lei(t.net)}</span><small>vânzări</small></div>
     ${bonusOn ? `<div class="levels"><div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
       ${levels.map((v, i) => `<span class="mark${t.net >= v ? " hit" : ""}" style="left:${(v / top * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join("")}</div>
       <div class="ticks">${levels.map((v) => `<span style="left:${(v / top * 100).toFixed(2)}%">${(v / 1000).toLocaleString("ro-MD")}k</span>`).join("")}</div></div>
     <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : "Primul nivel: " + lei(levels[0])}${closed ? (lvl ? " · felicitări! 🎉" : "") : next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} L)` : " · nivel maxim! 🔥"}</p>` : ""}
-    ${picked ? `<button type="button" class="back-today" data-day="${esc(t.date)}">${todayShift ? "← Înapoi la azi" : "Închide"}</button>` : ""}<div class="earn">${!isToday ? "În ziua asta ai câștigat" : closed ? "Azi ai câștigat" : "Azi câștigi"} <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ""}</div>
+    ${picked ? `<button type="button" class="back-today" data-day="${esc(t.date)}">${todayShift ? "← Înapoi la azi" : "Închide"}</button>` : ""}<div class="earn"><span class="earn-ico">${closed || !isToday ? "🎉" : "💸"}</span>${!isToday ? "În ziua asta ai câștigat" : closed ? "Azi ai câștigat" : "Azi câștigi"} <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ""}</div>
   </section>`;
   } else {
     todayHtml = `<section class="card today-card"><div class="row-head"><h2>Azi ești liberă 🌿</h2></div><p class="muted">${nextShift ? `Următoarea tură: <b>${esc(dayLabel(nextShift.date, { weekday: "long", day: "numeric", month: "long" }))}</b> la ${esc(nextShift.store)}, ${(() => { const h = shiftHours(nextShift.store, nextShift.date); return h ? hhmm(h[0]) + "–" + hhmm(h[1]) : ""; })()}.` : "Nu mai ai ture luna aceasta."}</p></section>`;
@@ -203,22 +223,32 @@ function render() {
   view.innerHTML = `
   <section class="greet"><span class="wave">👋</span><div><b>Salut, ${esc(niceName(name))}!</b><span>${esc(motto(d, todayShift, levels))}</span></div></section>
   <section class="card hero">
-    <span class="kicker">Salariul de ${esc(monthName)}</span>
+    <span class="mood" aria-hidden="true">${mood(todayShift, levels)}</span>
+    <span class="kicker">💰 Salariul de ${esc(monthName)}</span>
     <div class="big"><span data-count="salary-${esc(state.person)}" data-value="${total}">${lei(total)}</span></div>
     <div class="parts">
-      <span><b>${done.filter((x) => x.worked).length}</b> ${done.filter((x) => x.worked).length === 1 ? "tură lucrată" : "ture lucrate"}</span>
+      <span>✅ <b>${done.filter((x) => x.worked).length}</b> ${done.filter((x) => x.worked).length === 1 ? "tură lucrată" : "ture lucrate"}</span>
       ${bonusOn ? `<span>🏆 din care bonus niveluri: <b class="gold">${lei(sum("bonus"))}</b></span>` : ""}
     </div>
+    ${(() => {
+      const paid = done.filter((x) => x.worked);
+      if (!paid.length) return "";
+      const max = Math.max(...paid.map((x) => x.pay || 0), 1);
+      return `<details class="how" open><summary>Cum s-a adunat suma</summary>
+        <ul class="how-list">${paid.slice().reverse().map((x, i) => `<li style="--i:${i}"><span class="hd">${esc(dayLabel(x.date, { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, ""))}<small>${esc(shortStore(x.store))}</small></span><span class="hb"><i style="--w:${((x.pay || 0) / max * 100).toFixed(1)}%"></i></span><b>${lei(x.pay)}</b>${x.bonus ? `<em>+${lei(x.bonus)} 🏆</em>` : ""}</li>`).join("")}</ul>
+        <div class="how-total"><span>${paid.length} ${paid.length === 1 ? "tură" : "ture"}</span><b>= ${lei(total)}</b></div>
+      </details>`;
+    })()}
     <p class="muted plan-line">${future.length ? `Mai ai <b>${future.length}</b> ${future.length === 1 ? "tură" : "ture"} în ${esc(monthName)}. Cu cât vinzi mai mult, cu atât câștigi mai mult.` : "Toate turele lunii sunt încheiate."}</p>
   </section>
   ${todayHtml}
   <section class="card">
-    <div class="row-head"><h2>Turele mele · ${esc(monthName)}</h2><span class="muted">${shifts.length} ture</span></div>
+    <div class="row-head"><h2>📅 Turele mele · ${esc(monthName)}</h2><span class="muted">${shifts.length} ture</span></div>
     <div class="cal-head">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div>
     <div class="cal">${cells}</div>
     <p class="sel-line">${selHtml}</p>
   </section>
-  <section class="card"><div class="row-head"><h2>Graficul echipei</h2></div>${team}</section>
+  <section class="card"><div class="row-head"><h2>👯 Graficul echipei</h2></div>${team}</section>
   ${nextHtml}
   <p class="foot muted">Se actualizează singur la fiecare minut. Câștigul crește cu fiecare vânzare din tura ta${bonusOn ? `, plus ${B} L bonus pentru fiecare nivel atins` : ""}.</p>`;
 
