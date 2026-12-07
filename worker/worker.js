@@ -491,9 +491,25 @@ const STAFF_DEFAULT = [
   { code: "A", name: "ALINA DIGORI", percent: 0, level: "", role: "admin", aliases: [] },
 ];
 const normName = (s) => String(s || "").trim().toUpperCase();
+// The staff list follows CloudShop: every seller account seen on receipts in the
+// last 120 days is a consultant automatically (store percent, own letter).
+// Saved settings only add what CloudShop does not know: percent, level, admin, old names.
 async function staffConfig(env) {
-  const s = await getSetting(env.DB, "staff", null).catch(() => null);
-  return Array.isArray(s) && s.length ? s : STAFF_DEFAULT;
+  const saved = await getSetting(env.DB, "staff", null).catch(() => null);
+  const staff = (Array.isArray(saved) && saved.length ? saved : STAFF_DEFAULT).map(p => ({ ...p }));
+  const sellers = await env.DB.prepare("SELECT employee_name AS name, MAX(document_date) AS last FROM sales_documents WHERE document_date >= ? AND employee_name IS NOT NULL AND employee_name <> '' AND employee_name <> '—' GROUP BY employee_name ORDER BY last DESC")
+    .bind(new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10)).all().then(r => r.results || []).catch(() => []);
+  const known = staffByName(staff), used = new Set(staff.map(p => p.code).concat("X"));
+  for (const s of sellers) {
+    const name = normName(s.name);
+    if (known.has(name)) continue;
+    const code = [...name.replace(/[^A-Z]/g, ""), ..."ABCDEFGHIJKLMNOPQRSTUVWYZ"].find(c => !used.has(c));
+    if (!code) continue;
+    used.add(code);
+    const p = { code, name, percent: null, level: "", role: "consultant", aliases: [], auto: true };
+    staff.push(p); known.set(name, p);
+  }
+  return staff;
 }
 function staffByName(staff) {
   const m = new Map();
@@ -510,7 +526,7 @@ async function handleStaff(request, env) {
     const list = (Array.isArray(b.staff) ? b.staff : []).map(p => ({
       code: String(p.code || "").trim().toUpperCase().slice(0, 1),
       name: normName(p.name),
-      percent: Math.max(0, Math.min(50, Number(p.percent) || 0)),
+      percent: p.percent === "" || p.percent == null ? null : Math.max(0, Math.min(50, Number(p.percent) || 0)),
       level: String(p.level || "").trim().slice(0, 20),
       role: p.role === "admin" ? "admin" : "consultant",
       aliases: (Array.isArray(p.aliases) ? p.aliases : String(p.aliases || "").split(",")).map(normName).filter(Boolean).slice(0, 5),

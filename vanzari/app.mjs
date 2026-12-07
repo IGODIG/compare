@@ -551,7 +551,7 @@ function payrollModel(data, store) {
     const d = byDay.get(r.date); d.net += Number(r.net) || 0;
     if (Number(r.receipts) > 0) {
       const st = idx.get(norm(r.employee));
-      d.people.push({ name: st?.name || r.employee || "—", admin: st?.role === "admin", pct: st ? st.percent : rule.percent, net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
+      d.people.push({ name: st?.name || r.employee || "—", admin: st?.role === "admin", pct: st?.percent ?? rule.percent, net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
     }
   }
   const days = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => d.people.length);
@@ -599,7 +599,7 @@ function renderPayroll() {
   <section class="card">
     <div class="pay-total"><span>Total salarii ${esc(p.store)}</span><b>${lei(m.total.pay)}</b><small>${m.paidDays} zile × ${lei(r.daily)} + % din ${lei(m.total.net)}${d.bonusEnabled === false ? "" : " + bonus " + lei(m.total.bonus)}</small></div>
     <div class="table-wrap"><table class="pay-table"><thead><tr><th>Consultant</th><th>Zile</th><th>Fix</th><th>%</th><th>Bonus</th><th>De plată</th></tr></thead><tbody>${empRows || `<tr><td colspan="6" class="muted">Nicio tură în luna aceasta.</td></tr>`}</tbody></table></div>
-    <p class="muted pay-note">Pontajul vine din CloudShop: cine a vândut în ziua respectivă (contul de pe bon). Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(d.staffList || []).filter((q) => q.role !== "admin").map((q) => esc(q.name) + " " + q.percent + "%").join(", ")}) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
+    <p class="muted pay-note">Pontajul vine din CloudShop: cine a vândut în ziua respectivă (contul de pe bon). Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(d.staffList || []).filter((q) => q.role !== "admin").map((q) => esc(q.name) + " " + (q.percent ?? r.percent) + "%").join(", ")}) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
   </section>
   <section class="card">
     <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>
@@ -646,21 +646,20 @@ function renderStaff() {
   const known = new Set(rows.flatMap((p) => [p.name, ...String(p.aliases).split(",")].map((x) => x.trim().toUpperCase())));
   const unmapped = sellers.filter((x) => x.name && !known.has(String(x.name).toUpperCase()));
   return `<section class="card"><div class="card-head"><h2 class="pay-h">Consultanți</h2></div>
-    <p class="muted pay-note" style="margin:0 0 10px">Fiecare persoană e legată de contul ei din CloudShop (numele de pe bon). Pontajul și salariul se calculează după cine a vândut. Numele apare pe pagina consultanților exact ca în CloudShop.</p>
+    <p class="muted pay-note" style="margin:0 0 10px">Lista vine automat din CloudShop: orice cont care vinde apare aici, în pontaj și pe pagina consultanților, cu numele din CloudShop. Aici setezi doar procentul, nivelul, cine e Admin și conturile vechi (ex. CONSULTANT → MASHA).</p>
     <datalist id="cs-sellers">${sellers.map((x) => `<option value="${esc(x.name)}">`).join("")}</datalist>
     <form id="staff-form" class="staff-rows">
-      ${rows.map((p, i) => `<div class="staff-row" data-i="${i}">
+      ${rows.map((p, i) => `<div class="staff-row${p.auto ? " auto" : ""}" data-i="${i}">${p.auto ? `<span class="auto-tag">nou din CloudShop</span>` : ""}
         <label><small>Cont CloudShop</small><input name="name" list="cs-sellers" value="${esc(p.name)}" required></label>
         <label class="s-code"><small>Literă grafic</small><input name="code" maxlength="1" value="${esc(p.code)}" required></label>
         <label class="s-role"><small>Rol</small><select name="role"><option value="consultant"${p.role !== "admin" ? " selected" : ""}>Consultant</option><option value="admin"${p.role === "admin" ? " selected" : ""}>Admin (fără salariu)</option></select></label>
-        <label class="s-pct"><small>% din vânzări</small><input name="percent" type="number" min="0" max="50" step="0.5" value="${esc(p.percent)}"></label>
+        <label class="s-pct"><small>% din vânzări</small><input name="percent" type="number" min="0" max="50" step="0.5" value="${esc(p.percent ?? "")}" placeholder="% magazin"></label>
         <label class="s-lvl"><small>Nivel</small><input name="level" value="${esc(p.level || "")}" placeholder="junior / middle"></label>
         <label class="s-alias"><small>Și conturile (vechi)</small><input name="aliases" value="${esc(p.aliases)}" placeholder="ex. CONSULTANT"></label>
         <button type="button" class="btn-ghost s-del" data-staff-del="${i}" aria-label="Șterge">✕</button>
       </div>`).join("")}
       <div class="staff-actions"><button type="button" class="btn-ghost" data-staff-add>+ Adaugă persoană</button><button type="submit" class="btn-primary">Salvează consultanții</button></div>
     </form>
-    ${unmapped.length ? `<p class="staff-warn">Conturi din CloudShop fără persoană (ultimele 90 de zile): ${unmapped.map((x) => `<b>${esc(x.name)}</b> (${x.receipts} bonuri)`).join(", ")}. Adaugă-le la o persoană ca să intre în pontaj.</p>` : ""}
     <p class="muted" id="staff-status">${esc(state.pay.staffMsg || "")}</p>
   </section>`;
 }
