@@ -260,8 +260,10 @@ function bindChartCursor() {
 }
 
 // 'Vânzări' = the complete dashboard (same login), without the site header/footer.
+// New stamp per app load: the embedded dashboard page is never served from the browser cache.
+const FRAME_STAMP = Date.now().toString(36);
 function renderSalesFrame() {
-  return `<iframe id="dash-frame" data-tab="sales" class="dash-frame" src="../?dashboard&embed=1" title="Dashboard vânzări" loading="eager"></iframe>`;
+  return `<iframe id="dash-frame" data-tab="sales" class="dash-frame" src="../?dashboard&embed=1&r=${FRAME_STAMP}" title="Dashboard vânzări" loading="eager"></iframe>`;
 }
 function bindSalesFrame() {
   const frame = $("#dash-frame");
