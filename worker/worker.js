@@ -765,7 +765,7 @@ async function handleTaxes(request, url, env) {
     if (b.action === "payroll") {
       const people = Array.isArray(b.people) ? b.people : [];
       const staff = await staffConfig(env);
-      const allowed = new Map(staff.filter(p => p.role !== "admin" && p.role !== "extra").map(p => [p.code, p.name]));
+      const allowed = new Map(staff.filter(p => p.role !== "extra").map(p => [p.code, p.name]));
       const stmts = people.filter(p => allowed.has(String(p.id))).map(p =>
         env.DB.prepare("INSERT INTO tax_payroll (employee_key, display_name, gross, personal_exemption, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(employee_key) DO UPDATE SET display_name=excluded.display_name, gross=excluded.gross, personal_exemption=excluded.personal_exemption, updated_at=CURRENT_TIMESTAMP")
           .bind(String(p.id), allowed.get(String(p.id)), Math.max(0, Math.min(1000000, Number(p.gross) || 0)), Math.max(0, Math.min(1000000, Number(p.personal_exemption ?? 29700) || 0))));
