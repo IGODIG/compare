@@ -107,21 +107,22 @@ function renderLogin(d) {
   <section class="card login-card">
     <span class="kicker">Salariul tău</span>
     <h2>Introdu PIN-ul tău</h2>
-    <p class="muted">Fiecare consultant are PIN-ul lui și vede doar salariul lui.</p>
+    <p class="muted">PIN din 4 cifre. Intri imediat ce l-ai scris.</p>
     <form id="pin-form" class="pin-form" autocomplete="off">
-      <label class="pin-box" for="pin">
-        <input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" aria-label="PIN" required>
+      <label class="pin-box${d.pinError ? " shake" : ""}" for="pin">
+        <input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="PIN din 4 cifre" required>
         <span class="pin-cells" id="pin-cells" aria-hidden="true"></span>
         <button type="button" class="pin-eye" id="pin-eye" aria-label="Arată PIN-ul">👁</button>
       </label>
       <label class="remember"><input type="checkbox" id="pin-remember" checked> Ține-mă minte pe acest telefon</label>
       <button type="submit">Intră</button>
-      <p class="pin-error">${esc(d.pinError || "")}</p>
+      <p class="pin-error">${d.pinError ? "PIN greșit. Încearcă din nou." : ""}</p>
     </form>
   </section>
   <section class="card"><div class="row-head"><h2>Graficul echipei · ${esc(dayLabel(d.month + "-15", { month: "long" }))}</h2></div>${teamTable(d, d.month, d.schedule || [], "")}${teamLegend(d, "")}</section>
   ${nextMonthCard(d, "")}`;
   drawPin();
+  if (d.pinError) setTimeout(() => document.getElementById("pin")?.focus(), 450);
 }
 
 // "DUMITRITA" → "Dumitrita" for the greeting (the tabs keep the CloudShop name).
@@ -257,7 +258,7 @@ document.addEventListener("click", (e) => {
 let pinReveal = -1, pinTimer = null, pinShow = false;
 function drawPin() {
   const el = document.getElementById("pin"), box = document.getElementById("pin-cells"); if (!el || !box) return;
-  const v = el.value, n = Math.max(4, Math.min(8, v.length + (v.length < 8 ? 1 : 0)));
+  const v = el.value, n = 4;
   box.innerHTML = Array.from({ length: n }, (_, i) => {
     const ch = v[i];
     const cls = ch == null ? (i === v.length ? "cur" : "") : (pinShow || i === pinReveal ? "dig" : "dot");
@@ -266,12 +267,22 @@ function drawPin() {
 }
 document.addEventListener("input", (e) => {
   if (e.target.id !== "pin") return;
-  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 8);
+  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
   pinReveal = e.target.value.length - 1; clearTimeout(pinTimer);
   pinTimer = setTimeout(() => { pinReveal = -1; drawPin(); }, 700);
   document.querySelector(".pin-error")?.replaceChildren();
   drawPin();
+  // 4 digits typed → try to enter right away.
+  if (e.target.value.length === 4) { clearTimeout(pinTimer); pinReveal = -1; drawPin(); submitPin(); }
 });
+function submitPin() {
+  const el = document.getElementById("pin"), pin = el?.value.trim();
+  if (!pin || pin.length < 4 || state.checking) return;
+  state.pin = pin; state.checking = true;
+  (document.getElementById("pin-remember")?.checked ? localStorage : sessionStorage).setItem("salary-pin", pin);
+  document.querySelector(".pin-box")?.classList.add("checking");
+  load().finally(() => { state.checking = false; });
+}
 document.addEventListener("click", (e) => {
   if (e.target.id !== "pin-eye") return;
   e.preventDefault(); pinShow = !pinShow; e.target.classList.toggle("on", pinShow); drawPin(); document.getElementById("pin")?.focus();
@@ -280,13 +291,9 @@ document.addEventListener("focusin", (e) => { if (e.target.id === "pin") drawPin
 
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "pin-form") return;
-  e.preventDefault();
-  const pin = $("#pin").value.trim(); if (!pin) return;
-  state.pin = pin;
-  (document.getElementById("pin-remember").checked ? localStorage : sessionStorage).setItem("salary-pin", pin);
-  e.target.querySelector("button").disabled = true;
-  load();
+  e.preventDefault(); submitPin();
 });
+
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 
 load();
