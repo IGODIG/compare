@@ -455,3 +455,7 @@ a.footer-dashboard-link{text-decoration:none}
 .dashboard-page input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer}
 .dashboard-page input[type=date]::-webkit-date-and-time-value{text-align:left}
 .dashboard-page input[type=date]::-webkit-inner-spin-button{display:none}
+/* Quick range chips: no clipping of the hover lift / focus ring in the scrolling row */
+.dashboard-date-presets{padding:4px 2px 6px;scroll-padding:0 12px}
+.dashboard-date-presets button:hover{transform:none}
+@media (hover:none){.dashboard-page button:hover{transform:none;box-shadow:none}}
