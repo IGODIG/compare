@@ -787,13 +787,14 @@ async function sendTaxReminders(env) {
   const today = dateInZone(new Date().toISOString());
   const reminderKey = "tax_reminders_sent_" + today;
   if (await getSetting(env.DB, reminderKey, false)) return;
-  const day = Number(today.slice(8,10));
-  if (day !== 24 && day !== 25) return;
-  const target = day === 24 ? addDays(today, 1) : today;
-  const rows = await env.DB.prepare("SELECT title,category,due_date,amount,store,status FROM tax_obligations WHERE due_date = ? AND status <> 'paid' ORDER BY category,title").bind(target).all();
+  const tomorrow = addDays(today, 1);
+  const rows = await env.DB.prepare("SELECT title,category,due_date,amount,store,status FROM tax_obligations WHERE due_date >= ? AND due_date <= ? AND status <> 'paid' ORDER BY due_date,category,title").bind(today, tomorrow).all();
   if (!rows.results?.length) return;
-  const heading = day === 24 ? "⏰ MAGNET · Reminder pentru mâine" : "⚠️ MAGNET · Obligații scadente astăzi";
-  const lines = rows.results.map(x => "• <b>"+escHtml(x.title)+"</b> — "+money(x.amount)+" · "+escHtml(x.store==="all"?"MAGNET":x.store));
+  const heading = "⏰ MAGNET · Obligații scadente azi și mâine";
+  const lines = rows.results.map(x => {
+    const when = x.due_date === today ? "ASTĂZI" : "MÂINE";
+    return "• <b>"+when+" · "+escHtml(x.title)+"</b> — "+money(x.amount)+" · "+escHtml(x.store==="all"?"MAGNET":x.store);
+  });
   const message = heading+"\n"+lines.join("\n")+"\n\nVerifică depunerea și plata în dashboard: Taxe / Cheltuieli.";
   for (const chat of chats) await telegram(env,"sendMessage",{chat_id:chat.id,text:message,parse_mode:"HTML",disable_web_page_preview:true}).catch(()=>{});
   await setSetting(env.DB, reminderKey, true);
