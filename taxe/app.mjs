@@ -26,7 +26,8 @@ function statutoryCalendar(y){
  const out=[],pad=n=>String(n).padStart(2,"0");
  const adjust=date=>{
   let d=new Date(date+"T00:00:00Z");
-  while(d.getUTCDay()===0||d.getUTCDay()===6)d.setUTCDate(d.getUTCDate()+1);
+  const fixedHoliday=iso=>/-(01-01|01-07|01-08|03-08|05-01|05-09|08-27|08-31|12-25)$/.test(iso);
+  while(d.getUTCDay()===0||d.getUTCDay()===6||fixedHoliday(d.toISOString().slice(0,10)))d.setUTCDate(d.getUTCDate()+1);
   return d.toISOString().slice(0,10);
  };
  const due=(yy,mm)=>adjust(new Date(Date.UTC(yy,mm,25)).toISOString().slice(0,10));
