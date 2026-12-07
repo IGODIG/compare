@@ -232,3 +232,4 @@ body{background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),ra
 .how-list{max-height:none;overflow:visible}
 .how[open] .how-list:has(li:nth-child(13)){max-height:440px;overflow:auto;scrollbar-width:thin;scrollbar-color:#3a3d44 transparent;padding-right:4px}
 .incl{margin:-6px 0 12px;font-size:13px;color:var(--muted)}.incl b{color:var(--ink)}
+.parts{grid-template-columns:1fr 1fr}.parts span:nth-child(3){grid-column:1/-1}
