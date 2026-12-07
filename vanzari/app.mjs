@@ -546,11 +546,15 @@ function payrollModel(data, store) {
   const idx = new Map();
   for (const p of data.staffList || []) for (const n of [p.name, ...(p.aliases || [])]) if (n) idx.set(norm(n), p);
   const byDay = new Map();
+  const codes = new Map((data.staffList || []).map((p) => [p.code, p]));
+  const plan = new Map((data.schedule || []).filter((e) => e.store === store).map((e) => [e.date, e.code]));
   for (const r of data.rows.filter((r) => r.store === store)) {
     if (!byDay.has(r.date)) byDay.set(r.date, { date: r.date, net: 0, people: [] });
     const d = byDay.get(r.date); d.net += Number(r.net) || 0;
     if (Number(r.receipts) > 0) {
-      const st = idx.get(norm(r.employee));
+      let st = idx.get(norm(r.employee));
+      // Shared till account → the person in the schedule for that day.
+      if (st?.shared && codes.get(plan.get(r.date))) st = codes.get(plan.get(r.date));
       d.people.push({ name: st?.name || r.employee || "—", admin: st?.role === "admin", pct: st?.percent ?? rule.percent, net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
     }
   }
@@ -561,6 +565,8 @@ function payrollModel(data, store) {
   for (const d of byDay.values()) {
     const p = byCode.get(sched.get(d.date)); if (!p || !d.people.length) continue;
     if (!d.people.every((q) => q.name === p.name)) d.mismatch = p.name;
+    const merged = new Map(); for (const q of d.people) { const m = merged.get(q.name); if (m) { m.net += q.net; m.receipts += q.receipts; m.first = [m.first, q.first].sort()[0]; m.last = [m.last, q.last].sort()[1]; } else merged.set(q.name, { ...q }); }
+    d.people = [...merged.values()];
   }
   const days = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => d.people.length);
   const emp = new Map();
@@ -607,7 +613,7 @@ function renderPayroll() {
   <section class="card">
     <div class="pay-total"><span>Total salarii ${esc(p.store)}</span><b>${lei(m.total.pay)}</b><small>${m.paidDays} zile × ${lei(r.daily)} + % din ${lei(m.total.net)}${d.bonusEnabled === false ? "" : " + bonus " + lei(m.total.bonus)}</small></div>
     <div class="table-wrap"><table class="pay-table"><thead><tr><th>Consultant</th><th>Zile</th><th>Fix</th><th>%</th><th>Bonus</th><th>De plată</th></tr></thead><tbody>${empRows || `<tr><td colspan="6" class="muted">Nicio tură în luna aceasta.</td></tr>`}</tbody></table></div>
-    <p class="muted pay-note">Cine a lucrat se ia din CloudShop (contul de pe bonuri); graficul e doar planul. ⚠ = graficul arăta altă persoană în ziua aceea. Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(d.staffList || []).filter((q) => q.role !== "admin").map((q) => esc(q.name) + " " + (q.percent ?? r.percent) + "%").join(", ")}) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
+    <p class="muted pay-note">Cine a lucrat se ia din CloudShop (contul de pe bonuri); la contul comun al casei (Masha) se ia din grafic. ⚠ = graficul arăta altă persoană în ziua aceea. Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(d.staffList || []).filter((q) => q.role !== "admin").map((q) => esc(q.name) + " " + (q.percent ?? r.percent) + "%").join(", ")}) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
   </section>
   <section class="card">
     <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>
@@ -664,6 +670,7 @@ function renderStaff() {
         <label class="s-pct"><small>% din vânzări</small><input name="percent" type="number" min="0" max="50" step="0.5" value="${esc(p.percent ?? "")}" placeholder="% magazin"></label>
         <label class="s-lvl"><small>Nivel</small><input name="level" value="${esc(p.level || "")}" placeholder="junior / middle"></label>
         <label class="s-alias"><small>Și conturile (vechi)</small><input name="aliases" value="${esc(p.aliases)}" placeholder="ex. CONSULTANT"></label>
+        <label class="s-shared"><input type="checkbox" name="shared"${p.shared ? " checked" : ""}> <span>Cont comun al casei — ziua se dă după grafic</span></label>
         <button type="button" class="btn-ghost s-del" data-staff-del="${i}" aria-label="Șterge">✕</button>
       </div>`).join("")}
       <div class="staff-actions"><button type="button" class="btn-ghost" data-staff-add>+ Adaugă persoană</button><button type="submit" class="btn-primary">Salvează consultanții</button></div>
@@ -674,7 +681,7 @@ function renderStaff() {
 function readStaffForm() {
   return [...document.querySelectorAll("#staff-form .staff-row")].map((r) => ({
     name: r.querySelector("[name=name]").value, code: r.querySelector("[name=code]").value, role: r.querySelector("[name=role]").value,
-    percent: r.querySelector("[name=percent]").value, level: r.querySelector("[name=level]").value, aliases: r.querySelector("[name=aliases]").value,
+    percent: r.querySelector("[name=percent]").value, level: r.querySelector("[name=level]").value, aliases: r.querySelector("[name=aliases]").value, shared: r.querySelector("[name=shared]").checked,
   }));
 }
 function renderSettings() {

@@ -487,7 +487,7 @@ const SALARY_LEVELS = [2000, 3000, 4000, 5000];
 // role admin = never paid as a consultant. Editable in Setări (app_settings "staff").
 const STAFF_DEFAULT = [
   { code: "D", name: "DUMITRITA", percent: 7, level: "middle", role: "consultant", aliases: [] },
-  { code: "M", name: "MASHA", percent: 5, level: "junior", role: "consultant", aliases: ["CONSULTANT"] },
+  { code: "M", name: "MASHA", percent: 5, level: "junior", role: "consultant", aliases: ["CONSULTANT"], shared: true },
   { code: "A", name: "ALINA DIGORI", percent: 0, level: "", role: "admin", aliases: [] },
 ];
 const normName = (s) => String(s || "").trim().toUpperCase();
@@ -530,6 +530,7 @@ async function handleStaff(request, env) {
       level: String(p.level || "").trim().slice(0, 20),
       role: p.role === "admin" ? "admin" : "consultant",
       aliases: (Array.isArray(p.aliases) ? p.aliases : String(p.aliases || "").split(",")).map(normName).filter(Boolean).slice(0, 5),
+      shared: !!p.shared,
     })).filter(p => p.name && /^[A-Z]$/.test(p.code) && p.code !== "X");
     if (!list.length) return json({ error: "Adaugă cel puțin o persoană." }, 400);
     if (new Set(list.map(p => p.code)).size !== list.length) return json({ error: "Fiecare persoană trebuie să aibă altă literă în grafic." }, 400);
@@ -540,17 +541,20 @@ async function handleStaff(request, env) {
   return json({ staff: await staffConfig(env), sellers: sellers.results || [] });
 }
 // Pay per store day, by who actually sold (the CloudShop account on the receipts).
-// The schedule is only the plan and can change; it does not decide pay.
+// A shared till account (shared: true, e.g. MAGNET 2's MASHA/CONSULTANT) is used by
+// whoever stands there, so its days go to the person in the schedule for that store.
 // Fixed + her percent of the store's day sales + level bonus (split if several).
 function dayPays(rows, staff, cfg, today, schedule = []) {
   const idx = staffByName(staff), days = new Map();
   const sched = new Map(schedule.map(e => [e.date + "|" + e.store, e.code]));
+  const byCode = new Map(staff.map(p => [p.code, p]));
   for (const r of rows) {
     if (r.date > today) continue;
     const k = r.date + "|" + r.store;
     if (!days.has(k)) days.set(k, { date: r.date, store: r.store, net: 0, sellers: new Set() });
     const d = days.get(k); d.net += Number(r.net) || 0;
-    const p = idx.get(normName(r.employee));
+    let p = idx.get(normName(r.employee));
+    if (p?.shared) { const planned = byCode.get(sched.get(k)); if (planned) p = planned; }
     if (p && p.role !== "admin" && Number(r.receipts) > 0) d.sellers.add(p.code);
   }
   const r2 = (v) => Math.round(v * 100) / 100, out = {};
@@ -695,7 +699,7 @@ async function handleSalary(request, env) {
   const code = await staffFromPin(env, request.headers.get("X-Staff-Pin"));
   if (!code) return json({ ...base, locked: true, pinError: request.headers.get("X-Staff-Pin") ? "PIN greșit." : "" });
   // Her days = days she actually sold (CloudShop) + her planned shifts from the schedule.
-  const pay = dayPays(sellerRows, staff, cfg, today)[code] || {};
+  const pay = dayPays(sellerRows, staff, cfg, today, schedule)[code] || {};
   const mine = new Set([...Object.keys(pay), ...schedule.filter(e => e.code === code).map(e => e.date + "|" + e.store)]);
   const myStores = stores.map(st => ({ store: st.store, days: st.days.filter(d => mine.has(d.date + "|" + st.store)) }));
   return json({ ...base, me: code, worked: Object.keys(pay), levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, pay, updatedAt: updated?.at || null, stores: myStores });
