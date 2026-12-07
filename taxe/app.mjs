@@ -11,7 +11,7 @@ function fiscalPeriodMatches(value,from,to){const v=String(value||"").trim(),sta
 function obligationInPeriod(item,from,to){const dates=[item.submit_due_date,item.payment_due_date,item.due_date].filter(Boolean);return dates.some(d=>d>=from&&d<=to)||fiscalPeriodMatches(item.fiscal_period,from,to)}
 function calc(gross){gross=Math.max(0,Math.min(1000000,Number(gross)||0));const cnam=gross*.09, taxable=Math.max(0,gross-cnam), income=taxable*.12, cnas=gross*.24;return {cnam,income,net:gross-cnam-income,cnas,cost:gross+cnas,taxable}}
 function payrollHtml(){
- const people=(data.staff||[]).filter(p=>p.role!=="admin"&&p.role!=="extra").map(p=>{
+ const people=(data.staff||[]).filter(p=>p.role!=="extra").map(p=>{
   const saved=(data.people||[]).find(x=>x.id===p.code);
   return {id:p.code,gross:0,...saved,name:p.name};
  });
