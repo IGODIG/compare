@@ -462,3 +462,11 @@ a.footer-dashboard-link{text-decoration:none}
 /* Daily trend: bar width follows how many days are shown (wide for a week, thin for a month) */
 .trend-fit .dashboard-bar{width:64%;max-width:clamp(8px,calc(620px / var(--n)),72px);border-radius:6px 6px 2px 2px}
 @media(max-width:640px){.trend-fit .dashboard-bar{width:70%;max-width:clamp(5px,calc(300px / var(--n)),44px)}}
+/* One analysis chart: best period highlighted, today faded, day bars clickable */
+.analytics-bar.is-best rect{filter:drop-shadow(0 0 10px #ffd40088)}
+.analytics-bar.is-today rect{opacity:.6}
+.analytics-bar[data-dashboard-day]{cursor:pointer}
+.analytics-bar[data-dashboard-day]:hover rect{filter:brightness(1.15)}
+.analytics-panel .trend-summary{margin:6px 0 0;font-size:14px}
+.analytics-panel .analytics-note{margin:4px 0 0;font-size:12px;color:var(--dash-muted,#a4a9b2)}
+.dashboard-insight-grid.one{grid-template-columns:1fr!important}
