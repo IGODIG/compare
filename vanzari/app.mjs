@@ -555,7 +555,7 @@ function payrollModel(data, store) {
       let st = idx.get(norm(r.employee));
       // Shared till account → the person in the schedule for that day.
       if (st?.shared && codes.get(plan.get(r.date))) st = codes.get(plan.get(r.date));
-      d.people.push({ name: st?.name || r.employee || "—", admin: st?.role === "admin", pct: st?.percent ?? rule.percent, net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
+      d.people.push({ name: st?.name || r.employee || "—", admin: st?.role === "admin" || st?.role === "extra", pct: st?.percent ?? rule.percent, net: Number(r.net) || 0, receipts: Number(r.receipts), first: r.first, last: r.last });
     }
   }
   // Pay follows who actually sold (CloudShop). The schedule is only the plan:
@@ -613,7 +613,7 @@ function renderPayroll() {
   <section class="card">
     <div class="pay-total"><span>Total salarii ${esc(p.store)}</span><b>${lei(m.total.pay)}</b><small>${m.paidDays} zile × ${lei(r.daily)} + % din ${lei(m.total.net)}${d.bonusEnabled === false ? "" : " + bonus " + lei(m.total.bonus)}</small></div>
     <div class="table-wrap"><table class="pay-table"><thead><tr><th>Consultant</th><th>Zile</th><th>Fix</th><th>%</th><th>Bonus</th><th>De plată</th></tr></thead><tbody>${empRows || `<tr><td colspan="6" class="muted">Nicio tură în luna aceasta.</td></tr>`}</tbody></table></div>
-    <p class="muted pay-note">Cine a lucrat se ia din CloudShop (contul de pe bonuri); la contul comun al casei (Masha) se ia din grafic. ⚠ = graficul arăta altă persoană în ziua aceea. Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(d.staffList || []).filter((q) => q.role !== "admin").map((q) => esc(q.name) + " " + (q.percent ?? r.percent) + "%").join(", ")}) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
+    <p class="muted pay-note">Cine a lucrat se ia din CloudShop (contul de pe bonuri); la contul comun al casei (Masha) se ia din grafic. ⚠ = graficul arăta altă persoană în ziua aceea. Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(d.staffList || []).filter((q) => q.role !== "admin" && q.role !== "extra").map((q) => esc(q.name) + " " + (q.percent ?? r.percent) + "%").join(", ")}) din vânzările magazinului${d.bonusEnabled === false ? ". Bonusul pe niveluri e dezactivat (Setări)." : ` + ${m.B} L / nivel (${d.levels.map((v) => v / 1000 + "k").join(", ")}).`} Dacă în aceeași zi au vândut doi consultanți, câștigul zilei se împarte egal.</p>
   </section>
   <section class="card">
     <h2 class="pay-h">Pontaj · ${esc(p.store)}</h2>
@@ -666,7 +666,7 @@ function renderStaff() {
       ${rows.map((p, i) => `<div class="staff-row${p.auto ? " auto" : ""}" data-i="${i}">${p.auto ? `<span class="auto-tag">nou din CloudShop</span>` : ""}
         <label><small>Cont CloudShop</small><input name="name" list="cs-sellers" value="${esc(p.name)}" required></label>
         <label class="s-code"><small>Literă grafic</small><input name="code" maxlength="1" value="${esc(p.code)}" required></label>
-        <label class="s-role"><small>Rol</small><select name="role"><option value="consultant"${p.role !== "admin" ? " selected" : ""}>Consultant</option><option value="admin"${p.role === "admin" ? " selected" : ""}>Admin (fără salariu)</option></select></label>
+        <label class="s-role"><small>Rol</small><select name="role"><option value="consultant"${p.role !== "admin" && p.role !== "extra" ? " selected" : ""}>Consultant</option><option value="admin"${p.role === "admin" ? " selected" : ""}>Admin (fără salariu)</option><option value="extra"${p.role === "extra" ? " selected" : ""}>Opțional (fără salariu)</option></select></label>
         <label class="s-pct"><small>% din vânzări</small><input name="percent" type="number" min="0" max="50" step="0.5" value="${esc(p.percent ?? "")}" placeholder="% magazin"></label>
         <label class="s-lvl"><small>Nivel</small><input name="level" value="${esc(p.level || "")}" placeholder="junior / middle"></label>
         <label class="s-alias"><small>Și conturile (vechi)</small><input name="aliases" value="${esc(p.aliases)}" placeholder="ex. CONSULTANT"></label>
