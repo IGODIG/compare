@@ -800,7 +800,7 @@ async function sendTaxReminders(env) {
   const heading = "⏰ MAGNET · Obligații scadente azi și mâine";
   const lines = rows.results.map(x => {
     const when = x.due_date === today ? "ASTĂZI" : "MÂINE";
-    return "• <b>"+when+" · "+escHtml(x.title)+"</b> — "+money(x.amount)+" · "+escHtml(x.store==="all"?"MAGNET":x.store);
+    return "• <b>"+when+" · "+escHtml(x.title)+"</b> — "+money(x.amount)+" · "+escHtml(x.store==="all"?"Toate magazinele":x.store);
   });
   const message = heading+"\n"+lines.join("\n")+"\n\nVerifică depunerea și plata în dashboard: Taxe / Cheltuieli.";
   // Track delivery per chat: one failed Telegram destination must not suppress
