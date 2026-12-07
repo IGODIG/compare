@@ -741,6 +741,9 @@ async function ensureTaxTables(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS tax_payroll (employee_key TEXT PRIMARY KEY, display_name TEXT NOT NULL, gross REAL NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
 }
 async function handleTaxes(request, url, env) {
+  // Safety gate: this branch frontend calls the live API. Keep the module inert
+  // until an explicit deployment enables TAXES_ENABLED=true.
+  if (env.TAXES_ENABLED !== "true") return json({ error: "Modulul Taxe / Cheltuieli nu este activat încă." }, 503);
   if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker." }, 503);
   await ensureTaxTables(env.DB);
   if (request.method === "POST") {
