@@ -370,24 +370,35 @@ const monthName = (iso, fmt = "long") => new Intl.DateTimeFormat("ro-MD", { mont
 
 function renderEstimates(m) {
   if (!m.est) return state.daily ? "" : `<section class="card o2 est-card"><h2>Estimări</h2><p class="muted">Se încarcă istoricul…</p></section>`;
-  const refs = m.est.dayBasis(m.today);
-  const pastList = (list) => list.length ? list.map((x) => `${x.year}: <b>${lei(x.net)}</b>`).join(" · ") : "fără date";
-  const row = (label, actual, estimate, sub) => {
-    const p = estimate > 0 ? Math.min(100, actual / estimate * 100) : 0;
-    return `<div class="est-row"><div class="est-top"><span>${label}</span><strong>~${lei(estimate)}</strong></div>
-      <div class="est-bar"><i style="width:${p.toFixed(1)}%"></i></div>
-      <div class="est-sub">${lei(actual)} realizat · ${sub}</div></div>`;
+  const dd = (iso) => new Intl.DateTimeFormat("ro-MD", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z")).replace(/\./g, "");
+  // One comparison per year: the same weekday last year(s) (what a Monday sells vs a Monday).
+  const refs = m.est.dayBasis(m.today), byYear = new Map();
+  for (const r of refs) { const y = r.date.slice(0, 4); if (!byYear.has(y) || r.kind === "weekday") byYear.set(y, r); }
+  const chip = (label, value, est) => {
+    const d = value > 0 && est > 0 ? (est - value) / value * 100 : null;
+    return `<span class="cmp"><small>${label}</small><b>${lei(value)}</b>${d != null ? `<em class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(0)}%</em>` : ""}</span>`;
   };
-  const dayRefs = refs.length ? refs.map((r) => `${r.kind === "date" ? shortDate(r.date) : new Intl.DateTimeFormat("ro-MD", { weekday: "short", timeZone: "UTC" }).format(new Date(r.date + "T12:00:00Z")).replace(".", "") + " " + shortDate(r.date)}: <b>${lei(r.net)}</b>`).join(" · ") : "fără date";
+  const row = (label, hint, actual, estimate, chips, goal) => {
+    const p = estimate > 0 ? Math.min(100, actual / estimate * 100) : 0;
+    const g = goal && estimate ? Math.min(100, goal / Math.max(goal, estimate) * 100) : null;
+    return `<div class="est-row">
+      <div class="est-top"><div><span>${label}</span><small>${hint}</small></div><div class="est-val"><small>estimat</small><strong>~${lei(estimate)}</strong></div></div>
+      <div class="est-bar"><i style="width:${p.toFixed(1)}%"></i>${g != null ? `<em style="left:${g.toFixed(1)}%" title="obiectiv"></em>` : ""}</div>
+      <div class="est-meta"><span>realizat <b>${lei(actual)}</b></span>${goal ? `<span>obiectiv <b>${lei(goal)}</b></span>` : ""}</div>
+      ${chips ? `<div class="cmp-list"><small class="cmp-label">Anii trecuți</small>${chips}</div>` : ""}
+    </div>`;
+  };
+  const dayChips = [...byYear.values()].sort((a, b) => b.date.localeCompare(a.date)).map((r) => chip(dd(r.date) + " " + r.date.slice(0, 4), r.net, m.estToday)).join("");
+  const yearChips = (list, est) => list.map((x) => chip(String(x.year), x.net, est)).join("");
+  const how = m.est.parts.map((p) => p.kind === "history"
+    ? `<li><b>${esc(p.store)}</b>: media acelorași zile din anii trecuți, ajustată cu ritmul de acum (${p.est.trend >= 1 ? "vinde cu " + Math.round((p.est.trend - 1) * 100) + "% mai mult" : "vinde cu " + Math.round((1 - p.est.trend) * 100) + "% mai puțin"} decât în aceleași săptămâni de anul trecut).</li>`
+    : `<li><b>${esc(p.store)}</b>: magazin nou (din ${shortDate(p.first)}), deci media lui pe zi a săptămânii din ultimele 8 săptămâni.</li>`).join("");
   return `<section class="card o2 est-card">
-    <div class="card-head"><h2>Estimări</h2></div>
-    <div class="pace-list">${m.est.parts.map((p) => p.kind === "history"
-      ? `<span class="pace ${p.est.trend >= 1 ? "up" : "down"}" title="Ultimele 8 săptămâni față de aceleași săptămâni din anii trecuți">${esc(p.store)} · ritm ${pct((p.est.trend - 1) * 100)}</span>`
-      : `<span class="pace" title="Magazin fără istoric pe anul trecut">${esc(p.store)} · media de la ${shortDate(p.first).slice(0, 5)}</span>`).join("")}</div>
-    ${row("Azi", m.agg.net, m.estToday, dayRefs)}
-    ${row(`Săptămâna ${m.estWeek.week}`, m.estWeek.actual, m.estWeek.estimate, pastList(m.estWeek.past))}
-    ${row(monthName(m.today).replace(/^./, (c) => c.toUpperCase()), m.estMonth.actual, m.estMonth.estimate, pastList(m.estMonth.past) + (m.goal ? ` · obiectiv <b>${lei(m.goal)}</b>` : ""))}
-    <p class="est-note">Pe fiecare magazin: media acelorași zile din anii trecuți × ritmul lui; un magazin nou folosește media lui pe zi de la deschidere. Totalul = suma magazinelor.</p>
+    <div class="card-head"><h2>Estimări</h2><span class="muted est-sub">ce va ieși până la final, în ritmul de acum</span></div>
+    ${row("Azi", esc(dd(m.today)), m.agg.net, m.estToday, dayChips)}
+    ${row(`Săptămâna ${m.estWeek.week}`, "luni – duminică", m.estWeek.actual, m.estWeek.estimate, yearChips(m.estWeek.past, m.estWeek.estimate))}
+    ${row(monthName(m.today).replace(/^./, (c) => c.toUpperCase()), `${m.daysLeft} zile rămase`, m.estMonth.actual, m.estMonth.estimate, yearChips(m.estMonth.past, m.estMonth.estimate), m.goal)}
+    <details class="est-how"><summary>Cum se calculează?</summary><ul>${how}</ul><p>Totalul e suma magazinelor. ▲/▼ arată estimarea de acum față de anul respectiv.</p></details>
   </section>`;
 }
 

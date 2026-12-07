@@ -389,3 +389,25 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
   #filterbar #store-filter{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
   #filterbar #store-filter button{min-height:44px;padding:8px 6px;font-size:14px}
 }
+/* Estimates, clearer */
+.est-card .card-head{display:grid;gap:2px}.est-card .est-sub{font-size:12px}
+.est-top{align-items:flex-end}
+.est-top>div:first-child{display:grid;gap:1px}.est-top>div:first-child small{font-size:12px;color:var(--muted);font-weight:600}
+.est-top span{font-size:16px!important}
+.est-val{display:grid;justify-items:end;gap:0}.est-val small{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.est-val strong{font-size:22px!important}
+.est-bar{position:relative;overflow:visible!important;height:10px!important}
+.est-bar i{border-radius:6px}
+.est-bar em{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px;opacity:.8}
+.est-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.est-meta b{color:var(--ink)}
+.cmp-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.cmp-label{width:100%;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cmp{display:inline-grid;grid-template-columns:auto auto;column-gap:8px;align-items:baseline;padding:6px 10px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line)}
+.cmp small{grid-column:1/-1;font-size:11px;color:var(--muted);font-weight:600}
+.cmp b{font-size:14px}
+.cmp em{font-style:normal;font-size:11px;font-weight:800}.cmp em.up{color:#34d399}.cmp em.down{color:#f87171}
+.est-how{margin-top:12px;font-size:12px;color:var(--muted)}
+.est-how summary{cursor:pointer;font-weight:800;color:var(--ink);font-size:13px}
+.est-how ul{margin:8px 0;padding-left:18px;display:grid;gap:4px}.est-how p{margin:0}
+/* Same spacing between cards on every tab */
+#view>.card+.card,#view>.card+section,#view>section+.card,#view>section+section{margin-top:14px}
