@@ -1,10 +1,10 @@
 const API="https://magnet-sales-api.igdigori.workers.dev/",KEY="magnet-dashboard-key";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let data={obligations:[],people:[],telegram:{configured:false,chats:0}}, period="month", year=Number(localToday().slice(0,4)), month=Number(localToday().slice(5,7)), status="all";
 const key=()=>localStorage.getItem(KEY)||sessionStorage.getItem(KEY)||"";
 async function api(params={},body){const u=new URL(API);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u,{method:body?"POST":"GET",headers:{"Accept":"application/json","X-Dashboard-Key":key(),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Eroare "+r.status);return d}
 const lei=n=>(Number(n)||0).toLocaleString("ro-MD",{maximumFractionDigits:2})+" MDL";
 const localToday=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Chisinau",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`};
+let data={obligations:[],people:[],telegram:{configured:false,chats:0}}, period="month", year=Number(localToday().slice(0,4)), month=Number(localToday().slice(5,7)), status="all";
 const validLocalDate=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value||""))return false;const [y,m,d]=value.split("-").map(Number);const dt=new Date(Date.UTC(y,m-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d};
 function periodRange(){let startMonth=1,endMonth=12;if(period==="month")startMonth=endMonth=month;else if(period==="quarter"){startMonth=(month-1)*3+1;endMonth=startMonth+2}else if(period==="half"){startMonth=month===1?1:7;endMonth=startMonth+5}const from=new Date(Date.UTC(year,startMonth-1,1));const last=new Date(Date.UTC(year,endMonth,0));return [from.toISOString().slice(0,10),last.toISOString().slice(0,10)]}
 function calc(gross){gross=Math.max(0,Math.min(1000000,Number(gross)||0));const cnam=gross*.09, income=Math.max(0,(gross-cnam)*.12), cnas=gross*.24;return {cnam,income,net:gross-cnam-income,cnas,cost:gross+cnas}}
