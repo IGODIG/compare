@@ -384,3 +384,8 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 /* Pontaj: one format — day on one line, consultant name with the shift hours always below */
 .pay-days td:first-child{white-space:nowrap}
 .pay-days td small,.pay-days td:nth-child(2) small{display:block!important;white-space:nowrap;margin-top:2px}
+/* Phone: store filter spans the full width, equal buttons */
+@media (max-width:859px){
+  #filterbar #store-filter{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
+  #filterbar #store-filter button{min-height:44px;padding:8px 6px;font-size:14px}
+}
