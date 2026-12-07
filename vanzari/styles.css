@@ -424,3 +424,4 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .staff-actions .btn-primary,.staff-actions .btn-ghost{min-height:44px;padding:0 16px}
 .staff-warn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#3a2a10;border:1px solid #ffd40055;font-size:13px}
 .staff-row.auto{border-color:#22e6df66}.auto-tag{position:absolute;top:-9px;left:12px;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:#22e6df;color:#111}
+.pay-days small.mismatch{color:#ffb347!important;font-weight:700}
