@@ -227,6 +227,7 @@ function render() {
     <span class="mood" aria-hidden="true">${mood(todayShift, levels)}</span>
     <span class="kicker">💰 Salariul de ${esc(monthName)}</span>
     <div class="big"><span data-count="salary-${esc(state.person)}" data-value="${total}">${lei(total)}</span></div>
+    <p class="incl">${todayShift && todayShift.worked ? `📍 până azi, <b>inclusiv tura de azi</b> (${lei(todayShift.pay)} până acum, crește cu fiecare vânzare)` : `📍 până azi, ${esc(dayLabel(d.today, { day: "numeric", month: "long" }))}`}</p>
     <div class="parts">
       <span>✅ <b>${done.filter((x) => x.worked).length}</b> ${done.filter((x) => x.worked).length === 1 ? "tură lucrată" : "ture lucrate"}</span>
       ${bonusOn ? `<span>🏆 din care bonus niveluri: <b class="gold">${lei(sum("bonus"))}</b></span>` : ""}
