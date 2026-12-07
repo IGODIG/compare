@@ -756,7 +756,7 @@ async function handleTaxes(request, url, env) {
       const category = String(b.category || "Cheltuieli").slice(0, 60);
       const frequency = ["monthly","quarterly","semiannual","once"].includes(b.frequency) ? b.frequency : "once";
       const due = String(b.due_date || "");
-      if (!title || !/^\\d{4}-\\d{2}-\\d{2}$/.test(due)) return json({ error: "Completează denumirea și termenul." }, 400);
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return json({ error: "Completează denumirea și termenul." }, 400);
       const status = ["todo","submitted","paid"].includes(b.status) ? b.status : "todo";
       await env.DB.prepare("INSERT INTO tax_obligations (id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET title=excluded.title,category=excluded.category,frequency=excluded.frequency,due_date=excluded.due_date,amount=excluded.amount,store=excluded.store,status=excluded.status,submitted_at=excluded.submitted_at,paid_at=excluded.paid_at,notes=excluded.notes,updated_at=CURRENT_TIMESTAMP")
         .bind(id,title,category,frequency,due,Math.max(0,Number(b.amount)||0),String(b.store||"all").slice(0,80),status,b.submitted_at||null,b.paid_at||null,String(b.notes||"").slice(0,500)).run();
@@ -783,7 +783,7 @@ async function sendTaxReminders(env) {
   if (!rows.results?.length) return;
   const heading = day === 24 ? "⏰ MAGNET · Reminder pentru mâine" : "⚠️ MAGNET · Obligații scadente astăzi";
   const lines = rows.results.map(x => "• <b>"+escHtml(x.title)+"</b> — "+money(x.amount)+" · "+escHtml(x.store==="all"?"MAGNET":x.store));
-  const message = heading+"\\n"+lines.join("\\n")+"\\n\\nVerifică depunerea și plata în dashboard: Taxe / Cheltuieli.";
+  const message = heading+"\n"+lines.join("\n")+"\n\nVerifică depunerea și plata în dashboard: Taxe / Cheltuieli.";
   for (const chat of chats) await telegram(env,"sendMessage",{chat_id:chat.id,text:message,parse_mode:"HTML",disable_web_page_preview:true}).catch(()=>{});
 }
 
