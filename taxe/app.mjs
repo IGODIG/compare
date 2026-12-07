@@ -39,7 +39,7 @@ function statutoryCalendar(y){
   const d=s===1?`${y}-07-25`:`${y+1}-01-25`,p=`S${s} ${y}`;
   for(const store of [{name:"MAGNET 1",annual:4200},{name:"MAGNET 2",annual:6000}]){
    out.push({id:`AUTO-LOCAL-${store.name.replace(/ /g,"")}-S${s}-${y}`,title:`Taxe locale – ${store.name} – S${s} ${y}`,category:"Taxe locale",frequency:"semiannual",fiscal_period:p,due_date:d,submit_due_date:"",payment_due_date:d,amount:store.annual/2,store:store.name,status:"todo",document_ref:"",notes:note+` Valoare anuală comunicată de administrator: ${store.annual} MDL. Plata semestrială: ${store.annual/2} MDL.`});
-   out.push({id:`AUTO-AD-${store.name.replace(/ /g,"")}-S${s}-${y}`,title:`Taxa pentru reclamă – ${store.name} – S${s} ${y}`,category:"Taxe locale",frequency:"semiannual",fiscal_period:p,due_date:d,submit_due_date:"",payment_due_date:d,amount:0,store:store.name,status:"todo",document_ref:"",notes:note+" Cotă comunicată: 550 MDL/m²/an, respectiv 275 MDL/m²/semestru. Completează suprafața dispozitivului publicitar și suma aferentă."});
+   out.push({id:`AUTO-AD-${store.name.replace(/ /g,"")}-S${s}-${y}`,title:`Taxa pentru reclamă – ${store.name} – S${s} ${y}`,category:"Taxe locale",frequency:"semiannual",fiscal_period:p,due_date:d,submit_due_date:"",payment_due_date:d,amount:store.name==="MAGNET 1"?2750:5500,store:store.name,status:"todo",document_ref:"",notes:note+` Suprafață reclamă: ${store.name==="MAGNET 1"?10:20} m². Cotă: 550 MDL/m²/an. Valoare anuală: ${(store.name==="MAGNET 1"?10:20)*550} MDL; tranșă semestrială: ${(store.name==="MAGNET 1"?10:20)*275} MDL.`});
   }
  }
  return out;
