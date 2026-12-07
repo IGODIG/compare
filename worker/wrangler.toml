@@ -1,0 +1,17 @@
+name = "magnet-sales-api"
+main = "worker.js"
+compatibility_date = "2026-12-05"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "magnet-sales-dd"
+database_id = "6a39b891-0997-46dc-9934-131b2e6e1c27"
+
+[triggers]
+crons = [
+  "0 18 * * *",
+  "0 17 * * *",
+  "* * * * *",
+  "0 1 * * *",
+  "0 * * * *"
+]
