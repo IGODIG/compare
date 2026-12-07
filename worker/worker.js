@@ -481,12 +481,71 @@ const SALARY_RULES = {
   "MAGNET 2": { daily: 200, percent: 5 },
 };
 const SALARY_LEVELS = [2000, 3000, 4000, 5000];
-const SALARY_STAFF = { A: "Alina", M: "Masha", D: "Dumitrița" };
-// Sales percent belongs to the consultant (level), fixed pay to the store.
-const SALARY_PERCENT = { M: 5, D: 7 }; // Masha junior 5%, Dumitrița middle 7%
-// Admins appear in the public schedule only by role, never with pay.
-const SALARY_ADMINS = { A: "Admin" };
-const publicStaff = () => Object.fromEntries(Object.entries(SALARY_STAFF).filter(([c]) => !SALARY_ADMINS[c]));
+// Staff: one entry per person, linked to the CloudShop seller account that is
+// on every receipt (name + aliases, e.g. the old "CONSULTANT" account for Masha).
+// code = letter in the schedule; percent = her share of the store's day sales;
+// role admin = never paid as a consultant. Editable in Setări (app_settings "staff").
+const STAFF_DEFAULT = [
+  { code: "D", name: "DUMITRITA", percent: 7, level: "middle", role: "consultant", aliases: [] },
+  { code: "M", name: "MASHA", percent: 5, level: "junior", role: "consultant", aliases: ["CONSULTANT"] },
+  { code: "A", name: "ALINA DIGORI", percent: 0, level: "", role: "admin", aliases: [] },
+];
+const normName = (s) => String(s || "").trim().toUpperCase();
+async function staffConfig(env) {
+  const s = await getSetting(env.DB, "staff", null).catch(() => null);
+  return Array.isArray(s) && s.length ? s : STAFF_DEFAULT;
+}
+function staffByName(staff) {
+  const m = new Map();
+  for (const p of staff) for (const n of [p.name, ...(p.aliases || [])]) if (n) m.set(normName(n), p);
+  return m;
+}
+const staffNames = (staff) => Object.fromEntries(staff.map(p => [p.code, p.name]));
+const consultantNames = (staff) => Object.fromEntries(staff.filter(p => p.role !== "admin").map(p => [p.code, p.name]));
+const adminRoles = (staff) => Object.fromEntries(staff.filter(p => p.role === "admin").map(p => [p.code, "Admin"]));
+async function handleStaff(request, env) {
+  if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
+  if (request.method === "POST") {
+    let b; try { b = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
+    const list = (Array.isArray(b.staff) ? b.staff : []).map(p => ({
+      code: String(p.code || "").trim().toUpperCase().slice(0, 1),
+      name: normName(p.name),
+      percent: Math.max(0, Math.min(50, Number(p.percent) || 0)),
+      level: String(p.level || "").trim().slice(0, 20),
+      role: p.role === "admin" ? "admin" : "consultant",
+      aliases: (Array.isArray(p.aliases) ? p.aliases : String(p.aliases || "").split(",")).map(normName).filter(Boolean).slice(0, 5),
+    })).filter(p => p.name && /^[A-Z]$/.test(p.code) && p.code !== "X");
+    if (!list.length) return json({ error: "Adaugă cel puțin o persoană." }, 400);
+    if (new Set(list.map(p => p.code)).size !== list.length) return json({ error: "Fiecare persoană trebuie să aibă altă literă în grafic." }, 400);
+    try { await setSetting(env.DB, "staff", list); } catch (err) { return json({ error: "Nu s-a salvat: " + (err.message || err) }, 503); }
+  }
+  const sellers = await env.DB.prepare("SELECT d.employee_name AS name, COUNT(*) AS receipts, MAX(d.document_date) AS last FROM sales_documents d WHERE d.document_date >= ? GROUP BY d.employee_name ORDER BY last DESC")
+    .bind(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).all().catch(() => ({ results: [] }));
+  return json({ staff: await staffConfig(env), sellers: sellers.results || [] });
+}
+// Pay per store day from the receipts: the consultants who sold that day share
+// fixed + their percent of the store's day sales + level bonus (split if several).
+function dayPays(rows, staff, cfg, today) {
+  const idx = staffByName(staff), days = new Map();
+  for (const r of rows) {
+    if (r.date > today) continue;
+    const k = r.date + "|" + r.store;
+    if (!days.has(k)) days.set(k, { date: r.date, store: r.store, net: 0, sellers: new Set() });
+    const d = days.get(k); d.net += Number(r.net) || 0;
+    const p = idx.get(normName(r.employee));
+    if (p && p.role !== "admin" && Number(r.receipts) > 0) d.sellers.add(p.code);
+  }
+  const r2 = (v) => Math.round(v * 100) / 100, out = {};
+  for (const [k, d] of days) {
+    const rule = SALARY_RULES[d.store]; if (!rule || !d.sellers.size) continue;
+    const lvl = cfg.enabled ? cfg.levels.filter(v => d.net >= v).length : 0, n = d.sellers.size;
+    for (const code of d.sellers) {
+      const p = staff.find(x => x.code === code), pct = p?.percent ?? rule.percent;
+      (out[code] ||= {})[k] = { bonus: r2(lvl * cfg.amount / n), pay: r2((rule.daily + d.net * pct / 100 + lvl * cfg.amount) / n), shared: n > 1 };
+    }
+  }
+  return out;
+}
 const SALARY_LEVEL_BONUS = 25; // lei per level reached in a day (level 3 = 75 lei)
 // Bonus system is configurable from the dashboard (app_settings "salary_bonus").
 const BONUS_DEFAULT = { enabled: true, levels: SALARY_LEVELS, amount: SALARY_LEVEL_BONUS };
@@ -533,37 +592,23 @@ async function readSchedule(env, month) {
 }
 async function handleSchedule(request, url, env) {
   if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
+  const staff = await staffConfig(env);
   if (request.method === "POST") {
     let body; try { body = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
     const month = String(body.month || "");
     if (!/^\d{4}-\d{2}$/.test(month) || !Array.isArray(body.entries)) return json({ error: "Date invalide." }, 400);
     await ensureSchedule(env);
-    const ok = (e) => String(e.date || "").startsWith(month + "-") && SALARY_RULES[e.store] && (SALARY_STAFF[e.code] || e.code === "X");
+    const ok = (e) => String(e.date || "").startsWith(month + "-") && SALARY_RULES[e.store] && (staffNames(staff)[e.code] || e.code === "X");
     const stmts = [env.DB.prepare("DELETE FROM work_schedule WHERE date >= ? AND date <= ?").bind(month + "-01", month + "-31")];
     for (const e of body.entries.filter(ok)) stmts.push(env.DB.prepare("INSERT INTO work_schedule (date, store, code) VALUES (?, ?, ?)").bind(e.date, e.store, e.code));
     try { await env.DB.batch(stmts); }
     catch (err) { return json({ error: "Graficul nu s-a salvat: " + (err.message || err) }, 503); }
   }
   const month = /^\d{4}-\d{2}$/.test(url.searchParams.get("month") || "") ? url.searchParams.get("month") : dateInZone(new Date().toISOString()).slice(0, 7);
-  return json({ month, staff: SALARY_STAFF, schedule: await readSchedule(env, month) });
+  return json({ month, staff: staffNames(staff), schedule: await readSchedule(env, month) });
 }
 
 // Pay per past shift, computed here so the rates themselves are not published.
-function shiftPays(stores, schedule, today, cfg) {
-  const out = {};
-  for (const e of schedule) {
-    if (!SALARY_STAFF[e.code] || SALARY_ADMINS[e.code] || e.date > today) continue;
-    const st = stores.find(s => s.store === e.store); if (!st) continue;
-    const row = st.days.find(x => x.date === e.date) || { net: 0, worked: false };
-    const rule = SALARY_RULES[e.store]; if (!rule) continue;
-    const lvl = cfg.enabled ? cfg.levels.filter(v => row.net >= v).length : 0, pct = SALARY_PERCENT[e.code] ?? rule.percent;
-    const r2 = (v) => Math.round(v * 100) / 100;
-    out[e.date + "|" + e.store] = row.worked
-      ? { bonus: lvl * cfg.amount, pay: r2(rule.daily + row.net * pct / 100 + lvl * cfg.amount) }
-      : { bonus: 0, pay: 0 };
-  }
-  return out;
-}
 
 // Consultant passwords: stored hashed in app_settings "staff_pins" as { code: hash }.
 async function pinHash(env, code, pin) {
@@ -573,7 +618,7 @@ async function pinHash(env, code, pin) {
 async function staffFromPin(env, pin) {
   pin = String(pin || "").trim(); if (!pin) return null;
   const pins = await getSetting(env.DB, "staff_pins", {}).catch(() => ({}));
-  for (const code of Object.keys(publicStaff())) if (pins[code] && pins[code] === await pinHash(env, code, pin)) return code;
+  for (const code of Object.keys(consultantNames(await staffConfig(env)))) if (pins[code] && pins[code] === await pinHash(env, code, pin)) return code;
   return null;
 }
 async function handleStaffPins(request, env) {
@@ -582,7 +627,7 @@ async function handleStaffPins(request, env) {
   if (request.method === "POST") {
     let b; try { b = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
     const code = String(b.code || ""), pin = String(b.pin || "").trim();
-    if (!publicStaff()[code]) return json({ error: "Consultant necunoscut." }, 400);
+    if (!consultantNames(await staffConfig(env))[code]) return json({ error: "Consultant necunoscut." }, 400);
     if (b.remove) delete pins[code];
     else {
       if (!/^\d{4,8}$/.test(pin)) return json({ error: "PIN-ul trebuie să aibă 4–8 cifre." }, 400);
@@ -591,20 +636,25 @@ async function handleStaffPins(request, env) {
     }
     try { await setSetting(env.DB, "staff_pins", pins); } catch (err) { return json({ error: "Nu s-a salvat: " + (err.message || err) }, 503); }
   }
-  return json({ staff: publicStaff(), set: Object.fromEntries(Object.keys(publicStaff()).map(c => [c, !!pins[c]])) });
+  const names = consultantNames(await staffConfig(env));
+  return json({ staff: names, set: Object.fromEntries(Object.keys(names).map(c => [c, !!pins[c]])) });
 }
 
 async function handleSalary(request, env) {
   if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
   const today = dateInZone(new Date().toISOString());
   const from = today.slice(0, 8) + "01";
-  const rows = await env.DB.prepare(
-    "SELECT d.document_date AS date, COALESCE(st.name, '') AS store, " +
+  const sellerRows = (await env.DB.prepare(
+    "SELECT d.document_date AS date, COALESCE(st.name, '') AS store, COALESCE(d.employee_name, '') AS employee, " +
     "ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, " +
     "SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE 1 END) AS receipts " +
     "FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id " +
-    "WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id ORDER BY d.document_date"
-  ).bind(from, today).all();
+    "WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id, d.employee_name ORDER BY d.document_date"
+  ).bind(from, today).all()).results || [];
+  // Store day totals (all sellers together).
+  const totals = new Map();
+  for (const r of sellerRows) { const k = r.date + "|" + r.store, t = totals.get(k) || { date: r.date, store: r.store, net: 0, receipts: 0 }; t.net += Number(r.net) || 0; t.receipts += Number(r.receipts) || 0; totals.set(k, t); }
+  const rows = { results: [...totals.values()] };
   const updated = await env.DB.prepare("SELECT MAX(synced_at) AS at FROM sales_documents WHERE document_date = ?").bind(today).first().catch(() => null);
   const stores = Object.entries(SALARY_RULES).map(([name, rule]) => {
     const days = (rows.results || []).filter(r => r.store === name).map(r => ({
@@ -621,14 +671,16 @@ async function handleSalary(request, env) {
   // Next month's schedule, read-only for the consultants (no pay).
   const nm = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7), 1)).toISOString().slice(0, 7);
   const nextSchedule = await readSchedule(env, nm).catch(() => []);
-  const base = { nextMonth: nm, nextSchedule, month: today.slice(0, 7), today, staff: publicStaff(), roles: SALARY_ADMINS, schedule };
+  const staff = await staffConfig(env);
+  const base = { nextMonth: nm, nextSchedule, month: today.slice(0, 7), today, staff: { ...consultantNames(staff) }, roles: adminRoles(staff), schedule };
   // Each consultant sees only her own pay, after her own password.
   const code = await staffFromPin(env, request.headers.get("X-Staff-Pin"));
   if (!code) return json({ ...base, locked: true, pinError: request.headers.get("X-Staff-Pin") ? "PIN greșit." : "" });
-  const mine = new Set(schedule.filter(e => e.code === code).map(e => e.date + "|" + e.store));
-  const pay = Object.fromEntries(Object.entries(shiftPays(stores, schedule, today, cfg)).filter(([k]) => mine.has(k)));
+  // Her days = days she actually sold (CloudShop) + her planned shifts from the schedule.
+  const pay = dayPays(sellerRows, staff, cfg, today)[code] || {};
+  const mine = new Set([...Object.keys(pay), ...schedule.filter(e => e.code === code).map(e => e.date + "|" + e.store)]);
   const myStores = stores.map(st => ({ store: st.store, days: st.days.filter(d => mine.has(d.date + "|" + st.store)) }));
-  return json({ ...base, me: code, levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, pay, updatedAt: updated?.at || null, stores: myStores });
+  return json({ ...base, me: code, worked: Object.keys(pay), levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, pay, updatedAt: updated?.at || null, stores: myStores });
 }
 
 // Protected payroll: per store and day, who sold (pontaj) with first/last receipt
@@ -647,7 +699,8 @@ async function handlePayroll(url, env) {
   ).bind(from, to).all();
   const schedule = await readSchedule(env, month).catch(() => []);
   const cfg = await bonusConfig(env);
-  return json({ month, today, rules: SALARY_RULES, levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, staff: SALARY_STAFF, roles: SALARY_ADMINS, percents: SALARY_PERCENT, schedule, rows: rows.results || [] });
+  const staff = await staffConfig(env);
+  return json({ month, today, rules: SALARY_RULES, levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, staff: staffNames(staff), staffList: staff, roles: adminRoles(staff), schedule, rows: rows.results || [] });
 }
 
 // Monthly sales goals live in D1 so every device sees the same target.
@@ -710,6 +763,7 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   if (url.searchParams.get("action") === "schedule") return handleSchedule(request, url, env);
   if (url.searchParams.get("action") === "bonus") return handleBonusSettings(request, env);
   if (url.searchParams.get("action") === "staff-pins") return handleStaffPins(request, env);
+  if (url.searchParams.get("action") === "staff") return handleStaff(request, env);
   if (url.searchParams.get("action") === "telegram-summary") {
     try { await sendDailySummary(env); return json({ ok: true }); } catch (error) { return json({ error: String(error.message || error) }, 502); }
   }

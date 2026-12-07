@@ -124,6 +124,19 @@ function renderLogin(d) {
   drawPin();
 }
 
+// "DUMITRITA" → "Dumitrita" for the greeting (the tabs keep the CloudShop name).
+const niceName = (n) => String(n || "").toLowerCase().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase());
+// Two motivating words, chosen by how the day is going (same words all day otherwise).
+function motto(d, t, levels) {
+  if (!t) return "Odihnă plăcută! 🌿";
+  const lvl = t.lvl || 0, next = levels[lvl];
+  if (t.worked && lvl >= levels.length) return "Ești legendară! 🏆";
+  if (t.worked && next && next - t.net <= 400) return "Încă puțin! 🎯";
+  if (t.worked && lvl > 0) return "Ești de foc! 🔥";
+  const list = ["Spor azi! 💪", "Hai, campioană! ⭐", "Țintește sus! 🚀", "Vinde frumos! ✨", "Zi reușită! ☀️", "Mergi înainte! ⚡", "Tu poți! 💛"];
+  return list[Number(d.today.slice(8, 10)) % list.length];
+}
+
 function render() {
   const view = $("#view");
   if (!state.data) { renderTabs(); if (state.error) view.innerHTML = `<section class="card"><h2>Momentan nu se pot afișa datele</h2><p class="muted">${esc(state.error)}</p></section>`; return; }
@@ -133,7 +146,11 @@ function render() {
   renderTabs();
   if (!state.person) { view.innerHTML = `<section class="card"><h2>Graficul lunii nu e încă publicat</h2></section>`; return; }
   const name = d.staff[state.person], levels = d.levels, top = levels[levels.length - 1], B = d.levelBonus ?? 25, bonusOn = d.bonusEnabled !== false;
-  const mine = (d.schedule || []).filter((e) => e.code === state.person);
+  // Her days: the days she actually sold in CloudShop, plus her planned shifts (today and later).
+  const workedKeys = new Set(d.worked || Object.keys(d.pay || {}));
+  const mine = [...[...workedKeys].map((k) => ({ date: k.slice(0, 10), store: k.slice(11), code: state.person })),
+    ...(d.schedule || []).filter((e) => e.code === state.person && e.date >= d.today && !workedKeys.has(e.date + "|" + e.store))]
+    .sort((a, b) => a.date.localeCompare(b.date));
   const shifts = mine.map((e) => ({ ...e, past: e.date <= d.today, ...(e.date <= d.today ? shiftPay(d, e.store, e.date) : {}) }));
   const done = shifts.filter((x) => x.past), future = shifts.filter((x) => !x.past);
   const total = done.reduce((s, x) => s + (x.pay || 0), 0);
@@ -183,8 +200,9 @@ function render() {
   const team = teamTable(d, d.month, d.schedule || [], state.person) + teamLegend(d, state.person);
 
   view.innerHTML = `
+  <section class="greet"><span class="wave">👋</span><div><b>Salut, ${esc(niceName(name))}!</b><span>${esc(motto(d, todayShift, levels))}</span></div></section>
   <section class="card hero">
-    <span class="kicker">Salariul de ${esc(monthName)} · ${esc(name)}</span>
+    <span class="kicker">Salariul de ${esc(monthName)}</span>
     <div class="big"><span data-count="salary-${esc(state.person)}" data-value="${total}">${lei(total)}</span></div>
     <div class="parts">
       <span><b>${done.filter((x) => x.worked).length}</b> ${done.filter((x) => x.worked).length === 1 ? "tură lucrată" : "ture lucrate"}</span>

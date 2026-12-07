@@ -161,3 +161,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tl{padding-top:18px}
 .tl-now::after{top:-17px;padding:1px 5px;border-radius:5px;background:var(--ink);color:#111;font-size:9px;line-height:1.3}
 .tl-now::after{white-space:nowrap}
+.greet{display:flex;align-items:center;gap:12px;padding:4px 4px 2px;animation:in .45s ease-out backwards}
+.greet .wave{font-size:30px;display:inline-block;transform-origin:70% 70%;animation:wave 1.8s ease-in-out .4s 2}
+.greet div{display:grid;gap:1px}.greet b{font-size:20px;font-weight:800}.greet span:not(.wave){font-size:15px;font-weight:700;color:var(--yellow)}
+@keyframes wave{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-8deg)}45%{transform:rotate(14deg)}60%{transform:rotate(-4deg)}75%{transform:rotate(10deg)}}
