@@ -743,9 +743,11 @@ async function handleTaxes(request, url, env) {
     let b; try { b = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
     if (b.action === "payroll") {
       const people = Array.isArray(b.people) ? b.people : [];
-      const stmts = people.filter(p => ["employee1","employee2"].includes(p.id)).map(p =>
+      const staff = await staffConfig(env);
+      const allowed = new Map(staff.filter(p => p.role !== "admin" && p.role !== "extra").map(p => [p.code, p.name]));
+      const stmts = people.filter(p => allowed.has(String(p.id))).map(p =>
         env.DB.prepare("INSERT INTO tax_payroll (employee_key, display_name, gross, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(employee_key) DO UPDATE SET display_name=excluded.display_name, gross=excluded.gross, updated_at=CURRENT_TIMESTAMP")
-          .bind(p.id, String(p.name || p.id).slice(0, 80), Math.max(0, Math.min(1000000, Number(p.gross) || 0))));
+          .bind(String(p.id), allowed.get(String(p.id)), Math.max(0, Math.min(1000000, Number(p.gross) || 0))));
       if (stmts.length) await env.DB.batch(stmts);
       const rows = await env.DB.prepare("SELECT employee_key AS id, display_name AS name, gross FROM tax_payroll ORDER BY employee_key").all();
       return json({ people: rows.results || [] });
@@ -758,7 +760,8 @@ async function handleTaxes(request, url, env) {
       const frequency = ["monthly","quarterly","semiannual","once"].includes(b.frequency) ? b.frequency : "once";
       const due = String(b.due_date || "");
       const amount = Number(b.amount);
-      const store = ["all","Magazin 1","Magazin 2"].includes(b.store) ? b.store : "all";
+      const knownStores = await env.DB.prepare("SELECT name FROM stores WHERE name IS NOT NULL AND name <> ''").all();
+      const store = b.store === "all" || (knownStores.results || []).some(x => x.name === b.store) ? String(b.store || "all") : "all";
       if (!title || !validDate(due)) return json({ error: "Completează denumirea și un termen calendaristic valid." }, 400);
       if (!Number.isFinite(amount) || amount < 0 || amount > 100000000) return json({ error: "Suma trebuie să fie între 0 și 100.000.000 MDL." }, 400);
       const status = ["todo","submitted","paid"].includes(b.status) ? b.status : "todo";
@@ -768,12 +771,14 @@ async function handleTaxes(request, url, env) {
       await env.DB.prepare("DELETE FROM tax_obligations WHERE id = ?").bind(String(b.id || "")).run();
     }
   }
-  const [items, people, chats] = await Promise.all([
+  const [items, people, chats, staff, stores] = await Promise.all([
     env.DB.prepare("SELECT id,title,category,frequency,due_date,amount,store,status,submitted_at,paid_at,notes FROM tax_obligations ORDER BY due_date,category,title").all(),
     env.DB.prepare("SELECT employee_key AS id,display_name AS name,gross FROM tax_payroll ORDER BY employee_key").all(),
-    getSetting(env.DB,"telegram_chats",[])
+    getSetting(env.DB,"telegram_chats",[]),
+    staffConfig(env),
+    env.DB.prepare("SELECT DISTINCT name FROM stores WHERE name IS NOT NULL AND name <> '' ORDER BY name").all()
   ]);
-  return json({ obligations: items.results || [], people: people.results || [], telegram: { configured: !!env.TELEGRAM_BOT_TOKEN, chats: chats.length } });
+  return json({ obligations: items.results || [], people: people.results || [], staff, stores: (stores.results || []).map(x => x.name), telegram: { configured: !!env.TELEGRAM_BOT_TOKEN, chats: chats.length } });
 }
 async function sendTaxReminders(env) {
   if (!env.DB || !env.TELEGRAM_BOT_TOKEN) return;
