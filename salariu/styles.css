@@ -165,3 +165,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .greet .wave{font-size:30px;display:inline-block;transform-origin:70% 70%;animation:wave 1.8s ease-in-out .4s 2}
 .greet div{display:grid;gap:1px}.greet b{font-size:20px;font-weight:800}.greet span:not(.wave){font-size:15px;font-weight:700;color:var(--yellow)}
 @keyframes wave{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-8deg)}45%{transform:rotate(14deg)}60%{transform:rotate(-4deg)}75%{transform:rotate(10deg)}}
+.pin-cells i{max-width:none}
+.pin-box.shake{animation:shake .45s ease-in-out;border-color:#f87171}
+.pin-box.shake .pin-cells i{border-color:#f8717199}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pin-box.checking .pin-cells i.dot::after{animation:pulseDot .8s ease-in-out infinite}
+@keyframes pulseDot{50%{opacity:.3;transform:scale(.7)}}

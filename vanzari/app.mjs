@@ -623,10 +623,10 @@ async function loadBonus() {
 function renderPins() {
   const p = state.pay.pins; if (!p) return "";
   return `<section class="card"><div class="card-head"><h2 class="pay-h">PIN consultanți</h2></div>
-    <p class="muted pay-note" style="margin:0 0 10px">Fiecare consultant intră pe pagina de salariu cu PIN-ul lui (4–8 cifre) și vede doar salariul lui. PIN-ul se salvează criptat: nu se poate citi înapoi, doar schimba.</p>
+    <p class="muted pay-note" style="margin:0 0 10px">Fiecare consultant intră pe pagina de salariu cu PIN-ul lui (4 cifre) și vede doar salariul lui. PIN-ul se salvează criptat: nu se poate citi înapoi, doar schimba.</p>
     <div class="pin-rows">${Object.entries(p.staff).map(([c, n]) => `<form class="pin-row" data-pin-code="${esc(c)}">
       <b>${esc(n)}</b><span class="pin-state ${p.set[c] ? "ok" : ""}">${p.set[c] ? "PIN setat" : "fără PIN"}</span>
-      <input name="pin" type="text" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" minlength="4" placeholder="${p.set[c] ? "PIN nou (4–8 cifre)" : "setează PIN (4–8 cifre)"}" title="4–8 cifre" required>
+      <input name="pin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" minlength="4" placeholder="${p.set[c] ? "PIN nou (4 cifre)" : "setează PIN (4 cifre)"}" title="Exact 4 cifre" required>
       <button type="submit" class="btn-primary">Salvează</button>
       ${p.set[c] ? `<button type="button" class="btn-ghost" data-pin-remove="${esc(c)}">Șterge</button>` : ""}
     </form>`).join("")}</div>
