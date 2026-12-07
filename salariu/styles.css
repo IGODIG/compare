@@ -216,3 +216,15 @@ body{background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),ra
 .ring span small{font-size:10px;color:var(--muted);font-weight:700;max-width:80px}
 .shift-head{margin-bottom:4px}
 @media(max-width:360px){.ring{flex-basis:92px;width:92px;height:92px}.ring span b{font-size:18px}}
+/* Today card as one block: ring on the left, title / sales / earnings beside it */
+.today-card{display:grid;grid-template-columns:auto 1fr;column-gap:18px;row-gap:8px;align-items:center}
+.today-card>*{grid-column:1/-1;margin:0}
+.today-card .shift-head{grid-column:2;grid-row:1;margin:0;align-self:end}
+.today-card .today-row{display:contents}
+.today-card .today-row .ring{grid-column:1;grid-row:1/4;align-self:center}
+.today-card .today-row .today-net{grid-column:2;grid-row:2;margin:0}
+.today-card .earn{grid-column:2;grid-row:3;align-self:start;padding:10px 14px}
+.today-card .levels{margin-top:10px}
+.today-card .earn b{font-size:20px}
+@media(min-width:700px){.ring{flex-basis:132px;width:132px;height:132px}.ring span b{font-size:26px}.today-card{column-gap:26px}}
+@media(max-width:420px){.today-card{column-gap:12px}.ring{width:96px;height:96px;flex-basis:96px}.ring span b{font-size:18px}.ring span small{font-size:9px}.today-card .earn{font-size:14px}.today-card .earn b{font-size:17px}}
