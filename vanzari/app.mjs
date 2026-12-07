@@ -666,7 +666,7 @@ function renderStaff() {
       ${rows.map((p, i) => `<div class="staff-row${p.auto ? " auto" : ""}" data-i="${i}">${p.auto ? `<span class="auto-tag">nou din CloudShop</span>` : ""}
         <label><small>Cont CloudShop</small><input name="name" list="cs-sellers" value="${esc(p.name)}" required></label>
         <label class="s-code"><small>Literă grafic</small><input name="code" maxlength="1" value="${esc(p.code)}" required></label>
-        <label class="s-role"><small>Rol</small><select name="role"><option value="consultant"${p.role !== "admin" && p.role !== "extra" ? " selected" : ""}>Consultant</option><option value="admin"${p.role === "admin" ? " selected" : ""}>Admin (fără salariu)</option><option value="extra"${p.role === "extra" ? " selected" : ""}>Opțional (fără salariu)</option></select></label>
+        <label class="s-role"><small>Rol</small><select name="role"><option value="consultant"${p.role !== "admin" && p.role !== "extra" ? " selected" : ""}>Consultant</option><option value="admin"${p.role === "admin" ? " selected" : ""}>Admin · fără salariu</option><option value="extra"${p.role === "extra" ? " selected" : ""}>Opțional · fără salariu</option></select></label>
         <label class="s-pct"><small>% din vânzări</small><input name="percent" type="number" min="0" max="50" step="0.5" value="${esc(p.percent ?? "")}" placeholder="% magazin"></label>
         <label class="s-lvl"><small>Nivel</small><input name="level" value="${esc(p.level || "")}" placeholder="junior / middle"></label>
         <label class="s-alias"><small>Și conturile (vechi)</small><input name="aliases" value="${esc(p.aliases)}" placeholder="ex. CONSULTANT"></label>
