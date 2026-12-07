@@ -125,6 +125,16 @@ function renderLogin(d) {
   if (d.pinError) setTimeout(() => document.getElementById("pin")?.focus(), 450);
 }
 
+// Hours worked = the store's program for each worked shift; today only up to now.
+function workedHours(shifts, today) {
+  const p = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Chisinau" }).formatToParts(new Date());
+  const now = Number(p.find((x) => x.type === "hour").value) + Number(p.find((x) => x.type === "minute").value) / 60;
+  return shifts.reduce((sum, x) => {
+    const h = shiftHours(x.store, x.date); if (!h) return sum;
+    return sum + (x.date === today ? Math.max(0, Math.min(now, h[1]) - h[0]) : h[1] - h[0]);
+  }, 0);
+}
+const fmtHours = (h) => { const m = Math.round(h * 60); return Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : ""); };
 // Ring that fills as the shift time passes (Chisinau time).
 function shiftRing(hrs, isToday, closed) {
   if (!hrs) return "";
@@ -230,6 +240,7 @@ function render() {
     <p class="incl">${todayShift && todayShift.worked ? `📍 până azi, <b>inclusiv tura de azi</b> (${lei(todayShift.pay)} până acum, crește cu fiecare vânzare)` : `📍 până azi, ${esc(dayLabel(d.today, { day: "numeric", month: "long" }))}`}</p>
     <div class="parts">
       <span>✅ <b>${done.filter((x) => x.worked).length}</b> ${done.filter((x) => x.worked).length === 1 ? "tură lucrată" : "ture lucrate"}</span>
+      <span>⏱️ <b>${fmtHours(workedHours(done.filter((x) => x.worked), d.today))}</b> lucrate</span>
       ${bonusOn ? `<span>🏆 din care bonus niveluri: <b class="gold">${lei(sum("bonus"))}</b></span>` : ""}
     </div>
     ${(() => {
