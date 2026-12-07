@@ -134,7 +134,7 @@ function workedHours(shifts, today) {
     return sum + (x.date === today ? Math.max(0, Math.min(now, h[1]) - h[0]) : h[1] - h[0]);
   }, 0);
 }
-const fmtHours = (h) => { const m = Math.round(h * 60); return Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : ""); };
+const fmtHours = (h) => { const n = Math.floor(h + 1e-6); return n + (n === 1 ? " oră" : n % 100 >= 20 || n === 0 ? " de ore" : " ore"); };
 // Ring that fills as the shift time passes (Chisinau time).
 function shiftRing(hrs, isToday, closed) {
   if (!hrs) return "";
