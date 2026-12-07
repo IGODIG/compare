@@ -55,3 +55,8 @@
  .employee-card{padding:14px}
 }
 @media(max-width:390px){.employee-fields{grid-template-columns:1fr}.stats .stat b{font-size:18px}}
+
+/* Payroll fields: one required input per employee */
+.employee-fields{grid-template-columns:minmax(0,1fr)}
+.employee-fields .field{max-width:100%}
+.employee-fields input{width:100%}
