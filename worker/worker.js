@@ -489,7 +489,10 @@ const STAFF_DEFAULT = [
   { code: "D", name: "DUMITRITA", percent: 7, level: "middle", role: "consultant", aliases: [] },
   { code: "M", name: "MASHA", percent: 5, level: "junior", role: "consultant", aliases: ["CONSULTANT"], shared: true },
   { code: "A", name: "ALINA DIGORI", percent: 0, level: "", role: "admin", aliases: [] },
+  // Optional slot in the schedule (no pay) — can be turned into a real person in Setări.
+  { code: "I", name: "OPȚIONAL", percent: 0, level: "", role: "extra", aliases: [] },
 ];
+const unpaid = (p) => p.role === "admin" || p.role === "extra";
 const normName = (s) => String(s || "").trim().toUpperCase();
 // The staff list follows CloudShop: every seller account seen on receipts in the
 // last 120 days is a consultant automatically (store percent, own letter).
@@ -497,6 +500,7 @@ const normName = (s) => String(s || "").trim().toUpperCase();
 async function staffConfig(env) {
   const saved = await getSetting(env.DB, "staff", null).catch(() => null);
   const staff = (Array.isArray(saved) && saved.length ? saved : STAFF_DEFAULT).map(p => ({ ...p }));
+  if (!staff.some(p => p.code === "I")) staff.push({ code: "I", name: "OPȚIONAL", percent: 0, level: "", role: "extra", aliases: [] });
   const sellers = await env.DB.prepare("SELECT employee_name AS name, MAX(document_date) AS last FROM sales_documents WHERE document_date >= ? AND employee_name IS NOT NULL AND employee_name <> '' AND employee_name <> '—' GROUP BY employee_name ORDER BY last DESC")
     .bind(new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10)).all().then(r => r.results || []).catch(() => []);
   const known = staffByName(staff), used = new Set(staff.map(p => p.code).concat("X"));
@@ -517,8 +521,8 @@ function staffByName(staff) {
   return m;
 }
 const staffNames = (staff) => Object.fromEntries(staff.map(p => [p.code, p.name]));
-const consultantNames = (staff) => Object.fromEntries(staff.filter(p => p.role !== "admin").map(p => [p.code, p.name]));
-const adminRoles = (staff) => Object.fromEntries(staff.filter(p => p.role === "admin").map(p => [p.code, "Admin"]));
+const consultantNames = (staff) => Object.fromEntries(staff.filter(p => !unpaid(p)).map(p => [p.code, p.name]));
+const adminRoles = (staff) => Object.fromEntries(staff.filter(unpaid).map(p => [p.code, p.role === "admin" ? "Admin" : "Opțional"]));
 async function handleStaff(request, env) {
   if (!env.DB) return json({ error: "Baza de date nu este disponibilă." }, 503);
   if (request.method === "POST") {
@@ -528,7 +532,7 @@ async function handleStaff(request, env) {
       name: normName(p.name),
       percent: p.percent === "" || p.percent == null ? null : Math.max(0, Math.min(50, Number(p.percent) || 0)),
       level: String(p.level || "").trim().slice(0, 20),
-      role: p.role === "admin" ? "admin" : "consultant",
+      role: ["admin", "extra"].includes(p.role) ? p.role : "consultant",
       aliases: (Array.isArray(p.aliases) ? p.aliases : String(p.aliases || "").split(",")).map(normName).filter(Boolean).slice(0, 5),
       shared: !!p.shared,
     })).filter(p => p.name && /^[A-Z]$/.test(p.code) && p.code !== "X");
@@ -555,7 +559,7 @@ function dayPays(rows, staff, cfg, today, schedule = []) {
     const d = days.get(k); d.net += Number(r.net) || 0;
     let p = idx.get(normName(r.employee));
     if (p?.shared) { const planned = byCode.get(sched.get(k)); if (planned) p = planned; }
-    if (p && p.role !== "admin" && Number(r.receipts) > 0) d.sellers.add(p.code);
+    if (p && !unpaid(p) && Number(r.receipts) > 0) d.sellers.add(p.code);
   }
   const r2 = (v) => Math.round(v * 100) / 100, out = {};
   for (const [k, d] of days) {

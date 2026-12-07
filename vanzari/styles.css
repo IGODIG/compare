@@ -426,3 +426,4 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .staff-row.auto{border-color:#22e6df66}.auto-tag{position:absolute;top:-9px;left:12px;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:#22e6df;color:#111}
 .pay-days small.mismatch{color:#ffb347!important;font-weight:700}
 .staff-row .s-shared{grid-column:1/-1;display:flex!important;align-items:center;gap:8px;font-size:13px;font-weight:700}.staff-row .s-shared input{width:18px;min-height:18px;height:18px}
+.sched .sc-I{background:#8bd3ff26;border-color:#8bd3ff88;color:#8bd3ff}
