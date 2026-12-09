@@ -576,9 +576,9 @@ a.footer-dashboard-link{text-decoration:none}
 .home-ring b{font-size:23px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
 .home-ring small{font-size:9px;font-weight:900;letter-spacing:.12em;color:#a8abb2;margin-top:4px}
 .home-visual-stats{display:grid;gap:13px;min-width:0;flex:1}
-.home-visual-stats>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.home-visual-stats>div{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:baseline;column-gap:5px}
 .home-visual-stats small,.home-month-head>span{font-size:10px;letter-spacing:.1em;font-weight:900;color:#969ba5}
-.home-visual-stats b{font-size:15px;font-weight:850;font-variant-numeric:tabular-nums;text-align:right}
+.home-visual-stats b{font-size:clamp(12px,3.6vw,15px);font-weight:850;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;letter-spacing:-.02em}
 .home-pace-visual{display:flex;align-items:baseline;gap:7px;padding:13px 0;border-bottom:1px solid #303238}
 .home-pace-visual>span{font-size:20px;color:#ffd400}
 .home-pace-visual>b{font-size:clamp(19px,4vw,25px);color:#ffd84a;font-variant-numeric:tabular-nums}
