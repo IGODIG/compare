@@ -622,3 +622,21 @@ a.footer-dashboard-link{text-decoration:none}
 .home-total{padding:16px}
 }
 @media(prefers-reduced-motion:reduce){.home-spark>span{animation:none}}
+
+/* Mobile PLAN: prevent broken numeric wrapping and compact pace */
+@media(max-width:640px){
+.home-visual-row{gap:8px}
+.home-ring{width:68px;height:68px;flex-basis:68px}
+.home-ring:before{inset:6px}
+.home-ring b{font-size:17px}
+.home-visual-stats{min-width:0;gap:9px}
+.home-visual-stats>div{min-width:0;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:5px}
+.home-visual-stats small{white-space:nowrap}
+.home-visual-stats b{white-space:nowrap;word-break:normal;font-size:clamp(10px,3vw,12px);flex-shrink:0}
+.home-pace-visual{min-width:0;flex-wrap:nowrap;white-space:nowrap}
+.home-pace-visual>b{white-space:nowrap;word-break:normal;font-size:clamp(15px,4vw,18px)}
+.home-pace-visual.ended>b{font-size:clamp(14px,3.7vw,17px)}
+.home-pace-visual.ended>small{display:none}
+.home-month-head>b{white-space:nowrap}
+.home-month-foot>b{white-space:nowrap}
+}
