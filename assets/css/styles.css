@@ -654,3 +654,10 @@ a.footer-dashboard-link{text-decoration:none}
 .home-total-month .home-month-foot{font-size:11px;gap:5px}
 .home-total-month .home-month-foot>b{font-size:11px;white-space:normal}
 }
+
+/* PLAN monthly progress: preserve the inline percentage width; do not animate width to zero */
+.home-store .home-track>i,
+.home-total .home-track>i{
+  animation:none!important;
+  transition:width .8s ease;
+}
