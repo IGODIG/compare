@@ -640,3 +640,17 @@ a.footer-dashboard-link{text-decoration:none}
 .home-month-head>b{white-space:nowrap}
 .home-month-foot>b{white-space:nowrap}
 }
+
+/* TOTAL MAGNET: readable alignment and visible animated progress */
+.home-total .home-track{background:#303238;border:1px solid #3a3d43}
+.home-total .home-track i{display:block;min-width:0;background:linear-gradient(90deg,#ffd400 0%,#caff43 100%)}
+.home-total-month .home-month-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.35}
+.home-total-month .home-month-foot>span{flex:0 0 auto}
+.home-total-month .home-month-foot>b{min-width:0;text-align:right}
+@media(max-width:640px){
+.home-total-month>div:first-child{display:grid;grid-template-columns:1fr;gap:5px;align-items:start}
+.home-total-month>div:first-child span{font-size:10px;letter-spacing:.09em}
+.home-total-month>div:first-child>b{font-size:clamp(12px,3.5vw,14px);text-align:left;white-space:normal;line-height:1.35}
+.home-total-month .home-month-foot{font-size:11px;gap:5px}
+.home-total-month .home-month-foot>b{font-size:11px;white-space:normal}
+}
