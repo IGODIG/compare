@@ -515,3 +515,10 @@ a.footer-dashboard-link{text-decoration:none}
 .home-total-month>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13px}
 .home-total-month>div:first-child span,.home-total-month .home-line span{color:#a8abb2}
 @media(max-width:640px){.home-main{width:calc(100% - 24px);margin:16px auto 48px}.home-stores{gap:9px}.home-store{padding:12px;border-radius:18px}.home-store>header{display:grid;justify-content:start;gap:6px}.home-store h2{font-size:14px}.home-status{justify-self:start;font-size:10px;padding:5px 8px}.home-sales{font-size:clamp(21px,5.2vw,29px)}.home-line{font-size:11px;gap:4px}.home-line b{font-size:11px}.home-pace{font-size:10px}.home-pace b{font-size:13px}.home-month p{font-size:10px}.home-heading h1{font-size:28px}.home-head-actions{gap:5px;font-size:10px}.home-head-actions button{padding:7px 9px;font-size:10px}.home-total{padding:16px}}
+
+.home-loading{margin-top:8vh;text-align:left}
+.home-loading-track{height:7px;border-radius:99px;background:#292b31;overflow:hidden;margin:22px 0 12px}
+.home-loading-track i{display:block;width:38%;height:100%;border-radius:99px;background:#ffd400;animation:home-loading-sweep 1.15s ease-in-out infinite alternate}
+.home-loading p{color:#a8abb2;font-size:13px}
+@keyframes home-loading-sweep{from{transform:translateX(-10%);width:24%}to{transform:translateX(300%);width:42%}}
+@media(prefers-reduced-motion:reduce){.home-loading-track i{animation:none;width:60%}}
