@@ -17,7 +17,7 @@ const [EMBEDDED_DATA,MODEL_CODES,IMAGE_FALLBACKS,IMAGE_MANIFEST]=await Promise.a
 });
 const EMBEDDED_BUNDLES={};
 const $=s=>document.querySelector(s), main=$('#main'), q=$('#q');
-let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',section=new URLSearchParams(location.search).has('dashboard')?'dashboard':location.hash==='#plan'?'home':location.hash?'compare':'start',limit=60;
+let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',section=new URLSearchParams(location.search).has('dashboard')?'dashboard':new URLSearchParams(location.search).has('plan')?'home':location.hash?'compare':'start',limit=60;
 // ?embed: only the dashboard, without the site chrome (used inside the /vanzari app).
 if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('embed');
 // One entry point: the standalone dashboard now lives inside the /vanzari app.
@@ -590,7 +590,7 @@ document.addEventListener('input',e=>{if(e.target.id==='dash-product')dashboardR
 function render(){main.className='';main.setAttribute('aria-busy','false');document.body.classList.toggle('section-compare',section==='compare');if(section==='start')return renderStart();if(section==='home'){if(homeData)homeRender();else homeClick();return}if(section==='dashboard')return renderDashboard();if(section!=='compare')return renderCategory();main.setAttribute('role','tabpanel');if(tab==='cauta'){main.removeAttribute('aria-labelledby');main.setAttribute('aria-label','Rezultatele căutării');renderSearch()}else{main.setAttribute('aria-labelledby','t-'+tab);main.setAttribute('tabindex','0');tab==='compare'?renderCompare():tab==='noi'?renderNoi():tab==='sticle'?renderSticle():renderInfo()}}
 new MutationObserver(()=>hydrate(main)).observe(main,{childList:true,subtree:true});
 function setTabUI(t){for(const b of ['compare','noi','sticle','info']){const selected=b===t,button=$('#t-'+b);button.setAttribute('aria-selected',selected);button.tabIndex=selected?0:-1}const nav=$('.tabs'),active=$('#t-'+t);if(t==='cauta')main.removeAttribute('aria-labelledby');else main.setAttribute('aria-labelledby','t-'+t);if(nav&&active){const nr=nav.getBoundingClientRect(),ar=active.getBoundingClientRect();nav.scrollLeft=Math.max(0,nav.scrollLeft+ar.left-nr.left-8)}}
-function dashboardSyncUrl(){const url=new URL(location.href);if(section==='dashboard')url.searchParams.set('dashboard','');else url.searchParams.delete('dashboard');if(section==='home')url.hash='#plan';else if(url.hash==='#plan')url.hash='';const next=url.pathname+url.search.replace('dashboard=','dashboard')+url.hash;if(next!==location.pathname+location.search+location.hash)history.replaceState(null,'',next)}
+function dashboardSyncUrl(){const url=new URL(location.href);if(section==='dashboard')url.searchParams.set('dashboard','');else url.searchParams.delete('dashboard');if(section==='home')url.searchParams.set('plan','1');else url.searchParams.delete('plan');const next=url.pathname+url.search.replace('dashboard=','dashboard')+url.hash;if(next!==location.pathname+location.search+location.hash)history.replaceState(null,'',next)}
 if(section==='dashboard'&&'scrollRestoration' in history)history.scrollRestoration='manual';
 if(section==='dashboard')document.querySelectorAll('.product-nav [data-section]').forEach(b=>b.removeAttribute('aria-current'));
 addEventListener('pagehide',()=>{if(section==='dashboard')sessionStorage.setItem('magnet-dashboard-scroll',String(Math.round(scrollY)))});
