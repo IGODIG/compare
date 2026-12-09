@@ -169,6 +169,21 @@ function motto(d, t, levels) {
   return list[Number(d.today.slice(8, 10)) % list.length];
 }
 
+// Day plan next to the face: the store's sales plan for today (from the month
+// goal, computed by the Worker), and how much the store has already sold.
+function dayPlanChip(d, t) {
+  if (!t) return "";
+  const plan = d.dayPlan?.[t.store];
+  if (plan == null) return "";
+  const head = `<small>🎯 Plan vânzări</small><small class="dp-store">${esc(t.store)} · azi</small>`;
+  if (plan <= 0) return `<div class="day-plan hit">${head}<b>atins ✓</b><em>planul lunii e făcut</em></div>`;
+  const pct = Math.min(100, (t.net || 0) / plan * 100), hit = (t.net || 0) >= plan;
+  return `<div class="day-plan${hit ? " hit" : ""}" title="Magazinul a vândut azi ${lei(t.net)} din planul de ${lei(plan)}">
+    ${head}<b>${lei(plan)}</b>
+    <span class="dp-bar"><i style="width:${pct.toFixed(1)}%"></i></span>
+    <em>${hit ? "plan făcut! 🎉" : "vândut " + lei(t.net)}</em></div>`;
+}
+
 function render() {
   const view = $("#view");
   if (!state.data) { renderTabs(); if (state.error) view.innerHTML = `<section class="card"><h2>Momentan nu se pot afișa datele</h2><p class="muted">${esc(state.error)}</p></section>`; return; }
@@ -234,7 +249,7 @@ function render() {
   view.innerHTML = `
   <section class="greet"><span class="wave">👋</span><div><b>Salut, ${esc(niceName(name))}!</b><span>${esc(motto(d, todayShift, levels))}</span></div></section>
   <section class="card hero">
-    <span class="mood" aria-hidden="true">${mood(todayShift, levels)}</span>
+    <div class="mood-box"><span class="mood" aria-hidden="true">${mood(todayShift, levels)}</span>${dayPlanChip(d, todayShift)}</div>
     <span class="kicker">💰 Salariul de ${esc(monthName)}</span>
     <div class="big"><span data-count="salary-${esc(state.person)}" data-value="${total}">${lei(total)}</span></div>
     <p class="incl">${todayShift && todayShift.worked ? `📍 până azi, <b>inclusiv tura de azi</b> (${lei(todayShift.pay)} până acum, crește cu fiecare vânzare)` : `📍 până azi, ${esc(dayLabel(d.today, { day: "numeric", month: "long" }))}`}</p>
