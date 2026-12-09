@@ -14,14 +14,12 @@ const LIVE_INTERVAL_MS = 60_000;
 const BASELINE_WEEKS = 4;
 
 const state = {
-  tab: "home",
+  tab: "today",
   store: "all",
   live: null,          // { transactions, fetchedAt }
   baseline: null,      // D1 transactions for the comparison window and month to date
   daily: null,         // D1 daily totals per store since HISTORY_START (for estimates)
   goals: null,
-  schedule: null,
-  scheduleError: "",
   seenReceipts: new Set(),
   freshReceipts: new Set(),
   loading: false,
@@ -35,11 +33,10 @@ const state = {
 };
 
 const TABS = [
-  ["home", "Home", '<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/>'],
   ["today", "Azi", '<path d="M3 12h4l3-8 4 16 3-8h4"/>'],
   ["sales", "Vânzări", '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'],
   ["team", "Angajați", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.3 1.9 5 5.4"/>'],
-  ["plan", "Plan vânzări", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'],
+  ["plan", "Plan", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'],
   ["taxes", "Taxe", '<path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 6v.01M8 12v.01M8 18v.01"/>'],
   ["settings", "Setări", '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
 ];
@@ -113,11 +110,6 @@ async function loadGoals() {
     state.goals = Object.fromEntries((data.goals || []).map((g) => [g.period, Number(g.amount)]));
   } catch (_) { state.goals = {}; }
 }
-async function loadSchedule(month = chisinauNow().date.slice(0, 7)) {
-  const data = await api({ action: "schedule", month });
-  state.schedule = { month, entries: data.schedule || [] };
-  state.scheduleError = "";
-}
 async function loadLive() {
   const { date: today } = chisinauNow();
   const data = await api({ from: today, to: today });
@@ -139,8 +131,6 @@ async function refresh({ full = false } = {}) {
     if (full || !state.baseline || (state.live && state.live.date !== today)) jobs.push(loadBaseline());
     if (full || !state.goals) jobs.push(loadGoals());
     if (full || !state.daily || (state.live && state.live.date !== today)) jobs.push(loadDaily().catch(() => { state.daily = []; }));
-    const month = today.slice(0, 7);
-    if (full || !state.schedule || state.schedule.month !== month) jobs.push(loadSchedule(month).catch((err) => { state.schedule = null; state.scheduleError = err.message; }));
     await Promise.all(jobs);
   } catch (err) {
     if (err.auth) { logout(err.message); return; }
@@ -154,7 +144,7 @@ async function refresh({ full = false } = {}) {
 
 function startLive() {
   stopLive();
-  state.timer = setInterval(() => { if (!document.hidden && (state.tab === "today" || state.tab === "home")) refresh(); }, LIVE_INTERVAL_MS);
+  state.timer = setInterval(() => { if (!document.hidden && (state.tab === "today")) refresh(); }, LIVE_INTERVAL_MS);
   state.ticker = setInterval(renderLivePill, 5_000);
 }
 function stopLive() { clearInterval(state.timer); clearInterval(state.ticker); }
@@ -202,19 +192,18 @@ function renderLivePill() {
 function render() {
   renderTabs();
   renderLivePill();
-  $("#filterbar").hidden = state.tab === "home" || state.tab === "sales" || state.tab === "team" || state.tab === "plan" || state.tab === "taxes" || state.tab === "settings" || !getKey();
+  $("#filterbar").hidden = state.tab === "sales" || state.tab === "team" || state.tab === "plan" || state.tab === "taxes" || state.tab === "settings" || !getKey();
   // Embedded pages live in iframes; keep them alive across live refreshes.
   if (state.tab === "sales" && $("#dash-frame")?.dataset.tab === state.tab) return;
   if (state.tab === "taxes" && $("#taxes-frame")?.dataset.tab === state.tab) return;
   const view = $("#view");
-  if (state.tab === "home") view.innerHTML = renderHome();
-  else if (state.tab === "today") { view.innerHTML = renderToday(); afterTodayRender(); }
+  if (state.tab === "today") { view.innerHTML = renderToday(); afterTodayRender(); }
   else if (state.tab === "plan") view.innerHTML = renderPlan();
   else if (state.tab === "settings") { view.innerHTML = renderSettings(); if (!state.pay.bonus && !state.pay.bonusLoading && !state.pay.bonusTried) loadBonus(); }
   else if (state.tab === "sales") { view.innerHTML = renderSalesFrame(); bindSalesFrame(); }
   else if (state.tab === "taxes") { view.innerHTML = renderTaxesFrame(); bindTaxesFrame(); }
   else if (state.tab === "team") { view.innerHTML = renderPayroll(); if (!state.pay.data && !state.pay.loading && !state.pay.error) loadPayroll(); }
-  else { state.tab = "home"; view.innerHTML = renderHome(); }
+  else { state.tab = "today"; view.innerHTML = renderToday(); afterTodayRender(); }
 }
 
 // ---------- motion & interaction ----------
@@ -760,120 +749,6 @@ function renderScheduleEditor(d) {
 }
 
 
-// ---------- Home: store-level operating pace ----------
-function homeStoreHours(store, iso) {
-  const wd = weekday(iso);
-  if (/MAGNET\s*1/i.test(store)) return (wd >= 2 && wd <= 5) ? [9, 17] : [9, 15];
-  if (/MAGNET\s*2/i.test(store)) return [10, 19];
-  return null;
-}
-function homeScheduleCode(store, iso) {
-  const e = (state.schedule?.entries || []).find((x) => x.date === iso && x.store === store);
-  return e ? String(e.code ?? "") : "";
-}
-function homeIsScheduled(store, iso) {
-  const code = homeScheduleCode(store, iso);
-  return !!code && code !== "X";
-}
-function homeMonthNet(store, month, today) {
-  let total = 0;
-  for (const r of state.daily || []) if (r.store === store && r.date.startsWith(month) && r.date < today) total += Number(r.net || 0);
-  for (const t of state.live?.transactions || []) if (t.store === store) total += (t.type === "return" ? -1 : 1) * Math.abs(Number(t.price) || 0);
-  return total;
-}
-function homeHistoryDayWeight(store, iso, fallback) {
-  const rows = state.daily || [];
-  const first = rows.filter((r) => r.store === store).reduce((m, r) => r.date < m ? r.date : m, iso);
-  const start = first > addDays(iso, -56) ? first : addDays(iso, -56);
-  const values = [];
-  for (let d = start; d < iso; d = addDays(d, 1)) {
-    if (weekday(d) !== weekday(iso)) continue;
-    const row = rows.find((r) => r.store === store && r.date === d);
-    values.push(Number(row?.net || 0));
-  }
-  const positive = values.filter((v) => v > 0);
-  if (positive.length) return positive.reduce((a, b) => a + b, 0) / positive.length;
-  return fallback || 1;
-}
-function homeHourWeights(store, iso, hours) {
-  const rows = (state.baseline || []).filter((t) => t.store === store && t.date < iso && weekday(t.date) === weekday(iso));
-  const byHour = new Map(hours.map((h) => [h, 0]));
-  for (const t of rows) {
-    const h = Math.floor(minutes(t.time) / 60);
-    if (byHour.has(h) && t.type !== "return") byHour.set(h, byHour.get(h) + Math.abs(Number(t.price) || 0));
-  }
-  const sum = [...byHour.values()].reduce((a, b) => a + b, 0);
-  if (sum > 0) return byHour;
-  return new Map(hours.map((h) => [h, 1]));
-}
-function homeStoreModel(store, today, now) {
-  const month = today.slice(0, 7);
-  const goal = storeGoal(month, store);
-  const monthActual = homeMonthNet(store, month, today);
-  const monthRemaining = Math.max(0, goal - monthActual);
-  const todaySales = aggregate((state.live?.transactions || []).filter((t) => t.store === store)).net;
-  const window = homeStoreHours(store, today);
-  const scheduled = homeIsScheduled(store, today);
-  const historyRows = (state.daily || []).filter((r) => r.store === store && r.date < today && r.date >= addDays(today, -56));
-  const avgFallback = historyRows.length ? historyRows.reduce((s, r) => s + Number(r.net || 0), 0) / Math.max(1, historyRows.length) : 1;
-  const remainingDates = [];
-  for (let d = today; d.startsWith(month); d = addDays(d, 1)) if (homeIsScheduled(store, d)) remainingDates.push(d);
-  const weights = remainingDates.map((d) => homeHistoryDayWeight(store, d, avgFallback));
-  const weightTotal = weights.reduce((a, b) => a + b, 0);
-  const todayIndex = remainingDates.indexOf(today);
-  // Today's full target is allocated from the balance before today's sales.
-  const balanceBeforeToday = monthRemaining + todaySales;
-  const dailyTarget = goal > 0 && scheduled && todayIndex >= 0 && weightTotal > 0
-    ? balanceBeforeToday * weights[todayIndex] / weightTotal : 0;
-  const dayRemaining = Math.max(0, dailyTarget - todaySales);
-  const monthlyPerOpenDay = remainingDates.length ? monthRemaining / remainingDates.length : 0;
-  let elapsedExpected = 0, remainingWeight = 0, currentHourPace = null, hoursLeft = 0;
-  if (window && scheduled) {
-    const [open, close] = window;
-    const currentMinutes = minutes(now);
-    const hours = Array.from({ length: close - open }, (_, i) => open + i);
-    const hourWeights = homeHourWeights(store, today, hours);
-    const totalWeight = hours.reduce((s, h) => s + hourWeights.get(h), 0) || hours.length || 1;
-    const elapsedWeight = hours.reduce((s, h) => {
-      const fraction = Math.max(0, Math.min(1, (currentMinutes - h * 60) / 60));
-      return s + hourWeights.get(h) * fraction;
-    }, 0);
-    elapsedExpected = dailyTarget * elapsedWeight / totalWeight;
-    const slots = hours.map((h) => {
-      const fraction = Math.max(0, Math.min(1, ((h + 1) * 60 - Math.max(currentMinutes, h * 60)) / 60));
-      return { h, fraction, weight: hourWeights.get(h) * fraction };
-    }).filter((x) => x.fraction > 0);
-    remainingWeight = slots.reduce((s, x) => s + x.weight, 0);
-    hoursLeft = slots.reduce((s, x) => s + x.fraction, 0);
-    const current = slots[0];
-    if (current && remainingWeight > 0) currentHourPace = dayRemaining * current.weight / remainingWeight / current.fraction;
-  }
-  const onTrack = scheduled && (todaySales >= elapsedExpected || dayRemaining <= 0);
-  return { store, goal, monthActual, monthRemaining, todaySales, window, scheduled, dailyTarget, dayRemaining, monthlyPerOpenDay, openDaysLeft: remainingDates.length, progress: goal > 0 ? Math.min(100, monthActual / goal * 100) : 0, dayProgress: dailyTarget > 0 ? Math.min(100, todaySales / dailyTarget * 100) : 0, elapsedExpected, currentHourPace, hoursLeft, onTrack };
-}
-function renderHomeStore(m) {
-  const status = !m.goal ? '<span class="home-status muted">Obiectiv nesetat</span>' : !m.scheduled ? '<span class="home-status muted">Fără tură în grafic</span>' : m.dayRemaining <= 0 ? '<span class="home-status up">Planul zilei atins</span>' : m.onTrack ? '<span class="home-status up">În grafic</span>' : '<span class="home-status down">Sub ritm</span>';
-  const target = m.scheduled ? lei(m.dailyTarget) : "—";
-  const todayLeft = m.scheduled ? lei(m.dayRemaining) : "—";
-  const pace = m.currentHourPace != null && m.hoursLeft > 0 ? lei(m.currentHourPace) + " / oră" : m.scheduled && m.dayRemaining > 0 ? "Program încheiat" : "—";
-  return '<section class="card home-store-card"><div class="home-card-head"><h2>' + esc(m.store) + '</h2>' + status + '</div><div class="home-sales-value">' + lei(m.todaySales) + '</div><div class="muted home-caption">Vânzări astăzi</div><div class="home-progress"><div><span>Planul zilei</span><b>' + target + '</b></div><div class="bar"><i style="width:' + m.dayProgress.toFixed(1) + '%"></i></div><div><span>Mai trebuie azi</span><b>' + todayLeft + '</b></div></div><div class="home-pace"><span>Ritm necesar acum</span><b>' + pace + '</b></div><div class="home-month"><div class="home-month-head"><b>Obiectiv lunar</b><strong>' + (m.goal ? lei(m.monthActual) + ' / ' + lei(m.goal) : 'Nesetat') + '</strong></div><div class="bar"><i style="width:' + m.progress.toFixed(1) + '%"></i></div><div class="home-month-foot"><span>' + m.progress.toFixed(0) + '% realizat</span><b>' + (m.goal ? lei(m.monthRemaining) + ' rămași' : '—') + '</b></div><div class="home-open-day">Necesar mediu: <b>' + (m.goal ? lei(m.monthlyPerOpenDay) + ' / zi programată' : '—') + '</b> · ' + m.openDaysLeft + ' zile programate rămase</div></div></section>';
-}
-function renderHome() {
-  if (!state.live) return state.error ? '<section class="card error-card"><h2>Home nu s-a putut încărca</h2><p>' + esc(state.error) + '</p><button type="button" class="btn-primary" data-action="refresh">Reîncearcă</button></section>' : '<section class="card skeleton"><div></div><div></div><div></div></section>';
-  if (!state.schedule) return '<section class="card error-card"><h2>Graficul nu este disponibil</h2><p>' + esc(state.scheduleError || 'Nu am putut încărca graficul acestei luni.') + '</p><button type="button" class="btn-primary" data-action="refresh">Reîncearcă</button></section>';
-  const { date: today, time: now } = chisinauNow();
-  const stores = knownStores().filter((s) => /MAGNET\s*[12]/i.test(s));
-  const models = stores.map((s) => homeStoreModel(s, today, now));
-  const totalToday = models.reduce((s, m) => s + m.todaySales, 0);
-  const totalGoal = models.reduce((s, m) => s + m.goal, 0);
-  const totalMonth = models.reduce((s, m) => s + m.monthActual, 0);
-  const totalRemaining = Math.max(0, totalGoal - totalMonth);
-  const monthProgress = totalGoal > 0 ? Math.min(100, totalMonth / totalGoal * 100) : 0;
-  const monthLabel = new Intl.DateTimeFormat("ro-MD", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(today.slice(0, 7) + '-15T12:00:00Z'));
-  const updated = state.live?.fetchedAt ? new Intl.DateTimeFormat("ro-MD", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Chisinau" }).format(new Date(state.live.fetchedAt)) : "—";
-  return '<div class="home-page"><div class="home-title-row"><div><span class="kicker">' + esc(longDate(today)) + '</span><h1>Home</h1></div><span class="home-updated">Actualizat ' + updated + '</span></div><div class="home-stores">' + models.map(renderHomeStore).join('') + '</div><section class="card home-total-card"><div class="home-card-head"><h2>TOTAL MAGNET</h2><span class="home-status">Rezultat cumulat</span></div><div class="home-total-value">' + lei(totalToday) + '</div><div class="muted home-caption">Vânzări astăzi · ambele magazine</div><div class="home-total-month"><div><span>Obiectiv lunar cumulat · ' + esc(monthLabel) + '</span><b>' + lei(totalMonth) + ' / ' + (totalGoal ? lei(totalGoal) : 'nesetat') + '</b></div><div class="bar"><i style="width:' + monthProgress.toFixed(1) + '%"></i></div><div class="home-month-foot"><span>' + monthProgress.toFixed(0) + '% realizat</span><b>' + (totalGoal ? lei(totalRemaining) + ' rămași' : '—') + '</b></div></div></section></div>';
-}
-
 function renderPlan() {
   const { date: today } = chisinauNow();
   const month = today.slice(0, 7);
@@ -1059,7 +934,7 @@ document.addEventListener("click", (e) => {
     const entries = [...map].filter(([, c]) => c).map(([k, code]) => { const [date, store] = k.split("|"); return { date, store, code }; });
     const btn = e.target.closest("[data-sched-save]"); btn.disabled = true; $("#sched-status").textContent = "Se salvează…";
     fetch(API + "?action=schedule", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify({ month: d.month, entries }) })
-      .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Eroare " + r.status); d.schedule = j.schedule; if (state.schedule?.month === d.month) state.schedule.entries = j.schedule || []; state.pay.edit = {}; state.pay.schedMsg = "Salvat ✓ — consultanții îl văd imediat."; render(); })
+      .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Eroare " + r.status); d.schedule = j.schedule; state.pay.edit = {}; state.pay.schedMsg = "Salvat ✓ — consultanții îl văd imediat."; render(); })
       .catch((err) => { state.pay.schedMsg = err.message; render(); });
     return;
   }
