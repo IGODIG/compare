@@ -852,7 +852,7 @@ function homeStoreModel(store, today, now) {
   return { store, goal, monthActual, monthRemaining, todaySales, window, scheduled, dailyTarget, dayRemaining, monthlyPerOpenDay, openDaysLeft: remainingDates.length, progress: goal > 0 ? Math.min(100, monthActual / goal * 100) : 0, dayProgress: dailyTarget > 0 ? Math.min(100, todaySales / dailyTarget * 100) : 0, elapsedExpected, currentHourPace, hoursLeft, onTrack };
 }
 function renderHomeStore(m) {
-  const status = !m.scheduled ? '<span class="home-status muted">Fără tură în grafic</span>' : m.dayRemaining <= 0 ? '<span class="home-status up">Planul zilei atins</span>' : m.onTrack ? '<span class="home-status up">În grafic</span>' : '<span class="home-status down">Sub ritm</span>';
+  const status = !m.goal ? '<span class="home-status muted">Obiectiv nesetat</span>' : !m.scheduled ? '<span class="home-status muted">Fără tură în grafic</span>' : m.dayRemaining <= 0 ? '<span class="home-status up">Planul zilei atins</span>' : m.onTrack ? '<span class="home-status up">În grafic</span>' : '<span class="home-status down">Sub ritm</span>';
   const target = m.scheduled ? lei(m.dailyTarget) : "—";
   const todayLeft = m.scheduled ? lei(m.dayRemaining) : "—";
   const pace = m.currentHourPace != null && m.hoursLeft > 0 ? lei(m.currentHourPace) + " / oră" : m.scheduled && m.dayRemaining > 0 ? "Program încheiat" : "—";
