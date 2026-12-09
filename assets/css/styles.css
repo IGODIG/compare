@@ -475,3 +475,43 @@ a.footer-dashboard-link{text-decoration:none}
 .range-past .rp{padding:4px 10px;border-radius:999px;background:#20232a;border:1px solid #30343b}
 .range-past em{font-style:normal;font-weight:800;margin-left:4px}.range-past em.up{color:#34d399}.range-past em.down{color:#f87171}
 .range-past .muted{color:var(--dash-muted,#a4a9b2)}
+
+/* HOME MAGNET */
+.home-main{width:min(1180px,calc(100% - 36px));margin:24px auto 70px;color:#f4f4f2}
+.home-login{width:min(440px,100%);margin:8vh auto;padding:30px;border:1px solid #303238;border-radius:24px;background:#191a1e;box-shadow:0 18px 60px #0005}
+.home-kicker{font-size:12px;font-weight:900;letter-spacing:.12em;color:#ffd400;text-transform:uppercase}
+.home-login h1,.home-heading h1{font-size:34px;line-height:1.1;margin:8px 0 10px}
+.home-login>p{color:#a8abb2;line-height:1.5}
+#home-pin-form{display:grid;gap:10px;margin-top:24px}
+#home-pin-form>label{font-size:13px;font-weight:800}
+#home-pin{width:100%;height:50px;border:1px solid #3b3d43;border-radius:12px;background:#101114;color:#fff;padding:0 14px;font:inherit;font-size:18px;letter-spacing:.16em}
+#home-pin-form .home-remember{display:flex;align-items:center;gap:9px;color:#b8bac0;font-size:12px;font-weight:500}
+#home-pin-form button,.home-head-actions button{border:0;border-radius:12px;background:#ffd400;color:#111;font:inherit;font-weight:900;padding:13px 16px;cursor:pointer}
+.home-error{min-height:18px;color:#ff8585;font-size:13px;margin:0}
+.home-dashboard{display:grid;gap:16px}
+.home-heading{display:flex;justify-content:space-between;align-items:end;gap:12px}
+.home-heading h1{margin:6px 0 0}
+.home-head-actions{display:flex;align-items:center;gap:8px;color:#a8abb2;font-size:12px}
+.home-head-actions button{padding:8px 12px;font-size:12px}
+.home-stores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.home-store,.home-total{min-width:0;padding:20px;border:1px solid #303238;border-radius:22px;background:#191a1e}
+.home-store>header,.home-total>header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.home-store h2,.home-total h2{font-size:17px;margin:0}
+.home-status,.home-total>header span{font-size:11px;font-weight:900;padding:6px 10px;border-radius:99px;background:#22252b;color:#aeb2ba}
+.home-status.up{background:#10352b;color:#40d5a4}.home-status.down{background:#3b2025;color:#ff858f}
+.home-sales{display:block;font-size:clamp(28px,4vw,40px);font-weight:900;letter-spacing:-.04em;line-height:1.1}
+.home-muted,.home-store>span{color:#a8abb2;font-size:12px}
+.home-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-top:12px}
+.home-line b{text-align:right;font-variant-numeric:tabular-nums}
+.home-track{height:8px;background:#25272c;border-radius:99px;overflow:hidden;margin-top:8px}
+.home-track i{display:block;height:100%;border-radius:99px;background:#ffd400}
+.home-pace{display:grid;gap:4px;border-block:1px solid #303238;padding:13px 0;margin-top:14px;color:#a8abb2;font-size:12px}
+.home-pace b{font-size:17px;color:#f4f4f2}
+.home-month{margin-top:14px}.home-month p{font-size:12px;line-height:1.5;color:#a8abb2;margin:12px 0 0}.home-month p b{color:#f4f4f2}
+.home-total{background:radial-gradient(100% 160% at 100% 0%,#ffd40017,transparent 55%),#191a1e}
+.home-total>strong{display:block;font-size:clamp(34px,6vw,48px);font-weight:900;letter-spacing:-.04em}
+.home-total>p{font-size:12px;color:#a8abb2;margin:4px 0 18px}
+.home-total-month{border-top:1px solid #303238;padding-top:14px}
+.home-total-month>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13px}
+.home-total-month>div:first-child span,.home-total-month .home-line span{color:#a8abb2}
+@media(max-width:640px){.home-main{width:calc(100% - 24px);margin:16px auto 48px}.home-stores{gap:9px}.home-store{padding:12px;border-radius:18px}.home-store>header{display:grid;justify-content:start;gap:6px}.home-store h2{font-size:14px}.home-status{justify-self:start;font-size:10px;padding:5px 8px}.home-sales{font-size:clamp(21px,5.2vw,29px)}.home-line{font-size:11px;gap:4px}.home-line b{font-size:11px}.home-pace{font-size:10px}.home-pace b{font-size:13px}.home-month p{font-size:10px}.home-heading h1{font-size:28px}.home-head-actions{gap:5px;font-size:10px}.home-head-actions button{padding:7px 9px;font-size:10px}.home-total{padding:16px}}
