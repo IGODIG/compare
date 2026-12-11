@@ -766,7 +766,7 @@ function renderScheduleEditor(d) {
         <tbody>${Object.entries(d.staff).map(([c, n]) => `<tr><td>${esc(n)}</td><td><span class="sched-code sc-${esc(c)}">${esc(c)}</span></td><td><strong>${num(totals.get(c) || 0)} h</strong></td></tr>`).join("")}</tbody>
       </table>
       <div class="sched-hours-title" style="margin-top:14px">Ore de funcționare pe magazine</div>
-      <table class="sched-hours-table">
+      <table class="sched-hours-table store-hours-table">
         <thead><tr><th>Magazin</th><th>Cod</th><th>Ore totale</th></tr></thead>
         <tbody>${[...storeTotals].map(([store, hours]) => {
           const normalized = String(store).toUpperCase().replace(/\s+/g, "");
