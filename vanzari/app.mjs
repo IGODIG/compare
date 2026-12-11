@@ -736,6 +736,20 @@ function renderScheduleEditor(d) {
   const val = (k) => (k in p.edit ? p.edit[k] : base.get(k) || "");
   const wd = (x) => new Intl.DateTimeFormat("ro-MD", { weekday: "narrow", timeZone: "UTC" }).format(new Date(x + "T12:00:00Z"));
   const dirty = Object.keys(p.edit).length;
+  const hoursFor = (store, date) => {
+    const day = new Date(date + "T12:00:00Z").getUTCDay(), name = String(store).toUpperCase().replace(/\\s+/g, "");
+    if (name.includes("MAGNET1") || name === "M1") return day >= 2 && day <= 5 ? 8 : 6;
+    if (name.includes("MAGNET2") || name === "M2") return day === 1 ? 0 : 9;
+    return 0;
+    <p class="muted pay-note" style="margin:0 0 8px">Selectează o zi pentru a atribui sau modifica un consultant. ${Object.entries(d.staff).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)} · ${num(totals.get(c) || 0)} h`).join(" → ")} → <b>–</b> zi nelucrătoare → gol = neatribuit.</p>
+  const totals = new Map(Object.keys(d.staff).map((code) => [code, 0]));
+  for (const store of Object.keys(d.rules)) for (const date of dates) {
+    const code = val(date + "|" + store);
+    if (totals.has(code)) totals.set(code, totals.get(code) + hoursFor(store, date));
+  }
+  const monthLabel = new Intl.DateTimeFormat("ro-MD", { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(new Date(d.month + "-15T12:00:00Z"));
+  const titleMonth = monthLabel.charAt(0).toLocaleUpperCase("ro-MD") + monthLabel.slice(1);
   const dow = (x) => new Date(x + "T12:00:00Z").getUTCDay();
   const gap = (x, tag) => (dow(x) === 1 && x.slice(8) !== "01" ? `<${tag} class="gap"></${tag}>` : "");
   const dcl = (x) => [dow(x) === 0 || dow(x) === 6 ? "we" : "", dow(x) === 1 && x.slice(8) !== "01" ? "wk" : ""].filter(Boolean).join(" ");
