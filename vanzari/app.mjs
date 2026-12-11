@@ -744,9 +744,12 @@ function renderScheduleEditor(d) {
     return 0;
   };
   const totals = new Map(Object.keys(d.staff).map((code) => [code, 0]));
+  const storeTotals = new Map(Object.keys(d.rules).map((store) => [store, 0]));
   for (const store of Object.keys(d.rules)) for (const date of dates) {
+    const hours = hoursFor(store, date);
+    storeTotals.set(store, (storeTotals.get(store) || 0) + hours);
     const code = val(date + "|" + store);
-    if (totals.has(code)) totals.set(code, totals.get(code) + hoursFor(store, date));
+    if (totals.has(code)) totals.set(code, totals.get(code) + hours);
   }
   const monthLabel = new Intl.DateTimeFormat("ro-MD", { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(d.month + "-15T12:00:00Z"));
@@ -761,6 +764,11 @@ function renderScheduleEditor(d) {
       <table class="sched-hours-table">
         <thead><tr><th>Consultant</th><th>Cod</th><th>Ore</th></tr></thead>
         <tbody>${Object.entries(d.staff).map(([c, n]) => `<tr><td>${esc(n)}</td><td><span class="sched-code sc-${esc(c)}">${esc(c)}</span></td><td><strong>${num(totals.get(c) || 0)} h</strong></td></tr>`).join("")}</tbody>
+      </table>
+      <div class="sched-hours-title" style="margin-top:14px">Ore de funcționare pe magazine</div>
+      <table class="sched-hours-table">
+        <thead><tr><th>Magazin</th><th>Ore totale</th></tr></thead>
+        <tbody>${[...storeTotals].map(([store, hours]) => `<tr><td>${esc(store)}</td><td><strong>${num(hours)} h</strong></td></tr>`).join("")}</tbody>
       </table>
     </div>
     <p class="muted sched-legend"><b>–</b> zi nelucrătoare · celulă goală = consultant neatribuit.</p>
