@@ -444,3 +444,9 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .sched-code{display:inline-grid;place-items:center;min-width:25px;height:23px;padding:0 6px;border:1px solid var(--line,#3a3d43);border-radius:6px;font-size:11px;font-weight:800;background:var(--panel,#17191d)}
 .sched-legend{font-size:11px;margin:0 0 10px}
 @media(max-width:560px){.sched-hours{max-width:none}.sched-hours-table th,.sched-hours-table td{padding:8px 10px}}
+
+.store-hours-table{table-layout:fixed}
+.store-hours-table th,.store-hours-table td{white-space:nowrap}
+.store-hours-table th:first-child,.store-hours-table td:first-child{width:48%}
+.store-hours-table th:nth-child(2),.store-hours-table td:nth-child(2){width:18%;text-align:center}
+.store-hours-table th:last-child,.store-hours-table td:last-child{width:34%;text-align:right}
