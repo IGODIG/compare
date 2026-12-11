@@ -771,7 +771,7 @@ function renderScheduleEditor(d) {
         <tbody>${[...storeTotals].map(([store, hours]) => {
           const normalized = String(store).toUpperCase().replace(/\s+/g, "");
           const code = normalized.includes("MAGNET1") || normalized === "M1" ? "M1" : normalized.includes("MAGNET2") || normalized === "M2" ? "M2" : "—";
-          return `<tr><td>${esc(store)}</td><td><span class="sched-code">${code}</span></td><td><strong>${num(hours)} h</strong></td></tr>`;
+          return `<tr><td>${esc(store)}</td><td class="store-code">${code}</td><td><strong>${num(hours)} h</strong></td></tr>`;
         }).join("")}</tbody>
       </table>
     </div>
