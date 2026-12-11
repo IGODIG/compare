@@ -963,7 +963,7 @@ document.addEventListener("click", (e) => {
     const entries = [...map].filter(([, c]) => c).map(([k, code]) => { const [date, store] = k.split("|"); return { date, store, code }; });
     const btn = e.target.closest("[data-sched-save]"); btn.disabled = true; $("#sched-status").textContent = "Se salvează…";
     fetch(API + "?action=schedule", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-Dashboard-Key": getKey() }, body: JSON.stringify({ month: d.month, entries }) })
-      .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Eroare " + r.status); d.schedule = j.schedule; state.pay.edit = {}; state.pay.schedMsg = "Salvat ✓ — consultanții îl văd imediat."; render(); })
+      .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Eroare " + r.status); d.schedule = entries; state.pay.edit = {}; state.pay.schedMsg = "Salvat ✓ — consultanții îl văd imediat."; render(); })
       .catch((err) => { state.pay.schedMsg = err.message; render(); });
     return;
   }
