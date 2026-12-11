@@ -767,8 +767,12 @@ function renderScheduleEditor(d) {
       </table>
       <div class="sched-hours-title" style="margin-top:14px">Ore de funcționare pe magazine</div>
       <table class="sched-hours-table">
-        <thead><tr><th>Magazin</th><th>Ore totale</th></tr></thead>
-        <tbody>${[...storeTotals].map(([store, hours]) => `<tr><td>${esc(store)}</td><td><strong>${num(hours)} h</strong></td></tr>`).join("")}</tbody>
+        <thead><tr><th>Magazin</th><th>Cod</th><th>Ore totale</th></tr></thead>
+        <tbody>${[...storeTotals].map(([store, hours]) => {
+          const normalized = String(store).toUpperCase().replace(/\s+/g, "");
+          const code = normalized.includes("MAGNET1") || normalized === "M1" ? "M1" : normalized.includes("MAGNET2") || normalized === "M2" ? "M2" : "—";
+          return `<tr><td>${esc(store)}</td><td><span class="sched-code">${code}</span></td><td><strong>${num(hours)} h</strong></td></tr>`;
+        }).join("")}</tbody>
       </table>
     </div>
     <p class="muted sched-legend"><b>–</b> zi nelucrătoare · celulă goală = consultant neatribuit.</p>
