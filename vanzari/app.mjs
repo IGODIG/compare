@@ -755,7 +755,15 @@ function renderScheduleEditor(d) {
   const dcl = (x) => [dow(x) === 0 || dow(x) === 6 ? "we" : "", dow(x) === 1 && x.slice(8) !== "01" ? "wk" : ""].filter(Boolean).join(" ");
   return `<section class="card">
     <div class="card-head"><h2 class="pay-h">Program de lucru – ${esc(titleMonth)}</h2></div>
-    <p class="muted pay-note" style="margin:0 0 8px">Selectează o zi pentru a atribui sau modifica un consultant. ${Object.entries(d.staff).map(([c, n]) => `<b>${esc(c)}</b> ${esc(n)} · ${num(totals.get(c) || 0)} h`).join(" → ")} → <b>–</b> zi nelucrătoare → gol = neatribuit.</p>
+    <p class="muted pay-note" style="margin:0 0 10px">Selectează o zi din calendar pentru a atribui sau modifica un consultant.</p>
+    <div class="sched-hours">
+      <div class="sched-hours-title">Total ore planificate</div>
+      <table class="sched-hours-table">
+        <thead><tr><th>Consultant</th><th>Cod</th><th>Ore</th></tr></thead>
+        <tbody>${Object.entries(d.staff).map(([c, n]) => `<tr><td>${esc(n)}</td><td><span class="sched-code sc-${esc(c)}">${esc(c)}</span></td><td><strong>${num(totals.get(c) || 0)} h</strong></td></tr>`).join("")}</tbody>
+      </table>
+    </div>
+    <p class="muted sched-legend"><b>–</b> zi nelucrătoare · celulă goală = consultant neatribuit.</p>
     <div class="sched-scroll"><table class="sched"><thead><tr><th></th>${dates.map((x) => gap(x, "th") + `<th class="${dcl(x)}">${+x.slice(8)}<br><small>${esc(wd(x))}</small></th>`).join("")}</tr></thead>
     <tbody>${Object.keys(d.rules).map((st) => `<tr><th>${esc(st.replace(/^MAGNET\s*/, "M"))}</th>${dates.map((x) => { const k = x + "|" + st, c = val(k); return gap(x, "td") + `<td class="${dcl(x)}"><button type="button" data-sched="${esc(k)}" class="sc-${c === "X" ? "x" : c ? c : "n"}${k in p.edit ? " ch" : ""}">${c === "X" ? "–" : esc(c)}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
     <div class="sched-actions"><button type="button" class="btn-ghost" data-sched-copy>Copiază luna precedentă</button><button type="button" class="btn-ghost" data-sched-clear>Golește</button><button type="button" class="btn-primary" data-sched-save ${dirty ? "" : "disabled"}>Salvează graficul${dirty ? ` (${dirty})` : ""}</button><span id="sched-status" class="muted">${esc(p.schedMsg || "")}</span></div>
