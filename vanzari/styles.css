@@ -432,3 +432,15 @@ input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .staff-row select{text-overflow:ellipsis}
 @media(min-width:900px){.staff-row{grid-template-columns:1.4fr .5fr 1.4fr .7fr .9fr 1.3fr}}
 
+/* Schedule hours summary */
+.sched-hours{max-width:520px;margin:0 0 8px;border:1px solid var(--line,#2a2d33);border-radius:12px;overflow:hidden;background:var(--panel-2,#1d2025)}
+.sched-hours-title{padding:9px 12px;font-size:12px;font-weight:800;color:var(--muted,#a4a9b2);border-bottom:1px solid var(--line,#2a2d33)}
+.sched-hours-table{width:100%;border-collapse:collapse;font-size:13px}
+.sched-hours-table th,.sched-hours-table td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line,#2a2d33)}
+.sched-hours-table th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#a4a9b2);font-weight:700}
+.sched-hours-table tr:last-child td{border-bottom:0}
+.sched-hours-table th:last-child,.sched-hours-table td:last-child{text-align:right;white-space:nowrap}
+.sched-hours-table td:last-child strong{font-size:14px;color:var(--yellow,#ffd400);font-variant-numeric:tabular-nums}
+.sched-code{display:inline-grid;place-items:center;min-width:25px;height:23px;padding:0 6px;border:1px solid var(--line,#3a3d43);border-radius:6px;font-size:11px;font-weight:800;background:var(--panel,#17191d)}
+.sched-legend{font-size:11px;margin:0 0 10px}
+@media(max-width:560px){.sched-hours{max-width:none}.sched-hours-table th,.sched-hours-table td{padding:8px 10px}}
