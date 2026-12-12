@@ -323,8 +323,10 @@ async function dashboardRangePastYears(){
  const from=document.querySelector('#sales-from')?.value,to=document.querySelector('#sales-to')?.value;if(!from||!to)return;
  const cur=dashboardFiltered().filter(t=>t.date>=from&&t.date<=to),net=list=>list.reduce((a,t)=>a+(t.type==='return'?-1:1)*Math.abs(Number(t.price)||0),0),now=net(cur);
  el.innerHTML='<span class="muted">Se compară cu anii trecuți…</span>';
- let hist;try{hist=await dashboardLoadHistory()}catch(_){el.textContent='';return}
  const store=document.querySelector('#dash-store')?.value||'all',employee=document.querySelector('#dash-employee')?.value||'all',q=(document.querySelector('#dash-product')?.value||'').toLocaleLowerCase('ro');
+ let hist;try{hist=await dashboardLoadHistory()}catch(_){if(document.querySelector('#sales-from')?.value===from&&document.querySelector('#sales-to')?.value===to)el.textContent='';return}
+ // Ignore stale async results when the user changes a filter while history is loading.
+ if(document.querySelector('#sales-from')?.value!==from||document.querySelector('#sales-to')?.value!==to|| (document.querySelector('#dash-store')?.value||'all')!==store || (document.querySelector('#dash-employee')?.value||'all')!==employee || (document.querySelector('#dash-product')?.value||'').toLocaleLowerCase('ro')!==q)return;
  const rows=(Array.isArray(hist)?hist:hist.transactions||[]).filter(t=>(store==='all'||t.store===store)&&(employee==='all'||t.employee===employee)&&(!q||(t.product||'').toLocaleLowerCase('ro').includes(q)));
  const shift=(d,k)=>(Number(d.slice(0,4))-k)+d.slice(4),parts=[];
  for(const k of [1,2]){const f=shift(from,k),tt=shift(to,k);if(f<'2024-01-01')continue;const v=net(rows.filter(t=>t.date>=f&&t.date<=tt));if(!v)continue;const d=(now-v)/v*100;parts.push('<span class="rp"><b>'+f.slice(0,4)+':</b> '+dashboardMoney(v)+' <em class="'+(d>=0?'up':'down')+'">'+(d>=0?'▲':'▼')+' '+Math.abs(d).toFixed(0)+'%</em></span>')}
