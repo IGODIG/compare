@@ -740,7 +740,7 @@ function renderScheduleEditor(d) {
   const hoursFor = (store, date) => {
     const day = dow(date), name = String(store).toUpperCase().replace(/\s+/g, "");
     if (name.includes("MAGNET1") || name === "M1") return day >= 2 && day <= 5 ? 8 : 6;
-    if (name.includes("MAGNET2") || name === "M2") return day === 1 ? 0 : 9;
+    if (name.includes("MAGNET2") || name === "M2") return day === 1 ? 0 : 8;
     return 0;
   };
   const totals = new Map(Object.keys(d.staff).map((code) => [code, 0]));
