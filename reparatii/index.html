@@ -125,7 +125,7 @@
     const active=tabs.some(t=>t.dataset.tab===name)?name:'add';
     const key=sessionStorage.getItem('magnet-dashboard-key')||localStorage.getItem('magnet-dashboard-key');
     const pin=sessionStorage.getItem('magnet-repair-pin')||localStorage.getItem('magnet-repair-pin');
-    const authorized=Boolean(key&&pin);
+    const authorized=Boolean(pin);
     tabs.forEach(t=>{const on=t.dataset.tab===active;t.classList.toggle('active',on);t.setAttribute('aria-selected',String(on));});
     panels.forEach(p=>{const on=authorized&&p.dataset.panel===active;p.classList.toggle('active',on);p.hidden=!on;});
     if(auth) auth.hidden=authorized;
