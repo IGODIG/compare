@@ -18,7 +18,7 @@ const api=async(params,options={})=>{const url=new URL(API);Object.entries(param
 const switchTab=name=>{const next=tabButtons.some(button=>button.dataset.tab===name)?name:"add";sessionStorage.setItem(TAB_STORAGE,next);tabButtons.forEach(button=>{const active=button.dataset.tab===next;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active))});panels.forEach(panel=>{const active=panel.dataset.panel===next;panel.classList.toggle("active",active);panel.hidden=!active});if(authCard)authCard.hidden=next!=="add"||Boolean(state.key&&state.pin);if(repairTabs)repairTabs.hidden=!Boolean(state.key&&state.pin);if(next==="status")loadTickets()};
 tabButtons.forEach(button=>button.addEventListener("click",event=>{event.preventDefault();switchTab(button.dataset.tab)}));
 document.addEventListener("click",event=>{const button=event.target.closest?.(".tab[data-tab]");if(button){event.preventDefault();switchTab(button.dataset.tab)}});
-document.querySelectorAll(".product-nav [data-section]").forEach(button=>button.addEventListener("click",()=>{const target={start:"../",compare:"../#compare",guide:"../#guide",home:"../#home"}[button.dataset.section];if(target)location.href=target}));
+document.querySelectorAll(".product-nav [data-section]").forEach(button=>button.addEventListener("click",()=>{const target={start:"../",compare:"../#compare",guide:"../#guide",home:"../?plan=1"}[button.dataset.section];if(target)location.href=target}));
 const themeButton=document.querySelector("#theme-toggle");
 const themeModes=["system","dark","light"];
 const themeLabels={system:"Automat",dark:"Întunecat",light:"Luminos"};
