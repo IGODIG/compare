@@ -40,19 +40,7 @@
     </div>
   </section>
 
-  <section class="repair-hero">
-    <div>
-      <p class="kicker">MAGNET · SERVICE</p>
-      <h1>Reparații<br><em>fără surprize.</em></h1>
-      <p class="hero-copy">Preluăm dispozitivul, păstrăm istoricul și te ținem la curent cu fiecare pas.</p>
-    </div>
-    <div class="hero-ticket" aria-hidden="true">
-      <div class="hero-ticket-head"><strong>MAG-2026-0001</strong><span>Primit</span></div>
-      <div><small>Dispozitiv</small><b>iPhone 15 Pro</b></div>
-      <div><small>Problemă</small><b>Ecran spart</b></div>
-      <div><small>Preț aproximativ</small><b>1 200 lei</b></div>
-    </div>
-  </section>
+  
   <section class="repair-workspace" id="repair-workspace">
     <div class="tabbar" id="repair-tabs" role="tablist" hidden aria-label="Reparații">
       <a class="tab active" data-tab="add" href="#panel-add" role="tab" aria-selected="true">Adaugă dispozitiv</a>
@@ -71,7 +59,7 @@
       </form>
     </div>
 
-    <section class="panel active" id="panel-add" data-panel="add" data-requires-auth>
+    <section class="panel active" id="panel-add" data-panel="add" data-requires-auth hidden>
       <div class="panel-grid">
         <form class="surface form-card" id="repair-form">
           <div class="section-intro"><p class="kicker">PRELUARE ÎN REPARAȚIE</p><h2>Adaugă un dispozitiv.</h2><p>Câmpurile marcate cu <span>*</span> sunt obligatorii. Ticketul, data, ora și consultantul se completează automat.</p></div>
@@ -97,7 +85,7 @@
       </div>
     </section>
 
-    <section class="panel" id="panel-status" data-panel="status" data-requires-auth>
+    <section class="panel" id="panel-status" data-panel="status" data-requires-auth hidden>
       <div class="surface status-card">
         <div class="section-intro"><p class="kicker">URMĂREȘTE REPARAȚIA</p><h2>Verifică statutul.</h2><p>Caută după cod ticket, IMEI, model sau numărul de telefon al clientului.</p></div>
         <div class="searchline"><input id="search-query" placeholder="MAG-2026-0001, IMEI, model sau telefon"><button class="primary" id="search-button" type="button">Caută →</button></div>
@@ -107,7 +95,7 @@
       </div>
     </section>
 
-    <section class="panel" id="panel-guide" data-panel="guide" data-requires-auth>
+    <section class="panel" id="panel-guide" data-panel="guide" data-requires-auth hidden>
       <div class="guide-grid">
         <article class="guide-card green"><p class="kicker">01 · OBLIGATORIU</p><h3>Date la preluare</h3><ul><li>Nume și număr de telefon</li><li>Marcă, model și IMEI</li><li>Problema reclamată</li><li>Preț aproximativ</li></ul></article>
         <article class="guide-card yellow"><p class="kicker">02 · VERIFICARE</p><h3>Înainte de predare</h3><ul><li>Notează starea vizibilă</li><li>Înregistrează accesoriile</li><li>Confirmă datele cu clientul</li><li>Distribuie codul ticketului</li></ul></article>
