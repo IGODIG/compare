@@ -5,7 +5,11 @@ const TAB_STORAGE="magnet-repair-active-tab";
 const tabButtons=[...document.querySelectorAll(".tab")];
 const panels=[...document.querySelectorAll(".panel")];
 const authCard=document.querySelector("#auth-card");const repairTabs=document.querySelector("#repair-tabs");
-const repairWorkspace=document.querySelector("#repair-workspace");
+const repairWorkspace=document.querySelector("#repair-workspace");const pinInput=document.querySelector("#staff-pin"),pinCells=[...document.querySelectorAll("#staff-pin-cells i")];
+const renderPin=()=>pinCells.forEach((cell,index)=>{cell.textContent=pinInput?.value[index]||"";cell.classList.toggle("filled",Boolean(pinInput?.value[index]));});
+pinInput?.addEventListener("input",()=>{pinInput.value=pinInput.value.replace(/\\D/g,"").slice(0,4);renderPin()});
+renderPin();
+
 const form=document.querySelector("#repair-form");
 const state={key:sessionStorage.getItem(KEY_STORAGE)||localStorage.getItem(KEY_STORAGE)||"",pin:sessionStorage.getItem(PIN_STORAGE)||localStorage.getItem(PIN_STORAGE)||"",editingId:"",tickets:[],selected:null};
 const fields={clientName:"#client-name",clientPhone:"#client-phone",brand:"#brand",model:"#model",imei:"#imei",priceEstimate:"#price-estimate",issue:"#issue",serial:"#serial",accessories:"#accessories",condition:"#condition",unlockCode:"#unlock-code"};
