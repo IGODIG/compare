@@ -1,4 +1,4 @@
-import {setupPinInput} from "../assets/js/pin-input.mjs";
+import {setupPinInput} from "../assets/js/pin-input.mjs?v=d61848cf74";
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = "https://magnet-sales-api.igdigori.workers.dev/?action=salary";
@@ -117,10 +117,11 @@ function renderLogin(d) {
       </label>
       <label class="remember"><input type="checkbox" id="pin-remember" checked> Ține-mă minte pe acest telefon</label>
       <button type="submit">Intră</button>
-      <p class="pin-error">${d.pinError ? "PIN greșit. Încearcă din nou." : ""}</p>
+      <p class="pin-error">${d.pinError ? esc(typeof d.pinError === "string" ? d.pinError : "PIN greșit. Încearcă din nou.") : ""}</p>
     </form>
   </section>
-  <section class="card public-stores"><div class="row-head"><h2>Magazinele MAGNET</h2></div><div class="public-store-list">${(d.stores||[]).map(store=>`<div class="public-store"><strong>${esc(store.store)}</strong><span>Program și grafic disponibile după autentificare.</span></div>`).join("")}</div></section>`;
+  <section class="card"><div class="row-head"><h2>Graficul echipei · ${esc(dayLabel(d.month + "-15", { month: "long" }))}</h2></div>${teamTable(d, d.month, d.schedule || [], "")}${teamLegend(d, "")}</section>
+  ${nextMonthCard(d, "")}`;
   setupPinInput({inputId:"pin",cellsId:"pin-cells",eyeId:"pin-eye",formId:"pin-form",rememberId:"pin-remember",onComplete:salaryPinComplete});
   if (d.pinError) setTimeout(() => document.getElementById("pin")?.focus(), 450);
 }
