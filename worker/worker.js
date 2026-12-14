@@ -944,7 +944,8 @@ const SMS_STATUS_TEXT = {
   "Anulat": "are reparatia anulata. Va rugam sa ne contactati"
 };
 // Latin letters only, so one SMS holds 160 characters instead of 70.
-const smsPlain = text => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ȘŞ]/g, "S").replace(/[șş]/g, "s").replace(/[ȚŢ]/g, "T").replace(/[țţ]/g, "t").replace(/[^\x20-\x7E]/g, "");
+const SMS_RO = { "ă": "a", "â": "a", "î": "i", "ș": "s", "ş": "s", "ț": "t", "ţ": "t", "Ă": "A", "Â": "A", "Î": "I", "Ș": "S", "Ş": "S", "Ț": "T", "Ţ": "T" };
+const smsPlain = text => String(text || "").replace(/[ăâîșşțţĂÂÎȘŞȚŢ]/g, ch => SMS_RO[ch]).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D\u201E]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/[\r\t]/g, " ").trim();
 function repairSmsText(row) {
   const device = (row.brand + " " + row.model).trim();
   const price = row.status === "În așteptarea aprobării" && Number(row.price_estimate) ? " Pret estimativ: " + Number(row.price_estimate) + " lei." : "";
@@ -957,11 +958,12 @@ function smsNumber(value) {
   if (d.length === 8) return "+373" + d;
   return "";
 }
-async function sendRepairSms(env, row) {
+async function sendRepairSms(env, row, customText = "") {
   if (!env.SMS_MD_TOKEN || !env.SMS_MD_SENDER) return { error: "Trimiterea SMS nu este configurată încă.", notConfigured: true };
   const to = smsNumber(row.client_phone);
   if (!to) return { error: "Numărul clientului nu pare un număr din Moldova." };
-  const text = repairSmsText(row);
+  const text = customText ? smsPlain(customText).slice(0, 480) : repairSmsText(row);
+  if (!text) return { error: "Textul SMS-ului este gol." };
   const response = await fetch("https://api.sms.md/v3/messages", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Api-Token": env.SMS_MD_TOKEN },
@@ -1059,7 +1061,7 @@ async function handleRepairs(request, url, env) {
     if (action === "sms") {
       const recent = await env.DB.prepare("SELECT created_at FROM repair_audit WHERE ticket_id = ? AND action = 'SMS trimis' ORDER BY created_at DESC LIMIT 1").bind(id).first();
       if (recent && Date.now() - Date.parse(recent.created_at) < 60000) return json({ error: "Un SMS a fost trimis acum mai puțin de un minut." }, 429);
-      const sent = await sendRepairSms(env, current);
+      const sent = await sendRepairSms(env, current, typeof body.text === "string" ? body.text : "");
       if (!sent.ok) return json({ error: sent.error, notConfigured: !!sent.notConfigured }, sent.notConfigured ? 503 : 502);
       await env.DB.prepare(
         "INSERT INTO repair_audit (ticket_id,action,field_name,old_value,new_value,actor_code,actor_name,created_at) VALUES (?,?,?,?,?,?,?,?)"

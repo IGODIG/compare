@@ -168,9 +168,15 @@ test("SMS to the client goes through sms.md with the status, once a minute at mo
     assert.match(sent[0].body.text, /este gata, il puteti ridica/);
     assert.match(sent[0].body.text, /^[\x20-\x7E]+$/);
     assert.ok(sent[0].body.text.length <= 160, sent[0].body.text);
+    // edited text from the pop-up: Romanian letters become plain Latin, the number stays the client's
+    const db = env.DB; await db.prepare("DELETE FROM repair_audit WHERE action = 'SMS trimis'").run();
+    r = await post(call, { action: "sms", id: created.id, text: "Bună ziua! Telefonul e gata, vă așteptăm.", to: "+37360000000" });
+    assert.equal(r.status, 200);
+    assert.equal(sent[1].body.text, "Buna ziua! Telefonul e gata, va asteptam.");
+    assert.equal(sent[1].body.to, "+37369123456");
     // a second tap right away is refused, nothing sent
     assert.equal((await post(call, { action: "sms", id: created.id })).status, 429);
-    assert.equal(sent.length, 1);
+    assert.equal(sent.length, 2);
     const audit = await (await call({ action: "repairs", mode: "audit", id: created.id }, { headers: { "X-Staff-Pin": "1234" } })).json();
     assert.ok(audit.audit.some(item => item.action === "SMS trimis"));
   } finally { globalThis.fetch = realFetch; }

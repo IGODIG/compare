@@ -8,7 +8,7 @@
   --team-ink:#f7f7f4;--team-muted:#a4a9b2;--team-yellow:#ffd400;--team-up:#34d399;--team-down:#f87171;
   color-scheme:dark;
 }
-body.team{margin:0;min-height:100dvh;background:var(--team-bg);color:var(--team-ink);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body.team{margin:0;min-height:100dvh;background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),radial-gradient(50% 35% at 0% 30%,#22e6df10,transparent 70%),var(--team-bg);background-attachment:fixed;color:var(--team-ink);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 
 /* header: back · logo + page name · page actions */
 .team-top{position:sticky;top:0;z-index:30;background:var(--team-bg);border-bottom:1px solid var(--team-line);padding-top:env(safe-area-inset-top)}
@@ -46,3 +46,10 @@ body.team{margin:0;min-height:100dvh;background:var(--team-bg);color:var(--team-
   .team-login{margin-top:6vh}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Repairs: same page background and PIN card as Salariu */
+body.team.repair-page .repair-main,body.team.repair-page .repair-workspace{background:transparent}
+body.team.repair-page .auth-card{display:block;width:min(calc(100% - 32px),520px);max-width:520px;margin:16px auto 24px;padding:18px;box-sizing:border-box;text-align:left;background:var(--team-panel);border:1px solid var(--team-line);border-radius:20px;box-shadow:none}
+body.team.repair-page .auth-card .kicker{display:block;margin:0;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--team-yellow)}
+body.team.repair-page .auth-card h2{font-size:22px;letter-spacing:-.01em;margin:6px 0 4px}
+body.team.repair-page .auth-card .muted{color:var(--team-muted);margin:0 0 14px;font-size:14px}
