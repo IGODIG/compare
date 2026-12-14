@@ -880,7 +880,7 @@ async function handleRepairs(request, url, env) {
     return json({ error: "Acțiune necunoscută." }, 400);
   }
 
-  const action = url.searchParams.get("action") || "list";
+  const action = url.searchParams.get("mode") || "list";
   if (action === "list") {
     const query = repairText(url.searchParams.get("q"), 120);
     const status = repairText(url.searchParams.get("status"), 80);
