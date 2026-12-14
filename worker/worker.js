@@ -897,16 +897,15 @@ async function handleRepairs(request, url, env) {
     return json({ audit: rows.results || [] });
   }
   return json({ error: "Acțiune necunoscută." }, 400);
-}
-
-// ---------- Taxes / expenses ----------
-// Stored in the existing D1 database; no separate service or database is used.
-let taxSchemaReady = false;
   } catch (error) {
     console.error("repairs request failed", error);
     return json({ error: "Eroare internă Reparații: " + String(error?.message || error).slice(0, 240) }, 500);
   }
 }
+
+// ---------- Taxes / expenses ----------
+// Stored in the existing D1 database; no separate service or database is used.
+let taxSchemaReady = false;
 async function ensureTaxTables(db) {
   if (taxSchemaReady) return;
   await db.prepare("CREATE TABLE IF NOT EXISTS tax_obligations (id TEXT PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL, frequency TEXT NOT NULL DEFAULT 'once', fiscal_period TEXT NOT NULL DEFAULT '', due_date TEXT NOT NULL, submit_due_date TEXT NOT NULL DEFAULT '', payment_due_date TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT 'all', status TEXT NOT NULL DEFAULT 'todo', submitted_at TEXT, paid_at TEXT, document_ref TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
