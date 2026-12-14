@@ -97,6 +97,8 @@ def main() -> None:
         raise SystemExit("Nu am putut încorpora toate fișierele JSON în aplicația autonomă.")
 
     html = re.sub(r'<link rel="stylesheet" href="\./assets/css/styles\.css(?:\?[^"]*)?">', f"<style>\n{css}\n</style>", html, count=1)
+    login_css = (ROOT / "assets/css/login.css").read_text(encoding="utf-8")
+    html = re.sub(r'<link rel="stylesheet" href="\./assets/css/login\.css(?:\?[^"]*)?">', lambda _m: f"<style>\n{login_css}\n</style>", html, count=1)
     html = re.sub(r'<link rel="preload" href="\./assets/fonts/[^\"]+" as="font" type="font/woff2" crossorigin>\n?', "", html)
     html = re.sub(r'<script type="module" src="\./src/app\.js(?:\?[^"]*)?"></script>', lambda _: f"<script type=\"module\">\n{app}\n</script>", html, count=1)
     html = html.replace("./assets/magnet-logo.jpg", magnet_logo)

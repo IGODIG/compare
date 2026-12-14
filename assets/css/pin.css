@@ -1,0 +1,13 @@
+/* One PIN field for every page (Salariu, Reparații): 4 fixed boxes + show button, same size on phone and computer. */
+.pin-box,.repair-page .pin-box,body.team.repair-page .auth-card .pin-box{position:relative;display:inline-flex!important;align-items:center;gap:8px;width:fit-content!important;max-width:100%;justify-self:start;align-self:start;min-height:0!important;padding:6px!important;margin:0;box-sizing:border-box;border-radius:16px;border:1px solid #2a2d33;background:#0f1012;cursor:text}
+.pin-box:focus-within{outline:2px solid #ffd400;outline-offset:1px}
+.pin-box .pin-cells,.repair-page .pin-box .pin-cells{display:flex!important;gap:8px;flex:0 0 auto;pointer-events:none;grid-template-columns:none}
+.pin-box .pin-cells i,.repair-page .pin-box .pin-cells i,body.team.repair-page .auth-card .pin-cells i{flex:0 0 56px!important;width:56px!important;max-width:56px!important;height:56px!important;min-height:0!important;box-sizing:border-box;border-radius:12px;background:#1d2025;border:1px solid #2a2d33;color:#f7f7f4;display:grid;place-items:center;font-style:normal;font-size:24px;font-weight:800}
+.pin-box .pin-cells i.dig,.pin-box .pin-cells i.filled{border-color:#ffd400}
+.pin-box .pin-cells i.cur{border-color:#ffd40088}
+.pin-box .pin-eye,.repair-page .pin-box .pin-eye,body.team.repair-page .auth-card .pin-eye{position:relative!important;inset:auto!important;transform:none!important;z-index:3;flex:0 0 44px;width:44px!important;height:44px!important;margin-left:4px;padding:0!important;border-radius:12px!important;border:1px solid #2a2d33!important;background:#1d2025!important;color:#f7f7f4!important;font-size:18px;font-weight:400;opacity:.8;cursor:pointer}
+.pin-box .pin-eye:hover{opacity:1}
+@media (max-width:340px){.pin-box .pin-cells i,.repair-page .pin-box .pin-cells i,body.team.repair-page .auth-card .pin-cells i{flex-basis:50px!important;width:50px!important;height:50px!important}}
+.pin-box .pin-cells i.dot::after{content:"";width:12px;height:12px;border-radius:50%;background:#f7f7f4}
+.pin-box:focus-within .pin-cells i.cur::after{content:"";width:2px;height:22px;background:#ffd400;animation:pinBlink 1s steps(1) infinite}
+@keyframes pinBlink{50%{opacity:0}}

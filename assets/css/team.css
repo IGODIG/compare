@@ -67,5 +67,4 @@ body.team.repair-page .auth-card button[type=submit]{padding:1px 6px;line-height
 body.team.repair-page .store-hours-card h2{font-size:17px;margin:0;line-height:normal}
 body.team.repair-page .store-hours-card .hours-grid{line-height:normal;color:var(--team-ink)}
 body.team.repair-page #auth-card,body.team.repair-page #repair-hours{padding:18px!important;border-radius:20px!important}
-body.team.repair-page .auth-card .pin-cells i{flex:0 0 52px;width:52px;color:var(--team-ink)}
 body.team.repair-page #auth-card{margin-top:22px}
