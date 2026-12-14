@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAGNET · Reparații</title>
+<meta name="description" content="Preluare și urmărire reparații MAGNET.">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/css/styles.css?v=20261209-home1">
+<link rel="stylesheet" href="./styles.css?v=20261214-repairs1">
+</head>
+<body class="repair-page">
+<header class="repair-header">
+  <div class="repair-nav">
+    <a class="repair-brand" href="../"><img src="../assets/magnet-logo.jpg" alt="">MAGNET</a>
+    <nav aria-label="Navigare MAGNET">
+      <a href="../">COMPARE</a>
+      <a class="active" href="./">REPARAȚII</a>
+      <a href="../salariu/">SALARIU</a>
+    </nav>
+    <button class="icon-button" id="theme-toggle" type="button" aria-label="Schimbă tema">◐</button>
+  </div>
+</header>
+<main class="repair-main">
+  <section class="repair-hero">
+    <div>
+      <p class="kicker">MAGNET · SERVICE</p>
+      <h1>Reparații<br><em>fără surprize.</em></h1>
+      <p class="hero-copy">Preluăm dispozitivul, păstrăm istoricul și te ținem la curent cu fiecare pas.</p>
+    </div>
+    <div class="hero-ticket" aria-hidden="true">
+      <div class="hero-ticket-head"><strong>MAG-2026-0001</strong><span>Primit</span></div>
+      <div><small>Dispozitiv</small><b>iPhone 15 Pro</b></div>
+      <div><small>Problemă</small><b>Ecran spart</b></div>
+      <div><small>Preț aproximativ</small><b>1 200 lei</b></div>
+    </div>
+  </section>
+
+  <section class="repair-workspace">
+    <div class="tabbar" role="tablist" aria-label="Reparații">
+      <button class="tab active" data-tab="add" role="tab" aria-selected="true">Adaugă dispozitiv</button>
+      <button class="tab" data-tab="status" role="tab" aria-selected="false">Verifică statut</button>
+      <button class="tab" data-tab="guide" role="tab" aria-selected="false">Ghid reparații</button>
+    </div>
+
+    <div class="auth-card" id="auth-card" hidden>
+      <div><p class="kicker">ACCES CONSULTANT</p><h2>Intră în modulul Reparații.</h2><p>Folosim logarea existentă MAGNET și PIN-ul consultantului pentru audit.</p></div>
+      <form id="auth-form" class="auth-form">
+        <label>Parola dashboard<input id="dashboard-key" type="password" autocomplete="current-password" placeholder="Parola existentă"></label>
+        <label>PIN consultant<input id="staff-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" placeholder="4–8 cifre" required></label>
+        <label class="remember"><input id="remember-login" type="checkbox"> Păstrează pe acest dispozitiv</label>
+        <button class="primary" type="submit">Continuă →</button>
+        <p class="form-error" id="auth-error" role="alert"></p>
+      </form>
+    </div>
+
+    <section class="panel active" data-panel="add">
+      <div class="panel-grid">
+        <form class="surface form-card" id="repair-form">
+          <div class="section-intro"><p class="kicker">PRELUARE ÎN REPARAȚIE</p><h2>Adaugă un dispozitiv.</h2><p>Câmpurile marcate cu <span>*</span> sunt obligatorii. Ticketul, data, ora și consultantul se completează automat.</p></div>
+          <input id="ticket-id" type="hidden">
+          <div class="form-grid">
+            <label>Nume client <span>*</span><input id="client-name" required autocomplete="name"></label>
+            <label>Telefon client <span>*</span><input id="client-phone" required type="tel" autocomplete="tel"></label>
+            <label>Marcă <span>*</span><input id="brand" required placeholder="Apple, Samsung..."></label>
+            <label>Model <span>*</span><input id="model" required></label>
+            <label>IMEI <span>*</span><input id="imei" required inputmode="numeric" minlength="14" maxlength="16"></label>
+            <label>Preț aproximativ <span>*</span><input id="price-estimate" required type="number" min="0" step="1" placeholder="lei"></label>
+            <label class="wide">Problema reclamată <span>*</span><textarea id="issue" required placeholder="Descrierea problemei comunicată de client"></textarea></label>
+            <label>Serie dispozitiv<input id="serial"></label>
+            <label>Accesorii primite<input id="accessories" placeholder="Cutie, cablu, încărcător..."></label>
+            <label>Stare la primire<input id="condition" placeholder="Ecran, carcasă, urme..."></label>
+            <label>Cod deblocare<input id="unlock-code" type="password" autocomplete="off"></label>
+            <label class="wide">Notițe interne<textarea id="notes" placeholder="Observații pentru consultant sau tehnician"></textarea></label>
+          </div>
+          <div class="form-actions"><button class="primary" type="submit" id="save-button">Salvează ticketul →</button><button class="secondary" type="button" id="reset-button">Resetează</button></div>
+          <p class="form-message" id="form-message" role="status"></p>
+        </form>
+        <aside class="surface side-card"><p class="kicker">PROCES SIMPLU</p><h3>Totul rămâne clar.</h3><p>Fiecare ticket are cod unic, statut și istoric complet.</p><div class="steps"><div><b>01</b><span>Preluare<br><small>Date obligatorii.</small></span></div><div><b>02</b><span>Urmărire<br><small>Statut actualizat.</small></span></div><div><b>03</b><span>Distribuire<br><small>WhatsApp, Viber, SMS.</small></span></div></div><div class="soft-note">Ticketurile se pot anula sau arhiva. Nu se șterg definitiv.</div></aside>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="status">
+      <div class="surface status-card">
+        <div class="section-intro"><p class="kicker">URMĂREȘTE REPARAȚIA</p><h2>Verifică statutul.</h2><p>Caută după cod ticket, IMEI, model sau numărul de telefon al clientului.</p></div>
+        <div class="searchline"><input id="search-query" placeholder="MAG-2026-0001, IMEI, model sau telefon"><button class="primary" id="search-button" type="button">Caută →</button></div>
+        <div class="filters"><select id="status-filter"><option value="">Toate statutele</option></select><button class="secondary" id="refresh-button" type="button">Actualizează</button></div>
+        <div id="ticket-list" class="ticket-list"></div>
+        <div id="ticket-detail" class="ticket-detail" hidden></div>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="guide">
+      <div class="guide-grid">
+        <article class="guide-card green"><p class="kicker">01 · OBLIGATORIU</p><h3>Date la preluare</h3><ul><li>Nume și număr de telefon</li><li>Marcă, model și IMEI</li><li>Problema reclamată</li><li>Preț aproximativ</li></ul></article>
+        <article class="guide-card yellow"><p class="kicker">02 · VERIFICARE</p><h3>Înainte de predare</h3><ul><li>Notează starea vizibilă</li><li>Înregistrează accesoriile</li><li>Confirmă datele cu clientul</li><li>Distribuie codul ticketului</li></ul></article>
+        <article class="guide-card blue"><p class="kicker">03 · GARANȚIE</p><h3>Condițiile aprobate</h3><p>Conținutul final se va afișa exact după formularul PDF aprobat. Ghidul nu înlocuiește documentul oficial.</p><div class="soft-note">PDF-ul rămâne sursa pentru condițiile de garanție.</div></article>
+        <article class="guide-card red"><p class="kicker">04 · ISTORIC</p><h3>Fiecare acțiune</h3><ul><li>Consultantul este înregistrat</li><li>Se păstrează data și ora</li><li>Se păstrează modificările</li><li>Anulare și arhivare fără ștergere</li></ul></article>
+      </div>
+    </section>
+  </section>
+</main>
+<footer class="site-footer"><span>GADGET POINT SRL</span><span aria-hidden="true">·</span><span>© 2026</span><span aria-hidden="true">·</span><a href="../">COMPARE</a></footer>
+<script type="module" src="./app.mjs?v=20261214-repairs1"></script>
+</body>
+</html>
