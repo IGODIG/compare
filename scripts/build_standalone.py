@@ -59,9 +59,10 @@ def main() -> None:
         uid: {**record, "file": asset_data_uri(record["file"])}
         for uid, record in manifest.get("images", {}).items()
     }
+    base_css = (ROOT / "assets/css/base.css").read_text(encoding="utf-8")
     for font in ("assets/fonts/manrope-latin.woff2", "assets/fonts/manrope-latin-ext.woff2"):
         name = font.rsplit("/", 1)[1]
-        css = css.replace(f"url('../fonts/{name}')", f"url('{asset_data_uri(font)}')")
+        base_css = base_css.replace(f"url('../fonts/{name}')", f"url('{asset_data_uri(font)}')")
 
     app = re.sub(r"^import .*?;\s*", "", app, flags=re.MULTILINE)
     core = "\n".join(re.sub(r"\bexport\s+(?=function\s|const\s)", "", module) for module in (matching, search, identity))
@@ -97,6 +98,7 @@ def main() -> None:
         raise SystemExit("Nu am putut încorpora toate fișierele JSON în aplicația autonomă.")
 
     html = re.sub(r'<link rel="stylesheet" href="\./assets/css/styles\.css(?:\?[^"]*)?">', f"<style>\n{css}\n</style>", html, count=1)
+    html = re.sub(r'<link rel="stylesheet" href="\./assets/css/base\.css(?:\?[^"]*)?">', lambda _m: f"<style>\n{base_css}\n</style>", html, count=1)
     login_css = (ROOT / "assets/css/login.css").read_text(encoding="utf-8")
     html = re.sub(r'<link rel="stylesheet" href="\./assets/css/login\.css(?:\?[^"]*)?">', lambda _m: f"<style>\n{login_css}\n</style>", html, count=1)
     html = re.sub(r'<link rel="preload" href="\./assets/fonts/[^\"]+" as="font" type="font/woff2" crossorigin>\n?', "", html)

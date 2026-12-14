@@ -18,8 +18,10 @@ const showAuth=(message="")=>{loadStoreHours();const hoursBox=document.querySele
 logoutButton?.addEventListener("click",event=>{event.preventDefault();showAuth("");window.location.reload()});
 const api=async(params,options={})=>{const url=new URL(API);Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));const headers={Accept:"application/json","X-Dashboard-Key":state.key,"X-Staff-Pin":state.pin,...(options.headers||{})};const response=await fetch(url,{...options,headers,cache:"no-store"});const data=await response.json().catch(()=>({}));if(response.status===401){showAuth(data.error||"Autentificare necesară.");throw new Error(data.error||"Autentificare necesară.")}if(!response.ok)throw new Error(data.error||"Eroare la conectarea cu serverul.");return data};
 const switchTab=name=>{const next=tabButtons.some(button=>button.dataset.tab===name)?name:"add";sessionStorage.setItem(TAB_STORAGE,next);tabButtons.forEach(button=>{const active=button.dataset.tab===next;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active))});panels.forEach(panel=>{const active=panel.dataset.panel===next;panel.classList.toggle("active",active);panel.hidden=!active});if(authCard)authCard.hidden=next!=="add"||Boolean(state.pin);if(repairTabs)repairTabs.hidden=!Boolean(state.pin);if(next==="status"||next==="devices")loadTickets()};
-tabButtons.forEach(button=>button.addEventListener("click",event=>{event.preventDefault();switchTab(button.dataset.tab)}));
-document.addEventListener("click",event=>{const button=event.target.closest?.(".tab[data-tab]");if(button){event.preventDefault();switchTab(button.dataset.tab)}});
+// Tabs get their own address (#devices, #status…), so the browser Back button returns to the previous tab.
+const goTab=name=>{const before=sessionStorage.getItem(TAB_STORAGE)||"add";switchTab(name);if(name!==before&&location.hash!=="#"+name)history.pushState({tab:name},"","#"+name)};
+window.addEventListener("popstate",()=>{const name=location.hash.slice(1)||"add";if(state.pin)switchTab(name)});
+document.addEventListener("click",event=>{const button=event.target.closest?.(".tab[data-tab]");if(button){event.preventDefault();goTab(button.dataset.tab)}});
 document.querySelectorAll(".product-nav [data-section]").forEach(button=>button.addEventListener("click",()=>{const target={start:"../",compare:"../#compare",guide:"../#guide",home:"../?plan=1"}[button.dataset.section];if(target)location.href=target}));
 const themeButton=document.querySelector("#theme-toggle");
 const themeModes=["system","dark","light"];
@@ -66,4 +68,5 @@ const shareTicket=async(ticket,type)=>{const text=shareText(ticket);if(type==="c
 document.querySelector("#search-button").addEventListener("click",loadTickets);document.querySelector("#refresh-button").addEventListener("click",loadTickets);document.querySelector("#devices-refresh-button")?.addEventListener("click",loadTickets);document.querySelector("#search-query").addEventListener("keydown",event=>{if(event.key==="Enter")loadTickets()});statusFilter.addEventListener("change",loadTickets);
 const publicQuery=new URLSearchParams(location.search);if(publicQuery.get("public")==="1")switchTab("status");
 setupPinInput({inputId:"staff-pin",cellsId:"staff-pin-cells",eyeId:"pin-eye",formId:"auth-form",rememberId:"remember-login",onComplete:repairPinComplete});
-if(state.pin){loadTickets().then(()=>setAccess(true)).catch(()=>showAuth())}else showAuth();
+if(/^#(add|devices|status|guide)$/.test(location.hash))sessionStorage.setItem(TAB_STORAGE,location.hash.slice(1));
+if(state.pin){loadTickets().then(()=>{setAccess(true);switchTab(sessionStorage.getItem(TAB_STORAGE)||"add")}).catch(()=>showAuth())}else showAuth();

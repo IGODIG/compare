@@ -1,22 +1,21 @@
 /* One password screen for Vânzări, Taxe and Plan: logo, what the page shows, password, button. */
-.mg-login{box-sizing:border-box;width:min(440px,calc(100% - 24px));margin:7vh auto 40px;padding:26px 22px 22px;border:1px solid #2a2d33;border-radius:22px;background:#17191d;color:#f7f7f4;font-family:Manrope,system-ui,sans-serif;text-align:left;box-shadow:0 18px 60px #0005}
+.mg-login{box-sizing:border-box;width:min(440px,calc(100% - 24px));margin:7vh auto 40px;padding:26px 22px 22px;border:1px solid var(--mg-line);border-radius:22px;background:var(--mg-panel);color:var(--mg-ink);font-family:Manrope,system-ui,sans-serif;text-align:left;box-shadow:0 18px 60px #0005}
 .mg-login[hidden]{display:none}
 .mg-login-head{display:flex;align-items:center;gap:12px}
 .mg-login-head img{flex:0 0 auto;border-radius:12px}
-.mg-login-kicker{display:block;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#ffd400}
-.mg-login h1{margin:2px 0 0;font-size:24px;line-height:1.15;letter-spacing:-.02em;color:#f7f7f4}
-.mg-login-what{margin:16px 0 12px;font-size:15px;line-height:1.5;color:#c9ccd2}
+.mg-login-kicker{display:block;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mg-yellow)}
+.mg-login h1{margin:2px 0 0;font-size:24px;line-height:1.15;letter-spacing:-.02em;color:var(--mg-ink)}
+.mg-login-what{margin:16px 0 12px;font-size:15px;line-height:1.5;color:var(--mg-soft)}
 .mg-login-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:0;list-style:none}
-.mg-login-chips li{padding:5px 10px;border-radius:999px;background:#1d2025;border:1px solid #2a2d33;color:#a4a9b2;font-size:12px;font-weight:700}
+.mg-login-chips li{padding:5px 10px;border-radius:999px;background:var(--mg-panel-2);border:1px solid var(--mg-line);color:var(--mg-muted);font-size:12px;font-weight:700}
 .mg-login form{display:grid;gap:10px;margin:0}
-.mg-login label.mg-login-label{font-size:13px;font-weight:800;color:#f7f7f4}
-.mg-login input[type=password]{box-sizing:border-box;width:100%;min-height:52px;padding:0 16px;border-radius:14px;border:1px solid #2a2d33;background:#0f1012;color:#f7f7f4;font:inherit;font-size:17px}
-.mg-login input[type=password]:focus{outline:2px solid #ffd400;outline-offset:1px;border-color:#ffd400}
-.mg-login .mg-login-remember{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#a4a9b2}
-.mg-login button[type=submit]{min-height:52px;width:100%;border:0;border-radius:14px;background:#ffd400;color:#111;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.mg-login label.mg-login-label{font-size:13px;font-weight:800;color:var(--mg-ink)}
+.mg-login input[type=password]{box-sizing:border-box;width:100%;min-height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--mg-line);background:var(--mg-bg);color:var(--mg-ink);font:inherit;font-size:17px}
+.mg-login input[type=password]:focus{outline:2px solid var(--mg-yellow);outline-offset:1px;border-color:var(--mg-yellow)}
+.mg-login .mg-login-remember{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--mg-muted)}
+.mg-login button[type=submit]{min-height:52px;width:100%;border:0;border-radius:14px;background:var(--mg-yellow);color:#111;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .mg-login button[type=submit]:disabled{opacity:.6}
-.mg-login .mg-login-error{margin:0;min-height:1.2em;color:#f87171;font-size:14px;font-weight:700}
-.mg-login-note{margin:14px 0 0;padding-top:12px;border-top:1px solid #2a2d33;font-size:12px;color:#a4a9b2}
+.mg-login .mg-login-error{margin:0;min-height:1.2em;color:var(--mg-down);font-size:14px;font-weight:700}
 @media (max-width:420px){.mg-login{margin-top:4vh;padding:22px 18px 18px}}
 .mg-login .mg-login-error:empty{display:none}
 .mg-login input[type=password]{letter-spacing:normal;text-transform:none}

@@ -1,5 +1,5 @@
 /* Store opening hours cards, shared by salariu/ and reparatii/ (see assets/js/store-hours.mjs). */
-.hours-grid{--bg:#0f1012;--panel-2:#1d2025;--line:#2a2d33;--ink:#f7f7f4;--muted:#a4a9b2;--yellow:#ffd400;--cyan:#22e6df}
+.hours-grid{--bg:var(--mg-bg);--panel-2:var(--mg-panel-2);--line:var(--mg-line);--ink:var(--mg-ink);--muted:var(--mg-muted);--yellow:var(--mg-yellow);--cyan:var(--mg-cyan)}
 .hours-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .hours-card{display:grid;gap:6px;padding:12px;border-radius:14px;background:linear-gradient(160deg,#1f2228,#181a1e);border:1px solid var(--line);animation:chipIn .5s cubic-bezier(.2,.8,.2,1) .25s backwards}
 .hours-card+.hours-card{animation-delay:.35s}
