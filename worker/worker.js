@@ -1056,6 +1056,7 @@ async function handle(request, env) {
     const ticket = await repairTicketByPublicQuery(env.DB, repairText(url.searchParams.get("ticket"), 80), repairText(url.searchParams.get("phone"), 40));
     return ticket ? json({ ticket }) : json({ error: "Ticketul nu a fost găsit." }, 404);
   }
+  if (url.searchParams.get("action") === "repairs") return handleRepairs(request, url, env);
   if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
   }
@@ -1064,7 +1065,6 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
     return json({ error: "Parolă incorectă." }, 401);
   }
   const url = new URL(request.url);
-  if (url.searchParams.get("action") === "repairs") return handleRepairs(request, url, env);
   if (url.searchParams.get("action") === "taxes") return handleTaxes(request, url, env);
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
   if (url.searchParams.get("action") === "payroll") return handlePayroll(url, env);
