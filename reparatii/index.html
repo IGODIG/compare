@@ -77,13 +77,13 @@
           <div class="section-intro"><p class="kicker">PRELUARE ÎN REPARAȚIE</p><h2>Adaugă un dispozitiv.</h2><p>Câmpurile marcate cu <span>*</span> sunt obligatorii. Ticketul, data, ora și consultantul se completează automat.</p></div>
           <input id="ticket-id" type="hidden">
           <div class="form-grid">
-            <label>Nume client <span>*</span><input id="client-name" required autocomplete="name"></label>
-            <label>Telefon client <span>*</span><input id="client-phone" required type="tel" autocomplete="tel"></label>
-            <label>Marcă <span>*</span><input id="brand" required placeholder="Apple, Samsung..."></label>
-            <label>Model <span>*</span><input id="model" required></label>
-            <label>IMEI <span>*</span><input id="imei" required inputmode="numeric" minlength="14" maxlength="16"></label>
-            <label>Preț aproximativ <span>*</span><input id="price-estimate" required type="number" min="0" step="1" placeholder="lei"></label>
-            <label class="wide">Problema reclamată <span>*</span><textarea id="issue" required placeholder="Descrierea problemei comunicată de client"></textarea></label>
+            <label><span class="field-label">Nume client <b aria-hidden="true">*</b></span><input id="client-name" required autocomplete="name"></label>
+            <label><span class="field-label">Telefon client <b aria-hidden="true">*</b></span><input id="client-phone" required type="tel" autocomplete="tel"></label>
+            <label><span class="field-label">Marcă <b aria-hidden="true">*</b></span><input id="brand" required placeholder="Apple, Samsung..."></label>
+            <label><span class="field-label">Model <b aria-hidden="true">*</b></span><input id="model" required></label>
+            <label><span class="field-label">IMEI <b aria-hidden="true">*</b></span><input id="imei" required inputmode="numeric" minlength="14" maxlength="16"></label>
+            <label><span class="field-label">Preț aproximativ <b aria-hidden="true">*</b></span><input id="price-estimate" required type="number" min="0" step="1" placeholder="lei"></label>
+            <label class="wide"><span class="field-label">Problema reclamată <b aria-hidden="true">*</b></span><textarea id="issue" required placeholder="Descrierea problemei comunicată de client"></textarea></label>
             <label>Serie dispozitiv<input id="serial"></label>
             <label>Accesorii primite<input id="accessories" placeholder="Cutie, cablu, încărcător..."></label>
             <label>Stare la primire<input id="condition" placeholder="Ecran, carcasă, urme..."></label>
