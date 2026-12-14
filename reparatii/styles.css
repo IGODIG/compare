@@ -32,3 +32,6 @@ html,body{max-width:100%;overflow-x:hidden}.repair-main{box-sizing:border-box;ma
 
 /* Salary visual match for consultant login */
 .repair-page .auth-card.login-card{display:block;width:100%;max-width:736px;margin:14px auto 24px;padding:18px;border:1px solid var(--repair-line);border-radius:20px;background:var(--repair-card);box-shadow:none;text-align:left}.repair-page .login-card .kicker{color:var(--repair-yellow);margin:0 0 6px}.repair-page .login-card h2{font-size:22px!important;line-height:1.2;margin:6px 0 4px!important;letter-spacing:-.035em}.repair-page .login-card>.muted{color:var(--repair-mut);font-size:16px;line-height:1.5;margin:0}.repair-page .login-card .pin-form{display:grid;gap:10px;margin-top:12px}.repair-page .login-card .pin-form .primary{min-height:52px;border:0;border-radius:14px;background:var(--repair-yellow);color:#111;font-weight:800;font-size:16px}.repair-page .login-card .remember{display:flex!important;gap:8px;align-items:center;font-size:13px;color:var(--repair-ink);font-weight:500!important}.repair-page .login-card .form-error{margin:0;min-height:1.2em;color:#f87171!important;font-weight:700;font-size:14px}.repair-page .login-card .pin-box{margin:0}
+
+/* Same wide PIN cells as Salary on desktop */
+.repair-page .pin-cells i{max-width:none!important;flex:1 1 0}
