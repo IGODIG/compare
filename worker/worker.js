@@ -733,6 +733,172 @@ async function handlePayroll(url, env) {
   return json({ month, today, rules: SALARY_RULES, levels: cfg.levels, levelBonus: cfg.enabled ? cfg.amount : 0, bonusEnabled: cfg.enabled, staff: staffNames(staff), staffList: staff, roles: adminRoles(staff), schedule, rows: rows.results || [] });
 }
 
+
+let repairSchemaReady = false;
+const REPAIR_STATUSES = ["Primit", "În diagnosticare", "În așteptarea aprobării", "În reparație", "Gata", "Predat", "Anulat", "Arhivat"];
+const REPAIR_FIELDS = [
+  ["client_name", "clientName"], ["client_phone", "clientPhone"], ["brand", "brand"],
+  ["model", "model"], ["imei", "imei"], ["serial", "serial"], ["unlock_code", "unlockCode"],
+  ["accessories", "accessories"], ["condition_notes", "condition"], ["issue", "issue"],
+  ["price_estimate", "priceEstimate"], ["status", "status"]
+];
+
+async function ensureRepairTables(db) {
+  if (repairSchemaReady) return;
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS repair_tickets (" +
+    "id TEXT PRIMARY KEY, ticket_code TEXT NOT NULL UNIQUE, client_name TEXT NOT NULL, client_phone TEXT NOT NULL, " +
+    "brand TEXT NOT NULL, model TEXT NOT NULL, imei TEXT NOT NULL, serial TEXT NOT NULL DEFAULT '', unlock_code TEXT NOT NULL DEFAULT '', " +
+    "accessories TEXT NOT NULL DEFAULT '', condition_notes TEXT NOT NULL DEFAULT '', issue TEXT NOT NULL, price_estimate REAL NOT NULL DEFAULT 0, " +
+    "status TEXT NOT NULL DEFAULT 'Primit', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, " +
+    "created_by TEXT NOT NULL, updated_by TEXT NOT NULL, cancelled_at TEXT, archived_at TEXT)"
+  ).run();
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS repair_audit (" +
+    "id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_id TEXT NOT NULL, action TEXT NOT NULL, field_name TEXT NOT NULL DEFAULT '', " +
+    "old_value TEXT NOT NULL DEFAULT '', new_value TEXT NOT NULL DEFAULT '', actor_code TEXT NOT NULL, actor_name TEXT NOT NULL, " +
+    "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+  ).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_repair_search_imei ON repair_tickets(imei)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_repair_search_phone ON repair_tickets(client_phone)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_repair_search_code ON repair_tickets(ticket_code)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_repair_audit_ticket ON repair_audit(ticket_id, created_at)").run();
+  repairSchemaReady = true;
+}
+
+function repairText(value, max = 500) {
+  return String(value ?? "").trim().slice(0, max);
+}
+
+function repairRow(row) {
+  return {
+    id: row.id, ticketCode: row.ticket_code, clientName: row.client_name, clientPhone: row.client_phone,
+    brand: row.brand, model: row.model, imei: row.imei, serial: row.serial || "",
+    unlockCode: row.unlock_code || "", accessories: row.accessories || "", condition: row.condition_notes || "",
+    issue: row.issue, priceEstimate: Number(row.price_estimate || 0), status: row.status,
+    createdAt: row.created_at, updatedAt: row.updated_at, createdBy: row.created_by, updatedBy: row.updated_by,
+    cancelledAt: row.cancelled_at, archivedAt: row.archived_at
+  };
+}
+
+async function repairActor(request, env) {
+  const code = await staffFromPin(env, request.headers.get("X-Staff-Pin"));
+  if (!code) return null;
+  const staff = await staffConfig(env);
+  const person = staff.find(item => item.code === code);
+  return { code, name: person?.name || code };
+}
+
+async function repairTicketByPublicQuery(db, ticketCode, phone) {
+  const row = await db.prepare(
+    "SELECT ticket_code, brand, model, issue, price_estimate, status, updated_at FROM repair_tickets " +
+    "WHERE ticket_code = ? AND client_phone = ? AND status <> 'Arhivat'"
+  ).bind(ticketCode, phone).first();
+  if (!row) return null;
+  return {
+    ticketCode: row.ticket_code, device: row.brand + " " + row.model, issue: row.issue,
+    priceEstimate: Number(row.price_estimate || 0), status: row.status, updatedAt: row.updated_at
+  };
+}
+
+async function handleRepairs(request, url, env) {
+  if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker." }, 503);
+  await ensureRepairTables(env.DB);
+  const actor = await repairActor(request, env);
+  if (!actor) return json({ error: "PIN de consultant lipsă sau incorect." }, 401);
+
+  if (request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch (_) { return json({ error: "Date invalide." }, 400); }
+    const action = String(body.action || "create");
+    const now = new Date().toISOString();
+
+    if (action === "create") {
+      const required = ["clientName", "clientPhone", "brand", "model", "imei", "issue"];
+      if (required.some(key => !repairText(body[key]))) return json({ error: "Completează toate câmpurile obligatorii." }, 400);
+      const priceEstimate = Number(body.priceEstimate);
+      if (!Number.isFinite(priceEstimate) || priceEstimate < 0 || priceEstimate > 100000000) return json({ error: "Preț aproximativ invalid." }, 400);
+      const total = await env.DB.prepare("SELECT COUNT(*) AS total FROM repair_tickets").first();
+      const year = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric" }).format(new Date());
+      const ticketCode = "MAG-" + year + "-" + String(Number(total?.total || 0) + 1).padStart(5, "0");
+      const id = crypto.randomUUID();
+      await env.DB.prepare(
+        "INSERT INTO repair_tickets (id,ticket_code,client_name,client_phone,brand,model,imei,serial,unlock_code,accessories,condition_notes,issue,price_estimate,status,created_at,updated_at,created_by,updated_by) " +
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'Primit',?,?,?,?,?)"
+      ).bind(
+        id, ticketCode, repairText(body.clientName, 160), repairText(body.clientPhone, 40), repairText(body.brand, 80),
+        repairText(body.model, 120), repairText(body.imei, 32), repairText(body.serial, 80), repairText(body.unlockCode, 120),
+        repairText(body.accessories, 300), repairText(body.condition, 500), repairText(body.issue, 1000), priceEstimate,
+        now, now, actor.code, actor.code
+      ).run();
+      await env.DB.prepare(
+        "INSERT INTO repair_audit (ticket_id,action,actor_code,actor_name,created_at) VALUES (?,?,?,?,?)"
+      ).bind(id, "Ticket creat", actor.code, actor.name, now).run();
+      const row = await env.DB.prepare("SELECT * FROM repair_tickets WHERE id = ?").bind(id).first();
+      return json({ ticket: repairRow(row) }, 201);
+    }
+
+    const id = repairText(body.id, 80);
+    const current = await env.DB.prepare("SELECT * FROM repair_tickets WHERE id = ?").bind(id).first();
+    if (!current) return json({ error: "Ticketul nu există." }, 404);
+
+    if (action === "update") {
+      const changes = [];
+      for (const [column, key] of REPAIR_FIELDS) {
+        if (body[key] === undefined) continue;
+        const value = key === "priceEstimate" ? Number(body[key]) : repairText(body[key], key === "issue" ? 1000 : 500);
+        if (key === "priceEstimate" && (!Number.isFinite(value) || value < 0)) return json({ error: "Preț aproximativ invalid." }, 400);
+        if (key === "status" && !REPAIR_STATUSES.includes(value)) return json({ error: "Statut invalid." }, 400);
+        const oldValue = String(current[column] ?? "");
+        if (oldValue !== String(value)) changes.push({ column, key, value, oldValue });
+      }
+      if (!changes.length) return json({ ticket: repairRow(current), changed: 0 });
+      const setters = changes.map(change => change.column + " = ?").concat(["updated_at = ?", "updated_by = ?"]);
+      await env.DB.prepare("UPDATE repair_tickets SET " + setters.join(", ") + " WHERE id = ?")
+        .bind(...changes.map(change => change.value), now, actor.code, id).run();
+      await env.DB.batch(changes.map(change => env.DB.prepare(
+        "INSERT INTO repair_audit (ticket_id,action,field_name,old_value,new_value,actor_code,actor_name,created_at) VALUES (?,?,?,?,?,?,?,?)"
+      ).bind(id, "Câmp modificat", change.key, change.oldValue, String(change.value), actor.code, actor.name, now)));
+      const row = await env.DB.prepare("SELECT * FROM repair_tickets WHERE id = ?").bind(id).first();
+      return json({ ticket: repairRow(row), changed: changes.length });
+    }
+
+    if (action === "status") {
+      const status = repairText(body.status, 80);
+      if (!REPAIR_STATUSES.includes(status)) return json({ error: "Statut invalid." }, 400);
+      const timestampColumn = status === "Anulat" ? "cancelled_at" : status === "Arhivat" ? "archived_at" : "";
+      const extra = timestampColumn ? ", " + timestampColumn + " = ?" : "";
+      const binds = timestampColumn ? [status, now, actor.code, now] : [status, now, actor.code];
+      await env.DB.prepare("UPDATE repair_tickets SET status = ?, updated_at = ?, updated_by = ?" + extra + " WHERE id = ?")
+        .bind(...binds, id).run();
+      await env.DB.prepare(
+        "INSERT INTO repair_audit (ticket_id,action,field_name,old_value,new_value,actor_code,actor_name,created_at) VALUES (?,?,?,?,?,?,?,?)"
+      ).bind(id, "Statut schimbat", "status", current.status, status, actor.code, actor.name, now).run();
+      const row = await env.DB.prepare("SELECT * FROM repair_tickets WHERE id = ?").bind(id).first();
+      return json({ ticket: repairRow(row) });
+    }
+    return json({ error: "Acțiune necunoscută." }, 400);
+  }
+
+  const action = url.searchParams.get("action") || "list";
+  if (action === "list") {
+    const query = repairText(url.searchParams.get("q"), 120);
+    const status = repairText(url.searchParams.get("status"), 80);
+    const where = [];
+    const binds = [];
+    if (query) { where.push("(ticket_code LIKE ? OR imei LIKE ? OR model LIKE ? OR client_phone LIKE ?)"); binds.push("%"+query+"%","%"+query+"%","%"+query+"%","%"+query+"%"); }
+    if (status && REPAIR_STATUSES.includes(status)) { where.push("status = ?"); binds.push(status); }
+    const rows = await env.DB.prepare("SELECT * FROM repair_tickets " + (where.length ? "WHERE " + where.join(" AND ") : "") + " ORDER BY updated_at DESC LIMIT 200").bind(...binds).all();
+    return json({ tickets: (rows.results || []).map(repairRow), statuses: REPAIR_STATUSES, me: actor });
+  }
+  if (action === "audit") {
+    const id = repairText(url.searchParams.get("id"), 80);
+    const rows = await env.DB.prepare("SELECT action,field_name,old_value,new_value,actor_code,actor_name,created_at FROM repair_audit WHERE ticket_id = ? ORDER BY created_at DESC, id DESC").bind(id).all();
+    return json({ audit: rows.results || [] });
+  }
+  return json({ error: "Acțiune necunoscută." }, 400);
+}
+
 // ---------- Taxes / expenses ----------
 // Stored in the existing D1 database; no separate service or database is used.
 let taxSchemaReady = false;
@@ -884,6 +1050,12 @@ async function handle(request, env) {
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "Metodă nepermisă." }, 405);
   // Public salary page: only daily totals per store for the current month.
   if (new URL(request.url).searchParams.get("action") === "salary") return handleSalary(request, env);
+  if (url.searchParams.get("action") === "repair-status" && request.method === "GET") {
+    if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker." }, 503);
+    await ensureRepairTables(env.DB);
+    const ticket = await repairTicketByPublicQuery(env.DB, repairText(url.searchParams.get("ticket"), 80), repairText(url.searchParams.get("phone"), 40));
+    return ticket ? json({ ticket }) : json({ error: "Ticketul nu a fost găsit." }, 404);
+  }
   if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
   }
@@ -892,6 +1064,7 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
     return json({ error: "Parolă incorectă." }, 401);
   }
   const url = new URL(request.url);
+  if (url.searchParams.get("action") === "repairs") return handleRepairs(request, url, env);
   if (url.searchParams.get("action") === "taxes") return handleTaxes(request, url, env);
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
   if (url.searchParams.get("action") === "payroll") return handlePayroll(url, env);
