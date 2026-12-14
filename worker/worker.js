@@ -824,7 +824,7 @@ async function handleRepairs(request, url, env) {
       const id = crypto.randomUUID();
       await env.DB.prepare(
         "INSERT INTO repair_tickets (id,ticket_code,client_name,client_phone,brand,model,imei,serial,unlock_code,accessories,condition_notes,issue,price_estimate,status,created_at,updated_at,created_by,updated_by) " +
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'Primit',?,?,?,?,?)"
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'Primit',?,?,?,?)"
       ).bind(
         id, ticketCode, repairText(body.clientName, 160), repairText(body.clientPhone, 40), repairText(body.brand, 80),
         repairText(body.model, 120), repairText(body.imei, 32), repairText(body.serial, 80), repairText(body.unlockCode, 120),
