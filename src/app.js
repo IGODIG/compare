@@ -1,6 +1,6 @@
-import {brandRank,modelDistance,sameDimensions,physicalMatch,sameGlassByDimensions,strictProbableMatch,sortCandidates,modelCodeScore,safeCandidates} from './matching.mjs';
-import {normalizeQuery as norm,scoreModel} from './search.mjs';
-import {phoneHash,modelIndexFromHash,migrateStoredVotes} from './model-identity.mjs';
+import {brandRank,modelDistance,sameDimensions,physicalMatch,sameGlassByDimensions,strictProbableMatch,sortCandidates,modelCodeScore,safeCandidates} from './matching.mjs?v=f7fae2f49b';
+import {normalizeQuery as norm,scoreModel} from './search.mjs?v=fdae316ab4';
+import {phoneHash,modelIndexFromHash,migrateStoredVotes} from './model-identity.mjs?v=ccbb0ff596';
 {
 const loadJSON=async path=>{const response=await fetch(path);if(!response.ok)throw new Error(`Nu s-a putut încărca ${path} (${response.status})`);return response.json()};
 

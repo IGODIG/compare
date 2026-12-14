@@ -29,11 +29,14 @@ jobs:
       - name: Validate data, stable references, and assets
         run: python scripts/validate_project.py
 
+      - name: Check asset versions (?v=)
+        run: python scripts/version_assets.py --check
+
       - name: Check local image budget
         run: python scripts/check_image_budget.py
 
       - name: Check compatibility rules
-        run: node --test tests/matching.test.mjs
+        run: node --test tests/*.test.mjs
 
       - name: Build standalone HTML
         run: python scripts/build_standalone.py

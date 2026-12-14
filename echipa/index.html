@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Echipa · MAGNET</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1012">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="apple-touch-icon" href="../assets/magnet-logo.jpg">
+<link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/team.css?v=b4ea11bb40">
+<style>
+.hub{max-width:760px;margin:0 auto;padding:22px 16px 60px}
+.hub h1{font-size:clamp(28px,6vw,40px);letter-spacing:-.03em;line-height:1.1;margin:8px 0 6px}
+.hub>p{color:var(--team-muted);margin:0 0 22px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{display:grid;gap:6px;padding:18px;border-radius:18px;background:var(--team-panel);border:1px solid var(--team-line);color:var(--team-ink);text-decoration:none;min-height:118px;align-content:start}
+.tile:hover,.tile:focus-visible{border-color:var(--team-yellow);outline:none}
+.tile svg{width:28px;height:28px;color:var(--team-yellow)}
+.tile b{font-size:17px}
+.tile span{color:var(--team-muted);font-size:13px;line-height:1.4}
+.hub-foot{margin-top:26px;color:var(--team-muted);font-size:13px}
+.hub-foot a{color:var(--team-ink)}
+@media (max-width:420px){.tiles{grid-template-columns:1fr}.tile{min-height:0}}
+</style>
+</head>
+<body class="team">
+<header class="team-top">
+  <div class="team-top-row">
+    <a class="team-back" href="../" aria-label="Înapoi la site-ul MAGNET"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <a class="team-brand" href="./"><img src="../assets/magnet-logo.jpg" alt="" width="34" height="34"><span>Echipa MAGNET</span></a>
+  </div>
+</header>
+<main class="hub">
+  <h1>Instrumentele echipei</h1>
+  <p>Alege ce vrei să deschizi. Fiecare cere parola sau PIN-ul tău.</p>
+  <nav class="tiles" aria-label="Instrumente">
+    <a class="tile" href="../vanzari/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><b>Vânzări</b><span>Vânzările de azi, rapoarte, angajați și planul lunii.</span></a>
+    <a class="tile" href="../salariu/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><b>Salariu</b><span>Câștigul tău, turele și graficul. Intri cu PIN-ul tău.</span></a>
+    <a class="tile" href="../reparatii/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><b>Reparații</b><span>Preia un telefon, urmărește statusul și trimite-l clientului.</span></a>
+    <a class="tile" href="../taxe/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg><b>Taxe</b><span>Termene de depunere și plată, cu memento pe Telegram.</span></a>
+    <a class="tile" href="../?plan=1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><b>Plan</b><span>Planul de vânzări al lunii și cât mai e până la el.</span></a>
+  </nav>
+  <p class="hub-foot">Clienții pot verifica statusul reparației la <a href="../reparatii/status/">Status reparație</a>.</p>
+</main>
+</body>
+</html>

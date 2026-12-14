@@ -82,6 +82,9 @@ def main() -> None:
             bundle = bundles.get(str(image_id // 50), [])
             if image_id % 50 >= len(bundle) or not bundle[image_id % 50]:
                 raise SystemExit(f"Imagine încorporată lipsă pentru {model[0]} {model[1]}.")
+            entry = bundle[image_id % 50]
+            if isinstance(entry, str) and entry.startswith("assets/") and not (ROOT / entry).is_file():
+                raise SystemExit(f"Fișierul imaginii lipsește pentru {model[0]} {model[1]}: {entry}")
 
     manifest = read_json(ROOT / "data" / "phone-images.json")
     image_records = manifest.get("images", {})

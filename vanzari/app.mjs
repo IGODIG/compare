@@ -5,7 +5,7 @@
 //   ?action=goals         monthly goals from D1
 //   ?action=diagnostics   password check
 
-import { createEstimator, createRecentEstimator, combineEstimators, weekDates, monthDates, isoWeek } from "./estimates.mjs?v=2";
+import { createEstimator, createRecentEstimator, combineEstimators, weekDates, monthDates, isoWeek } from "./estimates.mjs?v=adb6f849be";
 
 const API = "https://magnet-sales-api.igdigori.workers.dev/";
 const HISTORY_START = "2024-01-01";

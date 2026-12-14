@@ -323,8 +323,11 @@ const NON_PRODUCT_SQL =
 // key "telegram_chats"). Linking: the owner writes to the bot, then the
 // dashboard calls ?action=telegram-link, which reads the bot's recent
 // messages and stores those chats.
+let settingsReady = false;
 async function ensureSettings(db) {
+  if (settingsReady) return;
   await db.prepare("CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  settingsReady = true;
 }
 async function getSetting(db, key, fallback) {
   await ensureSettings(db);
@@ -640,6 +643,100 @@ async function handleSchedule(request, url, env) {
 
 // Pay per past shift, computed here so the rates themselves are not published.
 
+// Login protection: 5 wrong PINs or passwords from the same IP lock that IP
+// for one hour. A correct login clears the counter.
+const LOGIN_MAX_FAILS = 5;
+const LOGIN_LOCK_MS = 60 * 60 * 1000;
+let loginTableReady = false;
+async function ensureLoginTable(db) {
+  if (loginTableReady) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS login_failures (key TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, locked_until INTEGER NOT NULL DEFAULT 0)").run();
+  loginTableReady = true;
+}
+function loginKey(request, scope) {
+  return scope + ":" + (request.headers.get("CF-Connecting-IP") || "local");
+}
+// Minutes left on a lock, or 0 when the IP may try again.
+async function loginLockedMinutes(env, request, scope) {
+  if (!env.DB) return 0;
+  await ensureLoginTable(env.DB);
+  const row = await env.DB.prepare("SELECT locked_until FROM login_failures WHERE key = ?").bind(loginKey(request, scope)).first();
+  const left = Number(row?.locked_until || 0) - Date.now();
+  return left > 0 ? Math.ceil(left / 60000) : 0;
+}
+async function loginFailed(env, request, scope) {
+  if (!env.DB) return 0;
+  await ensureLoginTable(env.DB);
+  const now = Date.now(), key = loginKey(request, scope);
+  const row = await env.DB.prepare("SELECT fails, first_at FROM login_failures WHERE key = ?").bind(key).first();
+  const fresh = !row || now - Number(row.first_at) > LOGIN_LOCK_MS;
+  const fails = fresh ? 1 : Number(row.fails) + 1;
+  const lockedUntil = fails >= LOGIN_MAX_FAILS ? now + LOGIN_LOCK_MS : 0;
+  await env.DB.prepare("INSERT INTO login_failures (key, fails, first_at, locked_until) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET fails=excluded.fails, first_at=excluded.first_at, locked_until=excluded.locked_until")
+    .bind(key, fails, fresh ? now : Number(row.first_at), lockedUntil).run();
+  return lockedUntil ? Math.ceil(LOGIN_LOCK_MS / 60000) : 0;
+}
+async function loginSucceeded(env, request, scope) {
+  if (!env.DB) return;
+  await ensureLoginTable(env.DB);
+  await env.DB.prepare("DELETE FROM login_failures WHERE key = ?").bind(loginKey(request, scope)).run();
+}
+function lockedMessage(minutes) {
+  return "Prea multe încercări greșite. Încearcă din nou peste " + minutes + (minutes === 1 ? " minut." : " minute.");
+}
+async function sameSecret(a, b) {
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(String(a))), crypto.subtle.digest("SHA-256", enc.encode(String(b)))]);
+  const u = new Uint8Array(x), v = new Uint8Array(y);
+  let diff = 0;
+  for (let i = 0; i < u.length; i++) diff |= u[i] ^ v[i];
+  return diff === 0;
+}
+// PIN check with the lock applied. Returns { code } on success, { locked: minutes } when
+// blocked, { error } for a wrong PIN, or {} when no PIN was sent.
+async function checkStaffPin(env, request) {
+  const pin = request.headers.get("X-Staff-Pin") || "";
+  if (!pin.trim()) return {};
+  const locked = await loginLockedMinutes(env, request, "pin");
+  if (locked) return { locked };
+  const code = await staffFromPin(env, pin);
+  if (code) { await loginSucceeded(env, request, "pin"); return { code }; }
+  const lockedNow = await loginFailed(env, request, "pin");
+  return lockedNow ? { locked: lockedNow } : { error: "PIN greșit." };
+}
+
+// Client unlock codes (phone passwords) are stored encrypted with AES-GCM.
+// The key comes from the REPAIR_SECRET Worker secret, or the dashboard key if that is not set.
+let unlockKeyPromise = null;
+function unlockKey(env) {
+  if (!unlockKeyPromise) {
+    const secret = env.REPAIR_SECRET || env.DASHBOARD_ACCESS_KEY || "";
+    unlockKeyPromise = crypto.subtle.digest("SHA-256", new TextEncoder().encode("magnet-unlock:" + secret))
+      .then(raw => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]));
+  }
+  return unlockKeyPromise;
+}
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const unb64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+async function sealUnlock(env, value) {
+  value = String(value || "");
+  if (!value || value.startsWith("enc:v1:")) return value;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await unlockKey(env), new TextEncoder().encode(value));
+  return "enc:v1:" + b64(iv) + ":" + b64(data);
+}
+async function openUnlock(env, value) {
+  value = String(value || "");
+  if (!value.startsWith("enc:v1:")) return value;
+  try {
+    const [, , iv, data] = value.split(":");
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await unlockKey(env), unb64(data));
+    return new TextDecoder().decode(plain);
+  } catch (_) { return ""; }
+}
+// Statuses after which the phone is no longer in the shop: the unlock code is erased.
+const REPAIR_CLOSED = ["Predat", "Anulat", "Arhivat"];
+
 // Consultant passwords: stored hashed in app_settings "staff_pins" as { code: hash }.
 async function pinHash(env, code, pin) {
   const data = new TextEncoder().encode(`${code}:${pin}:${env.DASHBOARD_ACCESS_KEY || ""}`);
@@ -704,8 +801,9 @@ async function handleSalary(request, env) {
   const staff = await staffConfig(env);
   const base = { nextMonth: nm, nextSchedule, month: today.slice(0, 7), today, staff: { ...consultantNames(staff) }, roles: adminRoles(staff), schedule };
   // Each consultant sees only her own pay, after her own password.
-  const code = await staffFromPin(env, request.headers.get("X-Staff-Pin"));
-  if (!code) return json({ ...base, locked: true, pinError: request.headers.get("X-Staff-Pin") ? "PIN greșit." : "" });
+  const pinCheck = await checkStaffPin(env, request);
+  const code = pinCheck.code;
+  if (!code) return json({ ...base, locked: true, pinError: pinCheck.locked ? lockedMessage(pinCheck.locked) : (pinCheck.error || "") });
   // Her days = days she actually sold (CloudShop) + her planned shifts from the schedule.
   const pay = dayPays(sellerRows, staff, cfg, today, schedule)[code] || {};
   const mine = new Set([...Object.keys(pay), ...schedule.filter(e => e.code === code).map(e => e.date + "|" + e.store)]);
@@ -766,15 +864,40 @@ async function ensureRepairTables(db) {
   repairSchemaReady = true;
 }
 
+// Next ticket number for the year, taken atomically from a counter in app_settings.
+// The first time a year is used, the counter starts after the highest existing number.
+async function nextTicketNumber(db, year) {
+  await ensureSettings(db);
+  const row = await db.prepare(
+    "INSERT INTO app_settings (key, value, updated_at) VALUES (?, " +
+    "(SELECT COALESCE(MAX(CAST(substr(ticket_code, 10) AS INTEGER)), 0) + 1 FROM repair_tickets WHERE ticket_code LIKE ?), CURRENT_TIMESTAMP) " +
+    "ON CONFLICT(key) DO UPDATE SET value = CAST(app_settings.value AS INTEGER) + 1, updated_at = CURRENT_TIMESTAMP RETURNING value"
+  ).bind("repair_seq_" + year, "MAG-" + year + "-%").first();
+  return Number(row?.value || 1);
+}
+
+// Encrypt unlock codes saved before encryption existed, and erase them on closed tickets.
+let unlockCodesSealed = false;
+async function sealPlainUnlockCodes(env) {
+  if (unlockCodesSealed) return;
+  await env.DB.prepare("UPDATE repair_tickets SET unlock_code = '' WHERE unlock_code <> '' AND status IN ('Predat','Anulat','Arhivat')").run();
+  const rows = await env.DB.prepare("SELECT id, unlock_code FROM repair_tickets WHERE unlock_code <> '' AND unlock_code NOT LIKE 'enc:v1:%'").all();
+  const stmts = [];
+  for (const row of rows.results || []) stmts.push(env.DB.prepare("UPDATE repair_tickets SET unlock_code = ? WHERE id = ?").bind(await sealUnlock(env, row.unlock_code), row.id));
+  if (stmts.length) await env.DB.batch(stmts);
+  await env.DB.prepare("UPDATE repair_audit SET old_value = CASE WHEN old_value <> '' THEN '••••' ELSE '' END, new_value = CASE WHEN new_value <> '' THEN '••••' ELSE '' END WHERE field_name = 'unlockCode' AND (old_value NOT IN ('', '••••') OR new_value NOT IN ('', '••••'))").run();
+  unlockCodesSealed = true;
+}
+
 function repairText(value, max = 500) {
   return String(value ?? "").trim().slice(0, max);
 }
 
-function repairRow(row) {
+async function repairRow(env, row) {
   return {
     id: row.id, ticketCode: row.ticket_code, clientName: row.client_name, clientPhone: row.client_phone,
     brand: row.brand, model: row.model, imei: row.imei, serial: row.serial || "",
-    unlockCode: row.unlock_code || "", accessories: row.accessories || "", condition: row.condition_notes || "",
+    unlockCode: await openUnlock(env, row.unlock_code), accessories: row.accessories || "", condition: row.condition_notes || "",
     issue: row.issue, priceEstimate: Number(row.price_estimate || 0), status: row.status,
     createdAt: row.created_at, updatedAt: row.updated_at, createdBy: row.created_by, updatedBy: row.updated_by,
     cancelledAt: row.cancelled_at, archivedAt: row.archived_at
@@ -782,30 +905,84 @@ function repairRow(row) {
 }
 
 async function repairActor(request, env) {
-  const code = await staffFromPin(env, request.headers.get("X-Staff-Pin"));
+  const check = await checkStaffPin(env, request);
+  if (check.locked) return { locked: check.locked };
+  const code = check.code;
   if (!code) return null;
   const staff = await staffConfig(env);
   const person = staff.find(item => item.code === code);
   return { code, name: person?.name || code };
 }
 
+// Phone numbers are compared by their last 8 digits, so 069123456, +37369123456
+// and "069 123 456" all match the same client.
+const phoneDigits = value => String(value || "").replace(/\D/g, "").slice(-8);
 async function repairTicketByPublicQuery(db, ticketCode, phone) {
+  const wanted = phoneDigits(phone);
+  if (wanted.length < 8) return null;
   const row = await db.prepare(
-    "SELECT ticket_code, brand, model, issue, price_estimate, status, updated_at FROM repair_tickets " +
-    "WHERE ticket_code = ? AND client_phone = ? AND status <> 'Arhivat'"
-  ).bind(ticketCode, phone).first();
-  if (!row) return null;
+    "SELECT ticket_code, client_phone, brand, model, issue, price_estimate, status, updated_at FROM repair_tickets " +
+    "WHERE ticket_code = ? COLLATE NOCASE AND status <> 'Arhivat'"
+  ).bind(ticketCode.trim().toUpperCase()).first();
+  if (!row || phoneDigits(row.client_phone) !== wanted) return null;
   return {
     ticketCode: row.ticket_code, device: row.brand + " " + row.model, issue: row.issue,
     priceEstimate: Number(row.price_estimate || 0), status: row.status, updatedAt: row.updated_at
   };
 }
 
+
+// ---- SMS to the repair client through sms.md (https://sms.md/en/developers) ----
+// Secrets: SMS_MD_TOKEN (Settings → API on app.sms.md). Variable: SMS_MD_SENDER (approved sender name).
+const SMS_STATUS_TEXT = {
+  "Primit": "a fost primit in service",
+  "În diagnosticare": "este in diagnosticare",
+  "În așteptarea aprobării": "asteapta acordul dvs. pentru pret",
+  "În reparație": "este in reparatie",
+  "Gata": "este gata, il puteti ridica",
+  "Predat": "a fost predat. Multumim!",
+  "Anulat": "are reparatia anulata. Va rugam sa ne contactati"
+};
+// Latin letters only, so one SMS holds 160 characters instead of 70.
+const smsPlain = text => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ȘŞ]/g, "S").replace(/[șş]/g, "s").replace(/[ȚŢ]/g, "T").replace(/[țţ]/g, "t").replace(/[^\x20-\x7E]/g, "");
+function repairSmsText(row) {
+  const device = (row.brand + " " + row.model).trim();
+  const price = row.status === "În așteptarea aprobării" && Number(row.price_estimate) ? " Pret estimativ: " + Number(row.price_estimate) + " lei." : "";
+  return smsPlain("MAGNET Orhei: " + device + " (" + row.ticket_code + ") " + (SMS_STATUS_TEXT[row.status] || "are statusul: " + row.status) + "." + price + " Info: +37369669900");
+}
+function smsNumber(value) {
+  const d = String(value || "").replace(/\D/g, "");
+  if (d.startsWith("373") && d.length === 11) return "+" + d;
+  if (d.length === 9 && d.startsWith("0")) return "+373" + d.slice(1);
+  if (d.length === 8) return "+373" + d;
+  return "";
+}
+async function sendRepairSms(env, row) {
+  if (!env.SMS_MD_TOKEN || !env.SMS_MD_SENDER) return { error: "Trimiterea SMS nu este configurată încă.", notConfigured: true };
+  const to = smsNumber(row.client_phone);
+  if (!to) return { error: "Numărul clientului nu pare un număr din Moldova." };
+  const text = repairSmsText(row);
+  const response = await fetch("https://api.sms.md/v3/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Api-Token": env.SMS_MD_TOKEN },
+    body: JSON.stringify({ from: env.SMS_MD_SENDER, to, text })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.status !== "success") {
+    const code = String(data.code || response.status);
+    const why = { SCOPE_FORBIDDEN: "tokenul nu are dreptul messages:send", VALIDATION_ERROR: "numărul sau numele expeditorului nu e acceptat", UNAUTHORIZED: "tokenul nu e valid" }[code] || (response.status === 401 ? "tokenul nu e valid" : "cod " + code);
+    return { error: "sms.md n-a trimis mesajul: " + why + ".", status: response.status };
+  }
+  return { ok: true, to, text, id: data.data?.id, cost: data.data?.cost };
+}
+
 async function handleRepairs(request, url, env) {
   try {  if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker." }, 503);
   await ensureRepairTables(env.DB);
   const actor = await repairActor(request, env);
+  if (actor?.locked) return json({ error: lockedMessage(actor.locked) }, 429);
   if (!actor) return json({ error: "PIN de consultant lipsă sau incorect." }, 401);
+  await sealPlainUnlockCodes(env);
 
   if (request.method === "POST") {
     let body;
@@ -818,16 +995,15 @@ async function handleRepairs(request, url, env) {
       if (required.some(key => !repairText(body[key]))) return json({ error: "Completează toate câmpurile obligatorii." }, 400);
       const priceEstimate = Number(body.priceEstimate);
       if (!Number.isFinite(priceEstimate) || priceEstimate < 0 || priceEstimate > 100000000) return json({ error: "Preț aproximativ invalid." }, 400);
-      const total = await env.DB.prepare("SELECT COUNT(*) AS total FROM repair_tickets").first();
       const year = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric" }).format(new Date());
-      const ticketCode = "MAG-" + year + "-" + String(Number(total?.total || 0) + 1).padStart(5, "0");
+      const ticketCode = "MAG-" + year + "-" + String(await nextTicketNumber(env.DB, year)).padStart(5, "0");
       const id = crypto.randomUUID();
       await env.DB.prepare(
         "INSERT INTO repair_tickets (id,ticket_code,client_name,client_phone,brand,model,imei,serial,unlock_code,accessories,condition_notes,issue,price_estimate,status,created_at,updated_at,created_by,updated_by) " +
         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'Primit',?,?,?,?)"
       ).bind(
         id, ticketCode, repairText(body.clientName, 160), repairText(body.clientPhone, 40), repairText(body.brand, 80),
-        repairText(body.model, 120), repairText(body.imei, 32), repairText(body.serial, 80), repairText(body.unlockCode, 120),
+        repairText(body.model, 120), repairText(body.imei, 32), repairText(body.serial, 80), await sealUnlock(env, repairText(body.unlockCode, 120)),
         repairText(body.accessories, 300), repairText(body.condition, 500), repairText(body.issue, 1000), priceEstimate,
         now, now, actor.code, actor.code
       ).run();
@@ -835,7 +1011,7 @@ async function handleRepairs(request, url, env) {
         "INSERT INTO repair_audit (ticket_id,action,actor_code,actor_name,created_at) VALUES (?,?,?,?,?)"
       ).bind(id, "Ticket creat", actor.code, actor.name, now).run();
       const row = await env.DB.prepare("SELECT * FROM repair_tickets WHERE id = ?").bind(id).first();
-      return json({ ticket: repairRow(row) }, 201);
+      return json({ ticket: await repairRow(env, row) }, 201);
     }
 
     const id = repairText(body.id, 80);
@@ -849,25 +1025,28 @@ async function handleRepairs(request, url, env) {
         const value = key === "priceEstimate" ? Number(body[key]) : repairText(body[key], key === "issue" ? 1000 : 500);
         if (key === "priceEstimate" && (!Number.isFinite(value) || value < 0)) return json({ error: "Preț aproximativ invalid." }, 400);
         if (key === "status" && !REPAIR_STATUSES.includes(value)) return json({ error: "Statut invalid." }, 400);
-        const oldValue = String(current[column] ?? "");
-        if (oldValue !== String(value)) changes.push({ column, key, value, oldValue });
+        const oldValue = key === "unlockCode" ? await openUnlock(env, current[column]) : String(current[column] ?? "");
+        if (oldValue !== String(value)) {
+          if (key === "unlockCode") changes.push({ column, key, value: await sealUnlock(env, value), oldValue: oldValue ? "••••" : "", shown: value ? "••••" : "" });
+          else changes.push({ column, key, value, oldValue });
+        }
       }
-      if (!changes.length) return json({ ticket: repairRow(current), changed: 0 });
+      if (!changes.length) return json({ ticket: await repairRow(env, current), changed: 0 });
       const setters = changes.map(change => change.column + " = ?").concat(["updated_at = ?", "updated_by = ?"]);
       await env.DB.prepare("UPDATE repair_tickets SET " + setters.join(", ") + " WHERE id = ?")
         .bind(...changes.map(change => change.value), now, actor.code, id).run();
       await env.DB.batch(changes.map(change => env.DB.prepare(
         "INSERT INTO repair_audit (ticket_id,action,field_name,old_value,new_value,actor_code,actor_name,created_at) VALUES (?,?,?,?,?,?,?,?)"
-      ).bind(id, "Câmp modificat", change.key, change.oldValue, String(change.value), actor.code, actor.name, now)));
+      ).bind(id, "Câmp modificat", change.key, change.oldValue, String(change.shown ?? change.value), actor.code, actor.name, now)));
       const row = await env.DB.prepare("SELECT * FROM repair_tickets WHERE id = ?").bind(id).first();
-      return json({ ticket: repairRow(row), changed: changes.length });
+      return json({ ticket: await repairRow(env, row), changed: changes.length });
     }
 
     if (action === "status") {
       const status = repairText(body.status, 80);
       if (!REPAIR_STATUSES.includes(status)) return json({ error: "Statut invalid." }, 400);
       const timestampColumn = status === "Anulat" ? "cancelled_at" : status === "Arhivat" ? "archived_at" : "";
-      const extra = timestampColumn ? ", " + timestampColumn + " = ?" : "";
+      const extra = (timestampColumn ? ", " + timestampColumn + " = ?" : "") + (REPAIR_CLOSED.includes(status) ? ", unlock_code = ''" : "");
       const binds = timestampColumn ? [status, now, actor.code, now] : [status, now, actor.code];
       await env.DB.prepare("UPDATE repair_tickets SET status = ?, updated_at = ?, updated_by = ?" + extra + " WHERE id = ?")
         .bind(...binds, id).run();
@@ -875,7 +1054,17 @@ async function handleRepairs(request, url, env) {
         "INSERT INTO repair_audit (ticket_id,action,field_name,old_value,new_value,actor_code,actor_name,created_at) VALUES (?,?,?,?,?,?,?,?)"
       ).bind(id, "Statut schimbat", "status", current.status, status, actor.code, actor.name, now).run();
       const row = await env.DB.prepare("SELECT * FROM repair_tickets WHERE id = ?").bind(id).first();
-      return json({ ticket: repairRow(row) });
+      return json({ ticket: await repairRow(env, row) });
+    }
+    if (action === "sms") {
+      const recent = await env.DB.prepare("SELECT created_at FROM repair_audit WHERE ticket_id = ? AND action = 'SMS trimis' ORDER BY created_at DESC LIMIT 1").bind(id).first();
+      if (recent && Date.now() - Date.parse(recent.created_at) < 60000) return json({ error: "Un SMS a fost trimis acum mai puțin de un minut." }, 429);
+      const sent = await sendRepairSms(env, current);
+      if (!sent.ok) return json({ error: sent.error, notConfigured: !!sent.notConfigured }, sent.notConfigured ? 503 : 502);
+      await env.DB.prepare(
+        "INSERT INTO repair_audit (ticket_id,action,field_name,old_value,new_value,actor_code,actor_name,created_at) VALUES (?,?,?,?,?,?,?,?)"
+      ).bind(id, "SMS trimis", "sms", sent.to, sent.text, actor.code, actor.name, now).run();
+      return json({ sent: true, to: sent.to, text: sent.text });
     }
     return json({ error: "Acțiune necunoscută." }, 400);
   }
@@ -889,7 +1078,7 @@ async function handleRepairs(request, url, env) {
     if (query) { where.push("(ticket_code LIKE ? OR imei LIKE ? OR model LIKE ? OR client_phone LIKE ?)"); binds.push("%"+query+"%","%"+query+"%","%"+query+"%","%"+query+"%"); }
     if (status && REPAIR_STATUSES.includes(status)) { where.push("status = ?"); binds.push(status); }
     const rows = await env.DB.prepare("SELECT * FROM repair_tickets " + (where.length ? "WHERE " + where.join(" AND ") : "") + " ORDER BY updated_at DESC LIMIT 200").bind(...binds).all();
-    return json({ tickets: (rows.results || []).map(repairRow), statuses: REPAIR_STATUSES, me: actor });
+    return json({ tickets: await Promise.all((rows.results || []).map(row => repairRow(env, row))), statuses: REPAIR_STATUSES, me: actor, sms: Boolean(env.SMS_MD_TOKEN && env.SMS_MD_SENDER) });
   }
   if (action === "audit") {
     const id = repairText(url.searchParams.get("id"), 80);
@@ -1058,17 +1247,31 @@ async function handle(request, env) {
   if (url.searchParams.get("action") === "repair-status" && request.method === "GET") {
     if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker." }, 503);
     await ensureRepairTables(env.DB);
+    const locked = await loginLockedMinutes(env, request, "status");
+    if (locked) return json({ error: lockedMessage(locked) }, 429);
     const ticket = await repairTicketByPublicQuery(env.DB, repairText(url.searchParams.get("ticket"), 80), repairText(url.searchParams.get("phone"), 40));
-    return ticket ? json({ ticket }) : json({ error: "Ticketul nu a fost găsit." }, 404);
+    if (ticket) return json({ ticket });
+    const lockedNow = await loginFailed(env, request, "status");
+    return json({ error: lockedNow ? lockedMessage(lockedNow) : "Nu am găsit reparația. Verifică numărul ticketului și telefonul." }, lockedNow ? 429 : 404);
   }
   if (url.searchParams.get("action") === "repairs") return handleRepairs(request, url, env);
   if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: "Worker-ul nu este configurat. Lipsesc secretele necesare." }, 503);
   }
-const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
-  if (suppliedKey !== env.DASHBOARD_ACCESS_KEY) {
+  const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
+  const internal = new URL(request.url).hostname === "magnet-sales-api.internal";
+  if (!internal) {
+    const locked = await loginLockedMinutes(env, request, "key");
+    if (locked) return json({ error: lockedMessage(locked) }, 429);
+  }
+  if (!(await sameSecret(suppliedKey, env.DASHBOARD_ACCESS_KEY))) {
+    if (!internal) {
+      const lockedNow = await loginFailed(env, request, "key");
+      if (lockedNow) return json({ error: lockedMessage(lockedNow) }, 429);
+    }
     return json({ error: "Parolă incorectă." }, 401);
   }
+  if (!internal && url.searchParams.get("action") === "diagnostics") await loginSucceeded(env, request, "key");
   if (url.searchParams.get("action") === "taxes") return handleTaxes(request, url, env);
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
   if (url.searchParams.get("action") === "payroll") return handlePayroll(url, env);
@@ -1276,9 +1479,11 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
 //  - nightly ("0 1 * * *"): the whole current month; in the first 3 days of a
 //    month also the previous month, so late corrections are picked up.
 async function syncRecent(env, mode = "hourly") {
-  const to = dateInZone(new Date().toISOString());
+  let to = dateInZone(new Date().toISOString());
   let from = addDays(to, -1);
   if (mode === "live") from = to;
+  // The every-minute cron already keeps today current; the hourly run only re-checks yesterday.
+  if (mode === "hourly") to = from;
   if (mode === "month") {
     from = to.slice(0, 8) + "01";
     if (Number(to.slice(8, 10)) <= 3) from = addDays(from, -1).slice(0, 8) + "01";

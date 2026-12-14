@@ -1,0 +1,49 @@
+name: Deploy Worker
+
+# Publishes worker/worker.js to Cloudflare after every change merged into main.
+# Only the code is replaced: D1 binding, secrets, variables and cron triggers stay as set in Cloudflare.
+# Needs the repository secret CLOUDFLARE_API_TOKEN (permission: Account > Workers Scripts > Edit).
+
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/deploy-worker.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      ACCOUNT_ID: 309b807eaa292aa04ab80ad0ce074d42
+      SCRIPT: magnet-sales-api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test the Worker before publishing
+        run: node --test tests/worker.test.mjs
+
+      - name: Publish to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN is not set; the Worker was not published."
+            exit 0
+          fi
+          response=$(curl -sS -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/scripts/$SCRIPT/content" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -F 'metadata={"main_module":"worker.js"};type=application/json' \
+            -F "worker.js=@worker/worker.js;type=application/javascript+module")
+          echo "$response" | python3 -c "import json,sys; r=json.load(sys.stdin); print('success' if r.get('success') else r.get('errors')); sys.exit(0 if r.get('success') else 1)"

@@ -54,12 +54,14 @@ def main() -> None:
     }
 
     fallbacks = inline_local_images(fallbacks)
+    bundles = inline_local_images(bundles)
     manifest["images"] = {
         uid: {**record, "file": asset_data_uri(record["file"])}
         for uid, record in manifest.get("images", {}).items()
     }
     for font in ("assets/fonts/manrope-latin.woff2", "assets/fonts/manrope-latin-ext.woff2"):
-        css = css.replace(f"url('./{font}')", f"url('{asset_data_uri(font)}')")
+        name = font.rsplit("/", 1)[1]
+        css = css.replace(f"url('../fonts/{name}')", f"url('{asset_data_uri(font)}')")
 
     app = re.sub(r"^import .*?;\s*", "", app, flags=re.MULTILINE)
     core = "\n".join(re.sub(r"\bexport\s+(?=function\s|const\s)", "", module) for module in (matching, search, identity))

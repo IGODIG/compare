@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="ro" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MAGNET · Reparații</title>
 <meta name="description" content="Preluare și urmărire reparații MAGNET.">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../assets/css/styles.css?v=20261214-authfinal1">
-<link rel="stylesheet" href="./styles.css?v=20261214-salarypin">
+<link rel="stylesheet" href="../assets/css/styles.css?v=f44f05f761">
+<link rel="stylesheet" href="./styles.css?v=1f96ab0c43">
+<link rel="stylesheet" href="../assets/css/team.css?v=b4ea11bb40">
 <style id="repair-pin-inline">
 .pin-box{position:relative;display:block}
 .pin-box input{position:absolute!important;inset:0!important;z-index:2;width:100%!important;height:100%!important;opacity:0!important;cursor:text!important}
@@ -15,35 +16,16 @@
 .pin-cells i{display:grid!important;place-items:center;min-height:52px;border:1px solid #2a2b2f;border-radius:14px;background:#1d1e21;color:#f1f1ef;font-style:normal;font-size:22px;font-weight:800}
 .pin-cells i.filled{border-color:#ffd400;box-shadow:0 0 0 3px #ffd40033}
 </style></head>
-<body class="repair-page">
-<header class="hero repair-header">
-  <div class="product-nav-band">
-    <div class="product-nav-inner">
-      <div class="brandline"><img class="logo" src="../assets/magnet-logo.jpg" alt="">MAGNET</div>
-      <nav class="product-nav" aria-label="Categorii Magnet">
-        <a class="nav-link-main" href="../">START</a>
-        <a class="nav-link-main" href="../#compare">COMPARE</a>
-        <a class="nav-link-main" href="../#guide">GHID</a>
-        <a class="nav-link-salary" href="../salariu/">SALARIU</a>
-        <a class="nav-link-salary repair-menu-active" href="./">REPARAȚII</a>
-        <a class="nav-link-main" href="../?plan=1">PLAN</a><button class="icon-button" id="theme-toggle" type="button" aria-label="Temă">◐</button>
-      </nav>
-    </div>
+<body class="repair-page team">
+<header class="team-top">
+  <div class="team-top-row">
+    <a class="team-back" href="../echipa/" aria-label="Înapoi la instrumentele echipei"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <a class="team-brand" href="./"><img src="../assets/magnet-logo.jpg" alt="" width="34" height="34"><span>Reparații</span></a>
+    <span class="team-top-end"><a class="team-icon-btn" href="./status/" title="Pagina pentru clienți" aria-label="Pagina de status pentru clienți"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a></span>
   </div>
 </header>
 <main class="repair-main">
-  <section class="repair-hero repair-hero-centered">
-    <div class="repair-hero-copy">
-      <p class="kicker">MAGNET · SERVICE</p>
-      <h1>Reparații<br><em>fără surprize.</em></h1>
-      <p class="hero-copy">Preluăm dispozitivul, păstrăm istoricul și te ținem la curent cu fiecare pas.</p>
-      <div class="hero-benefits" aria-label="Avantajele serviciului">
-        <span>Preluare transparentă</span>
-        <span>Status actualizat</span>
-        <span>Istoric complet</span>
-      </div>
-    </div>
-  </section>
+  <section class="team-greet" id="repair-greet" hidden><span class="wave" aria-hidden="true">👋</span><div><b id="repair-greet-name">Salut!</b><span id="repair-greet-sub">Bine ai venit la reparații.</span></div></section>
 
   
   <section class="repair-workspace" id="repair-workspace">
@@ -125,7 +107,6 @@
   </section>
 </main>
 <footer class="site-footer"><span>GADGET POINT SRL</span><span aria-hidden="true">·</span><span>© 2026</span><span aria-hidden="true">·</span><a href="../">COMPARE</a></footer>
-<script type="module" src="./app.mjs?v=20261214-devices1"></script>
->
+<script type="module" src="./app.mjs?v=1db1a1d75a"></script>
 </body>
 </html>
