@@ -6,9 +6,15 @@
 <title>MAGNET · Reparații</title>
 <meta name="description" content="Preluare și urmărire reparații MAGNET.">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../assets/css/styles.css?v=20261214-pin2">
+<link rel="stylesheet" href="../assets/css/styles.css?v=20261214-pin3">
 <link rel="stylesheet" href="./styles.css?v=20261214-sharedmenu1">
-</head>
+<style id="repair-pin-inline">
+.pin-box{position:relative;display:block}
+.pin-box input{position:absolute!important;inset:0!important;z-index:2;width:100%!important;height:100%!important;opacity:0!important;cursor:text!important}
+.pin-cells{display:grid!important;grid-template-columns:repeat(4,1fr);gap:10px}
+.pin-cells i{display:grid!important;place-items:center;min-height:52px;border:1px solid #2a2b2f;border-radius:14px;background:#1d1e21;color:#f1f1ef;font-style:normal;font-size:22px;font-weight:800}
+.pin-cells i.filled{border-color:#ffd400;box-shadow:0 0 0 3px #ffd40033}
+</style></head>
 <body class="repair-page">
 <header class="hero repair-header">
   <div class="product-nav-band">
@@ -105,7 +111,7 @@
   </section>
 </main>
 <footer class="site-footer"><span>GADGET POINT SRL</span><span aria-hidden="true">·</span><span>© 2026</span><span aria-hidden="true">·</span><a href="../">COMPARE</a></footer>
-<script type="module" src="./app.mjs?v=20261214-pin2"></script>
+<script type="module" src="./app.mjs?v=20261214-pin3"></script>
 <script>
 (function(){
   const tabs=[...document.querySelectorAll('.tab[data-tab]')];
