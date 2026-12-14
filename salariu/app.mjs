@@ -1,3 +1,4 @@
+import {setupPinInput} from "../assets/js/pin-input.mjs";
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = "https://magnet-sales-api.igdigori.workers.dev/?action=salary";
@@ -121,7 +122,7 @@ function renderLogin(d) {
   </section>
   <section class="card"><div class="row-head"><h2>Graficul echipei · ${esc(dayLabel(d.month + "-15", { month: "long" }))}</h2></div>${teamTable(d, d.month, d.schedule || [], "")}${teamLegend(d, "")}</section>
   ${nextMonthCard(d, "")}`;
-  drawPin();
+  setupPinInput({inputId:"pin",cellsId:"pin-cells",eyeId:"pin-eye",formId:"pin-form",rememberId:"pin-remember",onComplete:salaryPinComplete});
   if (d.pinError) setTimeout(() => document.getElementById("pin")?.focus(), 450);
 }
 
@@ -312,46 +313,7 @@ document.addEventListener("click", (e) => {
     document.querySelector(".today-card")?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   }
 });
-// PIN cells: each digit shows for a moment, then turns into a dot (like a phone).
-let pinReveal = -1, pinTimer = null, pinShow = false;
-function drawPin() {
-  const el = document.getElementById("pin"), box = document.getElementById("pin-cells"); if (!el || !box) return;
-  const v = el.value, n = 4;
-  box.innerHTML = Array.from({ length: n }, (_, i) => {
-    const ch = v[i];
-    const cls = ch == null ? (i === v.length ? "cur" : "") : (pinShow || i === pinReveal ? "dig" : "dot");
-    return `<i class="${cls}">${ch == null ? "" : pinShow || i === pinReveal ? esc(ch) : ""}</i>`;
-  }).join("");
-}
-document.addEventListener("input", (e) => {
-  if (e.target.id !== "pin") return;
-  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
-  pinReveal = e.target.value.length - 1; clearTimeout(pinTimer);
-  pinTimer = setTimeout(() => { pinReveal = -1; drawPin(); }, 700);
-  document.querySelector(".pin-error")?.replaceChildren();
-  drawPin();
-  // 4 digits typed → try to enter right away.
-  if (e.target.value.length === 4) { clearTimeout(pinTimer); pinReveal = -1; drawPin(); submitPin(); }
-});
-function submitPin() {
-  const el = document.getElementById("pin"), pin = el?.value.trim();
-  if (!pin || pin.length < 4 || state.checking) return;
-  state.pin = pin; state.checking = true;
-  (document.getElementById("pin-remember")?.checked ? localStorage : sessionStorage).setItem("salary-pin", pin);
-  document.querySelector(".pin-box")?.classList.add("checking");
-  load().finally(() => { state.checking = false; });
-}
-document.addEventListener("click", (e) => {
-  if (e.target.id !== "pin-eye") return;
-  e.preventDefault(); pinShow = !pinShow; e.target.classList.toggle("on", pinShow); drawPin(); document.getElementById("pin")?.focus();
-});
-document.addEventListener("focusin", (e) => { if (e.target.id === "pin") drawPin(); });
-
-document.addEventListener("submit", (e) => {
-  if (e.target.id !== "pin-form") return;
-  e.preventDefault(); submitPin();
-});
-
+const salaryPinComplete=(pin,remember)=>{state.pin=pin;(remember?localStorage:sessionStorage).setItem("salary-pin",pin);load()};
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 
 load();
