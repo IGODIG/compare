@@ -1052,6 +1052,7 @@ async function handle(request, env) {
     });
   }
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "Metodă nepermisă." }, 405);
+  const url = new URL(request.url);
   // Public salary page: only daily totals per store for the current month.
   if (new URL(request.url).searchParams.get("action") === "salary") return handleSalary(request, env);
   if (url.searchParams.get("action") === "repair-status" && request.method === "GET") {
@@ -1068,7 +1069,6 @@ const suppliedKey = request.headers.get("X-Dashboard-Key") || "";
   if (suppliedKey !== env.DASHBOARD_ACCESS_KEY) {
     return json({ error: "Parolă incorectă." }, 401);
   }
-  const url = new URL(request.url);
   if (url.searchParams.get("action") === "taxes") return handleTaxes(request, url, env);
   if (url.searchParams.get("action") === "goals") return handleGoals(request, env);
   if (url.searchParams.get("action") === "payroll") return handlePayroll(url, env);
