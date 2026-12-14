@@ -4,21 +4,20 @@ const PIN_STORAGE="magnet-repair-pin";
 const TAB_STORAGE="magnet-repair-active-tab";
 const tabButtons=[...document.querySelectorAll(".tab")];
 const panels=[...document.querySelectorAll(".panel")];
-const authCard=document.querySelector("#auth-card");const repairTabs=document.querySelector("#repair-tabs");
-const repairWorkspace=document.querySelector("#repair-workspace");const pinInput=document.querySelector("#staff-pin");
-const pinCellsBox=document.querySelector("#staff-pin-cells");let pinReveal=-1;let pinShow=false;let pinTimer;
-const drawPin=()=>{if(!pinInput||!pinCellsBox)return;const value=pinInput.value;pinCellsBox.innerHTML=Array.from({length:4},(_,i)=>{const ch=value[i];const cls=ch==null?(i===value.length?"cur":""):(pinShow||i===pinReveal?"dig":"dot");return `<i class="${cls}">${ch!=null&&(pinShow||i===pinReveal)?esc(ch):""}</i>`}).join("")};
-const submitPin=()=>document.querySelector("#auth-form")?.requestSubmit();
-pinInput?.addEventListener("input",()=>{pinInput.value=pinInput.value.replace(/\D/g,"").slice(0,4);pinReveal=pinInput.value.length-1;clearTimeout(pinTimer);pinTimer=setTimeout(()=>{pinReveal=-1;drawPin()},700);document.querySelector("#auth-error").textContent="";drawPin();if(pinInput.value.length===4){clearTimeout(pinTimer);pinReveal=-1;drawPin();submitPin()}});
-document.querySelector("#pin-eye")?.addEventListener("click",()=>{pinShow=!pinShow;document.querySelector("#pin-eye").setAttribute("aria-label",pinShow?"Ascunde PIN-ul":"Arată PIN-ul");drawPin()});
-drawPin();
-
-const form=document.querySelector("#repair-form");
-const state={key:sessionStorage.getItem(KEY_STORAGE)||localStorage.getItem(KEY_STORAGE)||"",pin:sessionStorage.getItem(PIN_STORAGE)||localStorage.getItem(PIN_STORAGE)||"",editingId:"",tickets:[],selected:null};
+const authCard=document.querySelector("#auth-card");const repairTabs=document.querySelector("#repair-tabs");const repairWorkspace=document.querySelector("#repair-workspace");
+const state={key:sessionStorage.getItem(KEY_STORAGE)||localStorage.getItem(KEY_STORAGE)||"",pin:sessionStorage.getItem(PIN_STORAGE)||localStorage.getItem(PIN_STORAGE)||"",editingId:"",tickets:[],selected:null,checking:false};
 const fields={clientName:"#client-name",clientPhone:"#client-phone",brand:"#brand",model:"#model",imei:"#imei",priceEstimate:"#price-estimate",issue:"#issue",serial:"#serial",accessories:"#accessories",condition:"#condition",unlockCode:"#unlock-code"};
 const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const fmtDate=value=>value?new Intl.DateTimeFormat("ro-MD",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Chisinau"}).format(new Date(value)):"—";
-const setKey=(key,remember)=>{sessionStorage.setItem(KEY_STORAGE,key);sessionStorage.setItem(PIN_STORAGE,state.pin);if(remember){localStorage.setItem(KEY_STORAGE,key);localStorage.setItem(PIN_STORAGE,state.pin)}else{localStorage.removeItem(KEY_STORAGE);localStorage.removeItem(PIN_STORAGE)}state.key=key};
+const pinInput=document.querySelector("#staff-pin"),pinCellsBox=document.querySelector("#staff-pin-cells");let pinReveal=-1,pinTimer=null,pinShow=false;
+function drawPin(){if(!pinInput||!pinCellsBox)return;const value=pinInput.value;pinCellsBox.innerHTML=Array.from({length:4},(_,i)=>{const ch=value[i];const cls=ch==null?(i===value.length?"cur":""):(pinShow||i===pinReveal?"dig":"dot");return `<i class="${cls}">${ch==null?"":pinShow||i===pinReveal?esc(ch):""}</i>`}).join("")}
+function submitPin(){const pin=pinInput?.value.trim();if(!pin||pin.length<4||state.checking)return;state.pin=pin;state.checking=true;const store=document.querySelector("#remember-login")?.checked?localStorage:sessionStorage;store.setItem(PIN_STORAGE,pin);document.querySelector(".pin-box")?.classList.add("checking");loadTickets().then(()=>{setAccess(true);switchTab(sessionStorage.getItem(TAB_STORAGE)||"add")}).catch(error=>{state.checking=false;showAuth(error.message)}).finally(()=>{state.checking=false})}
+document.addEventListener("input",event=>{if(event.target.id!=="staff-pin")return;event.target.value=event.target.value.replace(/\D/g,"").slice(0,4);pinReveal=event.target.value.length-1;clearTimeout(pinTimer);pinTimer=setTimeout(()=>{pinReveal=-1;drawPin()},700);document.querySelector(".pin-error")?.replaceChildren();drawPin();if(event.target.value.length===4){clearTimeout(pinTimer);pinReveal=-1;drawPin();submitPin()}});
+document.addEventListener("click",event=>{if(event.target.id!=="pin-eye")return;event.preventDefault();pinShow=!pinShow;event.target.classList.toggle("on",pinShow);drawPin();pinInput?.focus()});
+document.addEventListener("focusin",event=>{if(event.target.id==="staff-pin")drawPin()});
+drawPin();
+
+const form=document.querySelector("#repair-form");const setKey=(key,remember)=>{sessionStorage.setItem(KEY_STORAGE,key);sessionStorage.setItem(PIN_STORAGE,state.pin);if(remember){localStorage.setItem(KEY_STORAGE,key);localStorage.setItem(PIN_STORAGE,state.pin)}else{localStorage.removeItem(KEY_STORAGE);localStorage.removeItem(PIN_STORAGE)}state.key=key};
 const setAccess=allowed=>{if(repairWorkspace)repairWorkspace.classList.toggle("is-authorized",allowed);if(repairTabs)repairTabs.hidden=!allowed;panels.forEach(panel=>{if(!allowed){panel.hidden=true}else if(panel.dataset.panel==="add"&&panel.classList.contains("active"))panel.hidden=false});if(authCard)authCard.hidden=allowed};
 const showAuth=(message="")=>{setAccess(false);authCard.hidden=false;document.querySelector("#auth-error").textContent=message};
 const api=async(params,options={})=>{const url=new URL(API);Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));const headers={Accept:"application/json","X-Dashboard-Key":state.key,"X-Staff-Pin":state.pin,...(options.headers||{})};const response=await fetch(url,{...options,headers,cache:"no-store"});const data=await response.json().catch(()=>({}));if(response.status===401){showAuth(data.error||"Autentificare necesară.");throw new Error(data.error||"Autentificare necesară.")}if(!response.ok)throw new Error(data.error||"Eroare la conectarea cu serverul.");return data};
