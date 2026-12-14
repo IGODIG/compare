@@ -674,3 +674,40 @@ a.footer-dashboard-link{text-decoration:none}
 .category-page .start-tool:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));border-top-color:var(--accent)}
 .category-page .start-tool::after{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:color-mix(in srgb,var(--accent) 10%,transparent);pointer-events:none}
 @media(max-width:920px){.category-page .start-tool strong,.category-page .start-tool>span:not(.start-tool-icon):not(.start-tool-label){min-height:0}}
+
+/* MAGNET footer — compact, readable layout on small screens only */
+@media(max-width:640px){
+  .site-footer{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    justify-content:stretch;
+    gap:14px 12px;
+    width:calc(100% - 40px);
+    margin:24px auto 0;
+    padding:18px 0 24px;
+    font-size:12px;
+    line-height:1.45;
+  }
+  .site-footer>span[aria-hidden="true"]{display:none}
+  .site-footer>span:first-child{
+    grid-column:1;
+    white-space:normal;
+  }
+  .site-footer>span:not([aria-hidden="true"]):not(:first-child){
+    grid-column:2;
+    justify-self:end;
+    white-space:nowrap;
+  }
+  .site-footer>.footer-dashboard-link{
+    grid-column:1 / -1;
+    justify-self:stretch;
+    display:flex;
+    align-items:center;
+    min-height:38px;
+    padding:8px 0;
+    border-top:1px solid var(--line);
+    text-align:left;
+    white-space:normal;
+  }
+}
