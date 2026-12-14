@@ -802,7 +802,7 @@ async function repairTicketByPublicQuery(db, ticketCode, phone) {
 }
 
 async function handleRepairs(request, url, env) {
-  if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker." }, 503);
+  try {  if (!env.DB) return json({ error: "Baza D1 nu este conectată la Worker." }, 503);
   await ensureRepairTables(env.DB);
   const actor = await repairActor(request, env);
   if (!actor) return json({ error: "PIN de consultant lipsă sau incorect." }, 401);
@@ -902,6 +902,11 @@ async function handleRepairs(request, url, env) {
 // ---------- Taxes / expenses ----------
 // Stored in the existing D1 database; no separate service or database is used.
 let taxSchemaReady = false;
+  } catch (error) {
+    console.error("repairs request failed", error);
+    return json({ error: "Eroare internă Reparații: " + String(error?.message || error).slice(0, 240) }, 500);
+  }
+}
 async function ensureTaxTables(db) {
   if (taxSchemaReady) return;
   await db.prepare("CREATE TABLE IF NOT EXISTS tax_obligations (id TEXT PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL, frequency TEXT NOT NULL DEFAULT 'once', fiscal_period TEXT NOT NULL DEFAULT '', due_date TEXT NOT NULL, submit_due_date TEXT NOT NULL DEFAULT '', payment_due_date TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT 'all', status TEXT NOT NULL DEFAULT 'todo', submitted_at TEXT, paid_at TEXT, document_ref TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
