@@ -119,25 +119,6 @@
 </main>
 <footer class="site-footer"><span>GADGET POINT SRL</span><span aria-hidden="true">·</span><span>© 2026</span><span aria-hidden="true">·</span><a href="../">COMPARE</a></footer>
 <script type="module" src="./app.mjs?v=20261214-loginfix2"></script>
-<script>
-(function(){
-  const tabs=[...document.querySelectorAll('.tab[data-tab]')];
-  const panels=[...document.querySelectorAll('.panel[data-panel]')];
-  const auth=document.querySelector('#auth-card');
-  function show(name){
-    const active=tabs.some(t=>t.dataset.tab===name)?name:'add';
-    const key=sessionStorage.getItem('magnet-dashboard-key')||localStorage.getItem('magnet-dashboard-key');
-    const pin=sessionStorage.getItem('magnet-repair-pin')||localStorage.getItem('magnet-repair-pin');
-    const authorized=Boolean(pin);
-    tabs.forEach(t=>{const on=t.dataset.tab===active;t.classList.toggle('active',on);t.setAttribute('aria-selected',String(on));});
-    panels.forEach(p=>{const on=authorized&&p.dataset.panel===active;p.classList.toggle('active',on);p.hidden=!on;});
-    if(auth) auth.hidden=authorized;
-  }
-  function fromHash(){const saved=sessionStorage.getItem('magnet-repair-active-tab');show((location.hash||('#panel-'+(saved||'add'))).replace('#panel-',''))}
-  tabs.forEach(t=>t.addEventListener('click',()=>{show(t.dataset.tab)}));
-  window.addEventListener('hashchange',fromHash);
-  fromHash();
-})();
-</script>
+>
 </body>
 </html>
