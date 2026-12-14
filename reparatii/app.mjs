@@ -7,9 +7,9 @@ const panels=[...document.querySelectorAll(".panel")];
 const authCard=document.querySelector("#auth-card");const repairTabs=document.querySelector("#repair-tabs");
 const repairWorkspace=document.querySelector("#repair-workspace");const pinInput=document.querySelector("#staff-pin");
 const pinCellsBox=document.querySelector("#staff-pin-cells");let pinReveal=-1;let pinShow=false;let pinTimer;
-const drawPin=()=>{if(!pinInput||!pinCellsBox)return;const value=pinInput.value;pinCellsBox.innerHTML=Array.from({length:4},(_,i)=>{const ch=value[i];const visible=ch!=null&&(pinShow||i===pinReveal);return `<i class="${ch!=null?"filled":""}">${ch==null?"":visible?esc(ch):"•"}</i>`}).join("")};
+const drawPin=()=>{if(!pinInput||!pinCellsBox)return;const value=pinInput.value;pinCellsBox.innerHTML=Array.from({length:4},(_,i)=>{const ch=value[i];const cls=ch==null?(i===value.length?"cur":""):(pinShow||i===pinReveal?"dig":"dot");return `<i class="${cls}">${ch!=null&&(pinShow||i===pinReveal)?esc(ch):""}</i>`}).join("")};
 const submitPin=()=>document.querySelector("#auth-form")?.requestSubmit();
-pinInput?.addEventListener("input",()=>{pinInput.value=pinInput.value.replace(/\\D/g,"").slice(0,4);pinReveal=pinInput.value.length-1;clearTimeout(pinTimer);pinTimer=setTimeout(()=>{pinReveal=-1;drawPin()},700);document.querySelector("#auth-error").textContent="";drawPin();if(pinInput.value.length===4){clearTimeout(pinTimer);pinReveal=-1;drawPin();submitPin()}});
+pinInput?.addEventListener("input",()=>{pinInput.value=pinInput.value.replace(/\D/g,"").slice(0,4);pinReveal=pinInput.value.length-1;clearTimeout(pinTimer);pinTimer=setTimeout(()=>{pinReveal=-1;drawPin()},700);document.querySelector("#auth-error").textContent="";drawPin();if(pinInput.value.length===4){clearTimeout(pinTimer);pinReveal=-1;drawPin();submitPin()}});
 document.querySelector("#pin-eye")?.addEventListener("click",()=>{pinShow=!pinShow;document.querySelector("#pin-eye").setAttribute("aria-label",pinShow?"Ascunde PIN-ul":"Arată PIN-ul");drawPin()});
 drawPin();
 
