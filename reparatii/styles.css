@@ -35,3 +35,6 @@ html,body{max-width:100%;overflow-x:hidden}.repair-main{box-sizing:border-box;ma
 
 /* Same wide PIN cells as Salary on desktop */
 .repair-page .pin-cells i{max-width:none!important;flex:1 1 0}
+
+/* Centered public repair presentation */
+.repair-hero-centered{display:flex;justify-content:center;text-align:center;min-height:330px;align-items:center}.repair-hero-centered .repair-hero-copy{width:min(100%,860px)}.repair-hero-centered .hero-copy{margin:25px auto 0;max-width:680px}.hero-benefits{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:28px}.hero-benefits span{padding:9px 14px;border:1px solid #34363b;border-radius:999px;color:#c8c9cc;font-size:12px;font-weight:800}@media(max-width:620px){.repair-hero-centered{min-height:300px}.hero-benefits{gap:7px}.hero-benefits span{font-size:11px;padding:8px 10px}}
