@@ -14,8 +14,12 @@ const showAuth=(message="")=>{authCard.hidden=false;document.querySelector("#aut
 const api=async(params,options={})=>{const url=new URL(API);Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));const headers={Accept:"application/json","X-Dashboard-Key":state.key,"X-Staff-Pin":state.pin,...(options.headers||{})};const response=await fetch(url,{...options,headers,cache:"no-store"});const data=await response.json().catch(()=>({}));if(response.status===401){showAuth(data.error||"Autentificare necesară.");throw new Error(data.error||"Autentificare necesară.")}if(!response.ok)throw new Error(data.error||"Eroare la conectarea cu serverul.");return data};
 const switchTab=name=>{tabButtons.forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active))});panels.forEach(panel=>panel.classList.toggle("active",panel.dataset.panel===name));if(name==="status")loadTickets()};
 tabButtons.forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.tab)));
-document.querySelector("#theme-toggle").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";localStorage.setItem("magnet-theme",root.dataset.theme)});
-const savedTheme=localStorage.getItem("magnet-theme");if(savedTheme)document.documentElement.dataset.theme=savedTheme;
+const themeButton=document.querySelector("#theme-toggle");
+const themeModes=["system","dark","light"];
+const themeLabels={system:"Automat",dark:"Întunecat",light:"Luminos"};
+const applyTheme=mode=>{document.documentElement.dataset.theme=mode;localStorage.setItem("magnet-theme",mode);themeButton.title="Temă: "+themeLabels[mode];themeButton.setAttribute("aria-label","Temă: "+themeLabels[mode])};
+themeButton.addEventListener("click",()=>{const current=document.documentElement.dataset.theme||"system";applyTheme(themeModes[(themeModes.indexOf(current)+1)%themeModes.length])});
+applyTheme(localStorage.getItem("magnet-theme")||"system");
 const readForm=()=>Object.fromEntries(Object.entries(fields).map(([key,selector])=>[key,document.querySelector(selector).value.trim()]));
 const fillForm=ticket=>{state.editingId=ticket.id;Object.entries(fields).forEach(([key,selector])=>{document.querySelector(selector).value=ticket[key]??""});document.querySelector("#save-button").textContent="Salvează modificările →";document.querySelector("#form-message").textContent="Editezi "+ticket.ticketCode+".";switchTab("add")};
 const resetForm=()=>{state.editingId="";form.reset();document.querySelector("#ticket-id").value="";document.querySelector("#save-button").textContent="Salvează ticketul →";document.querySelector("#form-message").textContent=""};
