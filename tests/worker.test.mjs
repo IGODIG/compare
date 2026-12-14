@@ -165,8 +165,8 @@ test("SMS to the client goes through sms.md with the status, once a minute at mo
     assert.equal(sent[0].url, "https://api.sms.md/v3/messages");
     assert.equal(sent[0].headers["X-Api-Token"], "tok");
     assert.deepEqual([sent[0].body.from, sent[0].body.to], ["MAGNET", "+37369123456"]);
-    assert.match(sent[0].body.text, /este gata, il puteti ridica/);
-    assert.match(sent[0].body.text, /^[\x20-\x7E]+$/);
+    assert.equal(sent[0].body.text, "MAGNET Orhei\nBuna ziua, Ion!\nSamsung A54 e gata, il puteti ridica.\nNr. ticket: " + created.ticketCode + "\nVa asteptam la MAGNET.\nTel: 069669900");
+    assert.match(sent[0].body.text, /^[\x20-\x7E\n]+$/);
     assert.ok(sent[0].body.text.length <= 160, sent[0].body.text);
     // edited text from the pop-up: Romanian letters become plain Latin, the number stays the client's
     const db = env.DB; await db.prepare("DELETE FROM repair_audit WHERE action = 'SMS trimis'").run();

@@ -934,22 +934,33 @@ async function repairTicketByPublicQuery(db, ticketCode, phone) {
 
 // ---- SMS to the repair client through sms.md (https://sms.md/en/developers) ----
 // Secrets: SMS_MD_TOKEN (Settings → API on app.sms.md). Variable: SMS_MD_SENDER (approved sender name).
-const SMS_STATUS_TEXT = {
-  "Primit": "a fost primit in service",
-  "În diagnosticare": "este in diagnosticare",
-  "În așteptarea aprobării": "asteapta acordul dvs. pentru pret",
-  "În reparație": "este in reparatie",
-  "Gata": "este gata, il puteti ridica",
-  "Predat": "a fost predat. Multumim!",
-  "Anulat": "are reparatia anulata. Va rugam sa ne contactati"
-};
+
 // Latin letters only, so one SMS holds 160 characters instead of 70.
 const SMS_RO = { "ă": "a", "â": "a", "î": "i", "ș": "s", "ş": "s", "ț": "t", "ţ": "t", "Ă": "A", "Â": "A", "Î": "I", "Ș": "S", "Ş": "S", "Ț": "T", "Ţ": "T" };
-const smsPlain = text => String(text || "").replace(/[ăâîșşțţĂÂÎȘŞȚŢ]/g, ch => SMS_RO[ch]).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D\u201E]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/[\r\t]/g, " ").trim();
+const smsPlain = text => String(text || "").replace(/[ăâîșşțţĂÂÎȘŞȚŢ]/g, ch => SMS_RO[ch]).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D\u201E]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\r/g, "").replace(/\t/g, " ").trim();
+// One SMS (max 160 Latin characters), one fact per line. Same text as the pop-up preview in reparatii/app.mjs.
+function repairSmsLines({ name, device, code, status, price }) {
+  const hi = "Buna ziua" + (name ? ", " + name : "") + "!";
+  const tel = "Tel: 069669900";
+  const ticket = "Nr. ticket: " + code;
+  const lines = {
+    "Primit": [hi, "Am primit " + device + " in reparatie.", ticket, "Va anuntam cand e gata.", tel],
+    "În diagnosticare": [hi, device + " este in diagnosticare.", ticket, "Va anuntam pretul in curand.", tel],
+    "În așteptarea aprobării": [hi, device + ": diagnosticul e gata.", price ? "Pret reparatie: " + price + " lei." : "Va sunam pentru pret.", "Confirmati la 069669900.", ticket],
+    "În reparație": [hi, device + " este in reparatie.", ticket, "Va anuntam cand e gata.", tel],
+    "Gata": [hi, device + " e gata, il puteti ridica.", ticket, "Va asteptam la MAGNET.", tel],
+    "Anulat": [hi, device + ": reparatia a fost anulata.", ticket, "Va rugam sa ne contactati.", tel]
+  }[status] || [hi, device + ": status " + status + ".", ticket, tel];
+  return ["MAGNET Orhei", ...lines].join("\n");
+}
 function repairSmsText(row) {
-  const device = (row.brand + " " + row.model).trim();
-  const price = row.status === "În așteptarea aprobării" && Number(row.price_estimate) ? " Pret estimativ: " + Number(row.price_estimate) + " lei." : "";
-  return smsPlain("MAGNET Orhei: " + device + " (" + row.ticket_code + ") " + (SMS_STATUS_TEXT[row.status] || "are statusul: " + row.status) + "." + price + " Info: +37369669900");
+  return smsPlain(repairSmsLines({
+    name: String(row.client_name || "").trim().split(/\s+/)[0],
+    device: (row.brand + " " + row.model).trim(),
+    code: row.ticket_code,
+    status: row.status,
+    price: Number(row.price_estimate) || 0
+  })).slice(0, 480);
 }
 function smsNumber(value) {
   const d = String(value || "").replace(/\D/g, "");
