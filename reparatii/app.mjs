@@ -28,8 +28,8 @@ document.querySelectorAll(".product-nav [data-section]").forEach(button=>button.
 const themeButton=document.querySelector("#theme-toggle");
 const themeModes=["system","dark","light"];
 const themeLabels={system:"Automat",dark:"Întunecat",light:"Luminos"};
-const applyTheme=mode=>{document.documentElement.dataset.theme=mode;localStorage.setItem("magnet-theme",mode);themeButton.title="Temă: "+themeLabels[mode];themeButton.setAttribute("aria-label","Temă: "+themeLabels[mode])};
-themeButton.addEventListener("click",()=>{const current=document.documentElement.dataset.theme||"system";applyTheme(themeModes[(themeModes.indexOf(current)+1)%themeModes.length])});
+const applyTheme=mode=>{document.documentElement.dataset.theme=mode;localStorage.setItem("magnet-theme",mode);if(themeButton){themeButton.title="Temă: "+themeLabels[mode];themeButton.setAttribute("aria-label","Temă: "+themeLabels[mode])}};
+themeButton?.addEventListener("click",()=>{const current=document.documentElement.dataset.theme||"system";applyTheme(themeModes[(themeModes.indexOf(current)+1)%themeModes.length])});
 applyTheme(localStorage.getItem("magnet-theme")||"system");
 const readForm=()=>Object.fromEntries(Object.entries(fields).map(([key,selector])=>[key,document.querySelector(selector).value.trim()]));
 const fillForm=ticket=>{state.editingId=ticket.id;Object.entries(fields).forEach(([key,selector])=>{document.querySelector(selector).value=ticket[key]??""});document.querySelector("#save-button").textContent="Salvează modificările →";document.querySelector("#form-message").textContent="Editezi "+ticket.ticketCode+".";switchTab("add")};
