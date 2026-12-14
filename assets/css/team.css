@@ -49,7 +49,23 @@ body.team{margin:0;min-height:100dvh;background:radial-gradient(60% 40% at 100% 
 
 /* Repairs: same page background and PIN card as Salariu */
 body.team.repair-page .repair-main,body.team.repair-page .repair-workspace{background:transparent}
-body.team.repair-page .auth-card{display:block;width:min(calc(100% - 32px),520px);max-width:520px;margin:16px auto 24px;padding:18px;box-sizing:border-box;text-align:left;background:var(--team-panel);border:1px solid var(--team-line);border-radius:20px;box-shadow:none}
+body.team.repair-page .auth-card{display:block;width:min(calc(100% - 24px),736px);max-width:736px;margin:14px auto 12px;padding:18px;box-sizing:border-box;text-align:left;background:var(--team-panel);border:1px solid var(--team-line);border-radius:20px;box-shadow:none}
 body.team.repair-page .auth-card .kicker{display:block;margin:0;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--team-yellow)}
 body.team.repair-page .auth-card h2{font-size:22px;letter-spacing:-.01em;margin:6px 0 4px}
 body.team.repair-page .auth-card .muted{color:var(--team-muted);margin:0 0 14px;font-size:14px}
+body.team.repair-page .store-hours-card h2{font-size:22px;margin:0 0 4px}
+body.team.repair-page .store-hours-card[hidden]{display:none}
+/* Repairs login + store hours: exactly the Salariu sizes */
+body.team.repair-page .auth-card{width:min(calc(100vw - 24px),736px);max-width:none;margin:12px 0 0;position:relative;left:50%;translate:-50% 0;padding:18px;border-radius:20px;line-height:normal;color:var(--team-ink);gap:normal}
+body.team.repair-page .auth-card .kicker,body.team.repair-page .auth-card h2{line-height:normal}
+body.team.repair-page .auth-card .muted{font-size:16px;margin:16px 0;line-height:normal;color:var(--team-muted)}
+body.team.repair-page .auth-card .pin-box{border-color:var(--team-line);background:var(--team-bg);line-height:normal}
+body.team.repair-page .auth-card .pin-cells i{background:var(--team-panel-2);line-height:normal}
+body.team.repair-page .auth-card .pin-eye{height:52px;padding:1px 6px;border:0;border-radius:14px;font-weight:800;color:#111}
+body.team.repair-page .auth-card .remember{color:var(--team-muted);font-weight:400;line-height:normal}
+body.team.repair-page .auth-card button[type=submit]{padding:1px 6px;line-height:normal}
+body.team.repair-page .store-hours-card h2{font-size:17px;margin:0;line-height:normal}
+body.team.repair-page .store-hours-card .hours-grid{line-height:normal;color:var(--team-ink)}
+body.team.repair-page #auth-card,body.team.repair-page #repair-hours{padding:18px!important;border-radius:20px!important}
+body.team.repair-page .auth-card .pin-cells i{flex:0 0 52px;width:52px;color:var(--team-ink)}
+body.team.repair-page #auth-card{margin-top:22px}
