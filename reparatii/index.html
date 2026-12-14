@@ -130,7 +130,7 @@
     panels.forEach(p=>{const on=p.dataset.panel===active;p.classList.toggle('active',on);p.hidden=!on;});
     if(auth && active!=='add') auth.hidden=true;
   }
-  function fromHash(){show((location.hash||'#panel-add').replace('#panel-',''))}
+  function fromHash(){const saved=sessionStorage.getItem('magnet-repair-active-tab');show((location.hash||('#panel-'+(saved||'add'))).replace('#panel-',''))}
   tabs.forEach(t=>t.addEventListener('click',()=>{show(t.dataset.tab)}));
   window.addEventListener('hashchange',fromHash);
   fromHash();
