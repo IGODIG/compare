@@ -247,3 +247,5 @@ body{background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),ra
 .hero .big{padding-right:0;max-width:calc(100% - 118px)}
 @media(max-width:420px){.day-plan small{font-size:9px;letter-spacing:0;white-space:nowrap}.mood-box{width:100px;right:10px;top:10px}.mood-box .mood{font-size:48px}.day-plan b{font-size:15px}.hero .kicker,.hero .incl{padding-right:104px}.hero .big{max-width:calc(100% - 104px)}}
 .day-plan .dp-store{text-transform:none;letter-spacing:0;font-weight:700;color:var(--ink);opacity:.8;white-space:nowrap}
+
+.public-store-list{display:grid;gap:8px}.public-store{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--panel-2)}.public-store strong{font-size:14px}.public-store span{color:var(--muted);font-size:12px;text-align:right}@media(max-width:560px){.public-store{display:grid;gap:4px}.public-store span{text-align:left}}
