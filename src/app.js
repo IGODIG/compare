@@ -17,7 +17,7 @@ const [EMBEDDED_DATA,MODEL_CODES,IMAGE_FALLBACKS,IMAGE_MANIFEST]=await Promise.a
 });
 const EMBEDDED_BUNDLES={};
 const $=s=>document.querySelector(s), main=$('#main'), q=$('#q');
-let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',section=new URLSearchParams(location.search).has('dashboard')?'dashboard':new URLSearchParams(location.search).has('plan')?'home':location.hash?'compare':'start',limit=60;
+let D=[],SRC={},GL=[],UID_INDEX=new Map(),evidencePromise=null,evidenceLoaded=false,brand='Toate',tab='cauta',section=new URLSearchParams(location.search).has('dashboard')?'dashboard':new URLSearchParams(location.search).has('plan')?'home':location.hash==='#home'?'home':location.hash==='#guide'?'guide':location.hash?'compare':'start',limit=60;
 // ?embed: only the dashboard, without the site chrome (used inside the /vanzari app).
 if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('embed');
 // One entry point: the standalone dashboard now lives inside the /vanzari app.
