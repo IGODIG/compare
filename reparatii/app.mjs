@@ -5,8 +5,10 @@ const TAB_STORAGE="magnet-repair-active-tab";
 const tabButtons=[...document.querySelectorAll(".tab")];
 const panels=[...document.querySelectorAll(".panel")];
 const authCard=document.querySelector("#auth-card");const repairTabs=document.querySelector("#repair-tabs");
-const repairWorkspace=document.querySelector("#repair-workspace");const pinInput=document.querySelector("#staff-pin"),pinCells=[...document.querySelectorAll("#staff-pin-cells i")];
-const renderPin=()=>pinCells.forEach((cell,index)=>{cell.textContent=pinInput?.value[index]||"";cell.classList.toggle("filled",Boolean(pinInput?.value[index]));});
+const repairWorkspace=document.querySelector("#repair-workspace");const pinInput=document.querySelector("#staff-pin");
+let pinCells=[...document.querySelectorAll("#staff-pin-cells i")];
+if(pinInput&&pinCells.length!==4){const box=pinInput.parentElement, cells=document.createElement("span");cells.id="staff-pin-cells";cells.className="pin-cells";cells.setAttribute("aria-hidden","true");cells.style.cssText="display:grid;grid-template-columns:repeat(4,1fr);gap:10px";for(let i=0;i<4;i++){const cell=document.createElement("i");cell.style.cssText="display:grid;place-items:center;min-height:52px;border:1px solid #2a2b2f;border-radius:14px;background:#1d1e21;color:#f1f1ef;font-style:normal;font-size:22px;font-weight:800";cells.append(cell)}box.append(cells);pinCells=[...cells.children]}
+const renderPin=()=>pinCells.forEach((cell,index)=>{cell.textContent=pinInput?.value[index]||"";cell.classList.toggle("filled",Boolean(pinInput?.value[index]));if(pinInput?.value[index])cell.style.borderColor="#ffd400";});
 pinInput?.addEventListener("input",()=>{pinInput.value=pinInput.value.replace(/\\D/g,"").slice(0,4);renderPin()});
 renderPin();
 
