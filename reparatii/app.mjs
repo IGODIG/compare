@@ -1,6 +1,7 @@
 const API="https://magnet-sales-api.igdigori.workers.dev/";
 const KEY_STORAGE="magnet-dashboard-key";
 const PIN_STORAGE="magnet-repair-pin";
+const TAB_STORAGE="magnet-repair-active-tab";
 const tabButtons=[...document.querySelectorAll(".tab")];
 const panels=[...document.querySelectorAll(".panel")];
 const authCard=document.querySelector("#auth-card");const repairTabs=document.querySelector("#repair-tabs");
@@ -13,7 +14,7 @@ const setKey=(key,remember)=>{sessionStorage.setItem(KEY_STORAGE,key);sessionSto
 const setAccess=allowed=>{if(repairTabs)repairTabs.hidden=!allowed;panels.forEach(panel=>{if(!allowed){panel.hidden=true}else if(panel.dataset.panel==="add"&&panel.classList.contains("active"))panel.hidden=false});if(authCard)authCard.hidden=allowed};
 const showAuth=(message="")=>{setAccess(false);authCard.hidden=false;document.querySelector("#auth-error").textContent=message};
 const api=async(params,options={})=>{const url=new URL(API);Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));const headers={Accept:"application/json","X-Dashboard-Key":state.key,"X-Staff-Pin":state.pin,...(options.headers||{})};const response=await fetch(url,{...options,headers,cache:"no-store"});const data=await response.json().catch(()=>({}));if(response.status===401){showAuth(data.error||"Autentificare necesară.");throw new Error(data.error||"Autentificare necesară.")}if(!response.ok)throw new Error(data.error||"Eroare la conectarea cu serverul.");return data};
-const switchTab=name=>{const next=tabButtons.some(button=>button.dataset.tab===name)?name:"add";tabButtons.forEach(button=>{const active=button.dataset.tab===next;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active))});panels.forEach(panel=>{const active=panel.dataset.panel===next;panel.classList.toggle("active",active);panel.hidden=!active});if(authCard)authCard.hidden=next!=="add"||Boolean(state.key&&state.pin);if(repairTabs)repairTabs.hidden=!Boolean(state.key&&state.pin);if(next==="status")loadTickets()};
+const switchTab=name=>{const next=tabButtons.some(button=>button.dataset.tab===name)?name:"add";sessionStorage.setItem(TAB_STORAGE,next);tabButtons.forEach(button=>{const active=button.dataset.tab===next;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active))});panels.forEach(panel=>{const active=panel.dataset.panel===next;panel.classList.toggle("active",active);panel.hidden=!active});if(authCard)authCard.hidden=next!=="add"||Boolean(state.key&&state.pin);if(repairTabs)repairTabs.hidden=!Boolean(state.key&&state.pin);if(next==="status")loadTickets()};
 tabButtons.forEach(button=>button.addEventListener("click",event=>{event.preventDefault();switchTab(button.dataset.tab)}));
 document.addEventListener("click",event=>{const button=event.target.closest?.(".tab[data-tab]");if(button){event.preventDefault();switchTab(button.dataset.tab)}});
 document.querySelectorAll(".product-nav [data-section]").forEach(button=>button.addEventListener("click",()=>{const target={start:"../",compare:"../#compare",guide:"../#guide",home:"../#home"}[button.dataset.section];if(target)location.href=target}));
