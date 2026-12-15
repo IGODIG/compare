@@ -105,9 +105,23 @@
   color: var(--mg-ink);
   box-shadow: inset 0 -2px 0 var(--mg-yellow);
 }
+.svc-row.svc-quality {
+  /* three equal buttons across the full width, text centred */
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-inline: 0;
+  padding-inline: 0;
+  overflow: visible;
+  mask-image: none;
+}
+.svc-row.svc-quality[hidden] {
+  display: none;
+}
 .svc-quality .svc-chip {
-  min-height: 34px;
-  font-size: 13px;
+  min-height: 38px;
+  padding: 0 8px;
+  font-size: 14px;
+  text-align: center;
 }
 .svc-count {
   margin: 18px 0 10px;
