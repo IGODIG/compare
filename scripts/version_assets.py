@@ -12,7 +12,15 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIP = {"index-complet.html"}
-SCRIPT_DIRS = ("assets/js", "src", "vanzari", "salariu", "reparatii", "taxe", "echipa")
+# Every folder with site scripts, found by itself so a new page (e.g. servicii/) is never missed.
+NOT_SITE = {"node_modules", "worker", "tests", "scripts", "docs", "data"}
+SCRIPT_DIRS = tuple(
+    sorted(
+        str(d.relative_to(ROOT))
+        for d in [ROOT / "assets" / "js", *ROOT.iterdir()]
+        if d.is_dir() and not d.name.startswith(".") and d.name not in NOT_SITE and d.name != "assets"
+    )
+)
 IMPORT = re.compile(r'''(?P<attr>(?:from|import|URL)\s*\(?(?P<q>['"]))(?P<path>\.\.?/[^'"?#]+\.(?:m?js|css))(?:\?v=[^'"#]*)?(?P<end>(?P=q))''')
 REF = re.compile(r'''(?P<attr>(?:href|src)=")(?P<path>(?!https?:|//|data:)[^"?#]+\.(?:css|js|mjs))(?:\?v=[^"#]*)?(?P<end>")''')
 

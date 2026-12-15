@@ -1,7 +1,7 @@
 // Prețuri service: the client price of a screen, battery or back cover, per phone model.
 // Data: preturi.json, built from the extra.md parts list. It holds only client prices;
 // the cost of each part comes from the Worker, and only with the dashboard password.
-import { API, esc } from '../assets/js/common.mjs';
+import { API, esc } from '../assets/js/common.mjs?v=22e0baaf00';
 
 const SERVICES = [
   ['lcd', 'Ecran'],
@@ -46,7 +46,7 @@ function iphoneModel(name) {
 }
 
 // Which phone a part is for, so the variants of one model can be shown together.
-const VARIANT_NAMES = { '': '', mini: ' mini', plus: ' Plus', pro: ' Pro', promax: ' Pro Max' };
+const VARIANT_NAMES = { '': '', mini: ' mini', plus: ' Plus', pro: ' Pro', promax: ' Pro Max', air: ' Air' };
 const STOP = new RegExp(
   '\\b(?:black|white|blue|green|gold|silver|gray|grey|graphite|purple|pink|red|yellow|violet|lavender|mint|cream|navy|' +
     'lime|midnight|starlight|titanium|orange|bronze|phantom|aura|cosmic|mystic|onyx|teal|coral|with frame|n f|original|' +
@@ -71,7 +71,13 @@ function modelOf(brand, name, iphone) {
   if (!s) return { key: 'piece:' + name, label: name };
   let label = s
     .split(' ')
-    .map((t) => (/\d/.test(t) && t.length <= 5 ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1)))
+    .map((t) =>
+      /^\d+e$/.test(t) // iPhone 16e
+        ? t
+        : (/\d/.test(t) && t.length <= 5) || /^x[rs]?$/.test(t) // A54, 5G, iPhone XR
+          ? t.toUpperCase()
+          : t[0].toUpperCase() + t.slice(1)
+    )
     .join(' ');
   label = label.replace(/\bIphone\b/g, 'iPhone');
   if (brand === 'Samsung') label = 'Samsung ' + label;
@@ -278,5 +284,11 @@ if (savedKey()) {
       showCostState();
       render();
     })
-    .catch(() => {});
+    .catch((err) => {
+      // the dashboard password was changed: forget the old one, like Vânzări and Taxe do
+      if (/Parolă/i.test(err.message)) {
+        localStorage.removeItem(KEY);
+        sessionStorage.removeItem(KEY);
+      }
+    });
 }
