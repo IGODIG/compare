@@ -86,6 +86,19 @@ function modelOf(brand, name, iphone) {
   return { key: s, label };
 }
 
+const collator = new Intl.Collator('ro', { numeric: true, sensitivity: 'base' });
+const VARIANT_ORDER = ['', 'mini', 'plus', 'air', 'pro', 'promax'];
+const OLD_IPHONES = { xs: 10.5, xr: 10.4, x: 10.3, se: 9.5, 8: 8, 7: 7, '6s': 6.5, 6: 6, 5: 5 };
+// [rank, variant]: iPhones newest first; every other model after them, by name
+function modelOrder(it) {
+  if (it.model) {
+    const n = it.model.series === 'SE' ? 9.5 : Number(it.model.series);
+    return [-n, VARIANT_ORDER.indexOf(it.model.variant)];
+  }
+  const m = it.b === 'Apple' && it.group.key.match(/iphone (xs|xr|x|se|6s|\d+)/);
+  return m ? [-(OLD_IPHONES[m[1]] ?? Number(m[1])), /max|plus/.test(it.group.key) ? 5 : 0] : [0, 0];
+}
+
 function visible() {
   const tokens = norm(state.q).split(' ').filter(Boolean);
   return items.filter((it) => {
@@ -105,8 +118,13 @@ function visible() {
 const chip = (group, value, label, on) =>
   `<button type="button" class="svc-chip" data-${group}="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
 
-const itemHtml = (it) => `<li class="svc-item">
-  <div class="svc-name"><b>${esc(it.n)}</b><span class="svc-q ${it.q === 'Compatibil' ? '' : 'is-orig'}">${esc(it.q)}</span></div>
+// title: the model name for a card on its own; inside an opened model, the part name is enough
+const itemHtml = (it, title) => `<li class="svc-item">
+  <div class="svc-name">${
+    title
+      ? `<b class="svc-model">${esc(title)}</b><span class="svc-part-name">${esc(it.n)}</span>`
+      : `<b>${esc(it.n)}</b>`
+  }<span class="svc-q ${it.q === 'Compatibil' ? '' : 'is-orig'}">${esc(it.q)}</span></div>
   <div class="svc-prices"><strong class="svc-price">${money(it.p)}</strong>${
     costs && costs[it.id] != null
       ? `<span class="svc-part">Piesa: ${money(Math.round(costs[it.id]))}</span>`
@@ -152,20 +170,23 @@ function render() {
   const groups = new Map();
   for (const it of list) {
     const k = it.b + '|' + it.group.key;
-    if (!groups.has(k)) groups.set(k, { label: it.group.label, items: [] });
+    if (!groups.has(k)) groups.set(k, { label: it.group.label, order: modelOrder(it), items: [] });
     groups.get(k).items.push(it);
   }
-  const shown = [...groups.values()].slice(0, 150);
+  // models in a fixed order (newest iPhone first, the rest by name); variants inside stay cheapest first
+  const shown = [...groups.values()]
+    .sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1] || collator.compare(a.label, b.label))
+    .slice(0, 150);
   const openAll = shown.length === 1;
   $('list').innerHTML = shown
     .map((g) =>
       g.items.length === 1
-        ? itemHtml(g.items[0])
+        ? itemHtml(g.items[0], g.label)
         : `<li class="svc-group"><details${openAll ? ' open' : ''}>
   <summary><span class="svc-group-name"><b>${esc(g.label)}</b><span class="svc-group-n">${g.items.length} variante</span></span>
   <span class="svc-group-from"><small>de la</small><strong>${money(g.items[0].p)}</strong></span>
   <svg class="svc-group-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-  <ol class="svc-list svc-sub">${g.items.map(itemHtml).join('')}</ol>
+  <ol class="svc-list svc-sub">${g.items.map((it) => itemHtml(it)).join('')}</ol>
 </details></li>`
     )
     .join('');

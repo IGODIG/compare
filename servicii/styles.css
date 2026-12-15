@@ -235,6 +235,14 @@
   font-size: 15px;
   overflow-wrap: anywhere;
 }
+.svc-name .svc-model {
+  font-size: 16px;
+}
+.svc-part-name {
+  color: var(--mg-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .svc-q {
   justify-self: start;
   padding: 2px 8px;
