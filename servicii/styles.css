@@ -263,16 +263,10 @@
 .svc-cost-error:empty {
   display: none;
 }
+/* PC: the same order as on the phone (password, then "remember me", then Intră), just not too wide */
 @media (min-width: 700px) {
   .svc-cost-form {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-  }
-  .svc-cost-submit {
-    padding: 0 28px;
-  }
-  .svc-cost-error {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 420px);
   }
 }
 .svc-prices {
