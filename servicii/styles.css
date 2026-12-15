@@ -494,3 +494,9 @@
     transition: none;
   }
 }
+
+.svc-profit {
+  color: var(--mg-up);
+  font-size: 13px;
+  font-weight: 800;
+}

@@ -127,7 +127,9 @@ const itemHtml = (it, title) => `<li class="svc-item">
   }<span class="svc-q ${it.q === 'Compatibil' ? '' : 'is-orig'}">${esc(it.q)}</span></div>
   <div class="svc-prices"><strong class="svc-price">${money(it.p)}</strong>${
     costs && costs[it.id] != null
-      ? `<span class="svc-part">Piesa: ${money(Math.round(costs[it.id]))}</span>`
+      ? `<span class="svc-part">Piesa: ${money(Math.round(costs[it.id]))}</span><span class="svc-profit">Câștig: ${money(
+          Math.round(it.p - costs[it.id])
+        )}</span>`
       : costs
         ? '<span class="svc-part">Piesa: —</span>'
         : ''
