@@ -1,21 +1,18 @@
 /* Shared look for the team pages (Echipă, Vânzări, Salariu, Reparații, Taxe):
    one header, one login card, one set of colours. Page styles load first; this file loads after. */
-
 body.team{color-scheme:dark;margin:0;min-height:100dvh;background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),radial-gradient(50% 35% at 0% 30%,#22e6df10,transparent 70%),var(--mg-bg);background-attachment:fixed;color:var(--mg-ink);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-
 /* header: back · logo + page name · page actions */
 .team-top{position:sticky;top:0;z-index:30;background:var(--mg-bg);border-bottom:1px solid var(--mg-line);padding-top:env(safe-area-inset-top)}
 .team-top-row{display:flex;align-items:center;gap:10px;max-width:1180px;margin:0 auto;padding:10px 16px}
-.team-back{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-muted);text-decoration:none}
+.team-back{box-sizing:border-box;flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-muted);text-decoration:none}
 .team-back:hover,.team-back:focus-visible{color:var(--mg-ink)}
 .team-brand{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto;color:var(--mg-ink);text-decoration:none;font-weight:800;font-size:18px}
 .team-brand img{flex:0 0 auto;border-radius:10px}
 .team-brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .team-top-end{display:flex;align-items:center;gap:8px;color:var(--mg-muted);font-size:12px}
 .team-top-end .ok{color:var(--mg-up)}
-.team-icon-btn{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-muted);cursor:pointer}
+.team-icon-btn{box-sizing:border-box;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-muted);cursor:pointer}
 .team-icon-btn:hover{color:var(--mg-ink)}
-
 /* login card */
 .team-login{box-sizing:border-box;max-width:380px;margin:12vh auto 0;padding:28px 22px;text-align:center;background:var(--mg-panel);border:1px solid var(--mg-line);border-radius:22px;color:var(--mg-ink)}
 .team-login>img{border-radius:14px}
@@ -33,13 +30,9 @@ body.team{color-scheme:dark;margin:0;min-height:100dvh;background:radial-gradien
 .team-greet b{display:block;font-size:18px}
 .team-greet span{color:var(--mg-muted);font-size:13px}
 .team-greet .wave{font-size:26px}
-
-@media (max-width:620px){
-  .team-top-row{padding:8px 12px}
-  .team-login{margin-top:6vh}
-}
+@media (max-width:620px){.team-top-row{padding:8px 12px}
+.team-login{margin-top:6vh}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-
 /* Repairs: same page background and PIN card as Salariu */
 body.team.repair-page .repair-main,body.team.repair-page .repair-workspace{background:transparent}
 body.team.repair-page .auth-card{display:block;width:min(calc(100% - 24px),736px);max-width:736px;margin:14px auto 12px;padding:18px;box-sizing:border-box;text-align:left;background:var(--mg-panel);border:1px solid var(--mg-line);border-radius:20px;box-shadow:none}
@@ -52,12 +45,9 @@ body.team.repair-page .store-hours-card[hidden]{display:none}
 body.team.repair-page .auth-card{width:min(calc(100vw - 24px),736px);max-width:none;margin:12px 0 0;position:relative;left:50%;translate:-50% 0;padding:18px;border-radius:20px;line-height:normal;color:var(--mg-ink);gap:normal}
 body.team.repair-page .auth-card .kicker,body.team.repair-page .auth-card h2{line-height:normal}
 body.team.repair-page .auth-card .muted{font-size:16px;margin:16px 0;line-height:normal;color:var(--mg-muted)}
-body.team.repair-page .auth-card .pin-box{border-color:var(--mg-line);background:var(--mg-bg);line-height:normal}
-body.team.repair-page .auth-card .pin-cells i{background:var(--mg-panel-2);line-height:normal}
-body.team.repair-page .auth-card .pin-eye{height:52px;padding:1px 6px;border:0;border-radius:14px;font-weight:800;color:#111}
 body.team.repair-page .auth-card .remember{color:var(--mg-muted);font-weight:400;line-height:normal}
 body.team.repair-page .auth-card button[type=submit]{padding:1px 6px;line-height:normal}
 body.team.repair-page .store-hours-card h2{font-size:17px;margin:0;line-height:normal}
 body.team.repair-page .store-hours-card .hours-grid{line-height:normal;color:var(--mg-ink)}
-body.team.repair-page #auth-card,body.team.repair-page #repair-hours{padding:18px!important;border-radius:20px!important}
+body.team.repair-page #auth-card,body.team.repair-page #repair-hours{padding:18px;border-radius:20px}
 body.team.repair-page #auth-card{margin-top:22px}

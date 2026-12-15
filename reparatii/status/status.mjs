@@ -1,5 +1,5 @@
+import {API, esc} from "../../assets/js/common.mjs?v=9f1f5c4c0e";
 // Public repair status: the client enters the ticket number and phone number.
-const API = "https://magnet-sales-api.igdigori.workers.dev/";
 const FLOW = ["Primit", "În diagnosticare", "În așteptarea aprobării", "În reparație", "Gata", "Predat"];
 const LABELS = {
   "Primit": "Am primit telefonul",
@@ -10,7 +10,6 @@ const LABELS = {
   "Predat": "Predat"
 };
 const $ = s => document.querySelector(s);
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const when = v => v ? new Intl.DateTimeFormat("ro-MD", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Chisinau" }).format(new Date(v)) : "—";
 
 const params = new URLSearchParams(location.search);

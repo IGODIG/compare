@@ -1,3 +1,4 @@
+import {API, esc} from "../assets/js/common.mjs?v=9f1f5c4c0e";
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)
@@ -7,7 +8,6 @@
 
 import { createEstimator, createRecentEstimator, combineEstimators, weekDates, monthDates, isoWeek } from "./estimates.mjs?v=adb6f849be";
 
-const API = "https://magnet-sales-api.igdigori.workers.dev/";
 const HISTORY_START = "2024-01-01";
 const KEY_STORAGE = "magnet-dashboard-key";
 const LIVE_INTERVAL_MS = 60_000;
@@ -43,7 +43,6 @@ const TABS = [
 
 // ---------- helpers ----------
 const $ = (sel) => document.querySelector(sel);
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lei = (v, digits = 0) => Number(v || 0).toLocaleString("ro-MD", { maximumFractionDigits: digits, minimumFractionDigits: digits }) + " L";
 const num = (v) => Number(v || 0).toLocaleString("ro-MD", { maximumFractionDigits: 1 });
 const pct = (v) => (v == null || !Number.isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(0) + "%");

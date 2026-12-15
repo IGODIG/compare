@@ -1,6 +1,6 @@
-import {storeHours} from "../assets/js/store-hours.mjs?v=3dca48943d";
+import {API,esc} from "../assets/js/common.mjs?v=9f1f5c4c0e";
+import {storeHours} from "../assets/js/store-hours.mjs?v=248a2114f4";
 import {setupPinInput} from "../assets/js/pin-input.mjs?v=d61848cf74";
-const API="https://magnet-sales-api.igdigori.workers.dev/";
 const KEY_STORAGE="magnet-dashboard-key";
 const PIN_STORAGE="magnet-repair-pin";
 const TAB_STORAGE="magnet-repair-active-tab";
@@ -9,7 +9,6 @@ const panels=[...document.querySelectorAll(".panel")];
 const authCard=document.querySelector("#auth-card");const repairTabs=document.querySelector("#repair-tabs");const repairWorkspace=document.querySelector("#repair-workspace");const logoutButton=document.querySelector("#repair-logout");
 const state={key:sessionStorage.getItem(KEY_STORAGE)||localStorage.getItem(KEY_STORAGE)||"",pin:sessionStorage.getItem(PIN_STORAGE)||localStorage.getItem(PIN_STORAGE)||"",editingId:"",tickets:[],selected:null,checking:false};
 const fields={clientName:"#client-name",clientPhone:"#client-phone",brand:"#brand",model:"#model",imei:"#imei",priceEstimate:"#price-estimate",issue:"#issue",serial:"#serial",accessories:"#accessories",condition:"#condition",unlockCode:"#unlock-code"};
-const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const fmtDate=value=>value?new Intl.DateTimeFormat("ro-MD",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Chisinau"}).format(new Date(value)):"—";
 const form=document.querySelector("#repair-form");const setKey=(key,remember)=>{sessionStorage.setItem(KEY_STORAGE,key);sessionStorage.setItem(PIN_STORAGE,state.pin);if(remember){localStorage.setItem(KEY_STORAGE,key);localStorage.setItem(PIN_STORAGE,state.pin)}else{localStorage.removeItem(KEY_STORAGE);localStorage.removeItem(PIN_STORAGE)}state.key=key};
 const setAccess=allowed=>{const hoursBox=document.querySelector("#repair-hours");if(hoursBox&&allowed)hoursBox.hidden=true;if(repairWorkspace)repairWorkspace.classList.toggle("is-authorized",allowed);if(repairTabs)repairTabs.hidden=!allowed;if(logoutButton)logoutButton.hidden=!allowed;panels.forEach(panel=>{if(!allowed){panel.hidden=true}else if(panel.dataset.panel==="add"&&panel.classList.contains("active"))panel.hidden=false});if(authCard){authCard.hidden=allowed;authCard.style.display=allowed?"none":""}};

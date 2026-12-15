@@ -1,13 +1,19 @@
-/* One PIN field for every page (Salariu, Reparații): 4 fixed boxes + show button, same size on phone and computer. */
-.pin-box,.repair-page .pin-box,body.team.repair-page .auth-card .pin-box{position:relative;display:flex!important;align-items:center;gap:8px;width:100%!important;max-width:none;justify-self:stretch;min-height:0!important;padding:6px!important;margin:0;box-sizing:border-box;border-radius:16px;border:1px solid var(--mg-line);background:var(--mg-bg);cursor:text}
+/* One PIN field for every page (Salariu, Reparații): 4 boxes + show button, as wide as the "Intră" button. */
+.pin-box{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:6px;box-sizing:border-box;border-radius:16px;border:1px solid var(--mg-line);background:var(--mg-bg);cursor:text}
 .pin-box:focus-within{outline:2px solid var(--mg-yellow);outline-offset:1px}
-.pin-box .pin-cells,.repair-page .pin-box .pin-cells{display:flex!important;gap:8px;flex:1 1 auto;min-width:0;pointer-events:none;grid-template-columns:none}
-.pin-box .pin-cells i,.repair-page .pin-box .pin-cells i,body.team.repair-page .auth-card .pin-cells i{flex:1 1 0!important;width:auto!important;min-width:44px;max-width:none!important;height:56px!important;min-height:0!important;box-sizing:border-box;border-radius:12px;background:var(--mg-panel-2);border:1px solid var(--mg-line);color:var(--mg-ink);display:grid;place-items:center;font-style:normal;font-size:24px;font-weight:800}
-.pin-box .pin-cells i.dig,.pin-box .pin-cells i.filled{border-color:var(--mg-yellow)}
-.pin-box .pin-cells i.cur{border-color:#ffd40088}
-.pin-box .pin-eye,.repair-page .pin-box .pin-eye,body.team.repair-page .auth-card .pin-eye{position:relative!important;inset:auto!important;transform:none!important;z-index:3;flex:0 0 44px;width:44px!important;height:44px!important;margin-left:4px;padding:0!important;border-radius:12px!important;border:1px solid var(--mg-line)!important;background:var(--mg-panel-2)!important;color:var(--mg-ink)!important;font-size:18px;font-weight:400;opacity:.8;cursor:pointer}
-.pin-box .pin-eye:hover{opacity:1}
-@media (max-width:340px){.pin-box .pin-cells i,.repair-page .pin-box .pin-cells i,body.team.repair-page .auth-card .pin-cells i{height:50px!important}}
-.pin-box .pin-cells i.dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--mg-ink)}
+.pin-box input{position:absolute;inset:0;z-index:2;width:100%;height:100%;opacity:0;font-size:16px;color:transparent;caret-color:transparent;border:0;background:none;cursor:text}
+.pin-box.shake{animation:pinShake .45s ease-in-out;border-color:var(--mg-down)}
+.pin-cells{display:flex;gap:8px;flex:1 1 auto;min-width:0;pointer-events:none}
+.pin-cells i{flex:1 1 0;min-width:44px;height:56px;box-sizing:border-box;border-radius:12px;background:var(--mg-panel-2);border:1px solid var(--mg-line);color:var(--mg-ink);display:grid;place-items:center;font-style:normal;font-size:24px;font-weight:800}
+.pin-box.shake .pin-cells i{border-color:#f8717199}
+.pin-cells i.dig,.pin-cells i.filled{border-color:var(--mg-yellow)}
+.pin-cells i.cur{border-color:#ffd40088}
+.pin-cells i.dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--mg-ink)}
+.pin-box.checking .pin-cells i.dot::after{animation:pinPulse .8s ease-in-out infinite}
 .pin-box:focus-within .pin-cells i.cur::after{content:"";width:2px;height:22px;background:var(--mg-yellow);animation:pinBlink 1s steps(1) infinite}
+.pin-box .pin-eye{position:relative;z-index:3;flex:0 0 44px;width:44px;height:44px;margin-left:4px;padding:0;border-radius:12px;border:1px solid var(--mg-line);background:var(--mg-panel-2);color:var(--mg-ink);font-size:18px;opacity:.8;cursor:pointer}
+.pin-box .pin-eye:hover{opacity:1}
 @keyframes pinBlink{50%{opacity:0}}
+@keyframes pinShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes pinPulse{50%{opacity:.35}}
+@media (max-width:340px){.pin-cells i{height:50px}}

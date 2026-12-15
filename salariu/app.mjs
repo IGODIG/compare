@@ -1,11 +1,11 @@
+import {API as BASE_API, esc} from "../assets/js/common.mjs?v=9f1f5c4c0e";
 import {setupPinInput} from "../assets/js/pin-input.mjs?v=d61848cf74";
-import {storeHours} from "../assets/js/store-hours.mjs?v=3dca48943d";
+import {storeHours} from "../assets/js/store-hours.mjs?v=248a2114f4";
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
-const API = "https://magnet-sales-api.igdigori.workers.dev/?action=salary";
+const API = BASE_API + "?action=salary";
 const REFRESH_MS = 60_000;
 const $ = (s) => document.querySelector(s);
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lei = (v) => Math.round(Number(v) || 0).toLocaleString("ro-MD") + " L";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 

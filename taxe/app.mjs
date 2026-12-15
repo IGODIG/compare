@@ -1,4 +1,5 @@
-const API="https://magnet-sales-api.igdigori.workers.dev/",KEY="magnet-dashboard-key";
+import {API} from "../assets/js/common.mjs?v=9f1f5c4c0e";
+const KEY="magnet-dashboard-key";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const key=()=>localStorage.getItem(KEY)||sessionStorage.getItem(KEY)||"";
 async function api(params={},body){const u=new URL(API);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u,{method:body?"POST":"GET",headers:{"Accept":"application/json","X-Dashboard-Key":key(),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Eroare "+r.status);return d}
