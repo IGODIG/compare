@@ -861,6 +861,17 @@ async function bonusConfig(env) {
     amount: Number(c?.amount ?? BONUS_DEFAULT.amount) || 0,
   };
 }
+// Prețuri service: the cost of each part (extra.md, level G), only for a logged-in team member.
+// The public page (servicii/preturi.json) holds only client prices; costs live only in D1.
+async function handleServiceCosts(env) {
+  if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS service_costs (id INTEGER PRIMARY KEY, cost REAL NOT NULL)').run();
+  const { results } = await env.DB.prepare('SELECT id, cost FROM service_costs').all();
+  const costs = {};
+  for (const r of results || []) costs[r.id] = r.cost;
+  return json({ costs });
+}
+
 async function handleBonusSettings(request, env) {
   if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
   if (request.method === 'POST') {
@@ -2066,6 +2077,7 @@ async function handle(request, env) {
   if (url.searchParams.get('action') === 'bonus') return handleBonusSettings(request, env);
   if (url.searchParams.get('action') === 'staff-pins') return handleStaffPins(request, env);
   if (url.searchParams.get('action') === 'staff') return handleStaff(request, env);
+  if (url.searchParams.get('action') === 'service-costs') return handleServiceCosts(env);
   if (url.searchParams.get('action') === 'telegram-summary') {
     try {
       await sendDailySummary(env);

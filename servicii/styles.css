@@ -1,0 +1,235 @@
+/* Prețuri service: same dark team look as Salariu and Reparații. */
+.svc {
+  width: min(860px, 100% - 32px);
+  margin: 0 auto;
+  padding: 22px 0 60px;
+}
+.svc h1 {
+  margin: 4px 0 6px;
+  font-size: clamp(26px, 4vw, 34px);
+  letter-spacing: -0.02em;
+}
+.svc-lead {
+  margin: 0 0 18px;
+  color: var(--mg-muted);
+}
+.svc-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  min-height: 52px;
+  border: 1px solid var(--mg-line-2);
+  border-radius: 14px;
+  background: var(--mg-panel);
+  color: var(--mg-muted);
+}
+.svc-search:focus-within {
+  border-color: var(--mg-yellow);
+}
+.svc-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--mg-ink);
+  font: inherit;
+  font-size: 16px;
+}
+.svc-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.svc-row::-webkit-scrollbar {
+  display: none;
+}
+.svc-chip {
+  flex: none;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid var(--mg-line-2);
+  border-radius: 999px;
+  background: var(--mg-panel);
+  color: var(--mg-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.svc-chip[aria-pressed='true'] {
+  border-color: var(--mg-yellow);
+  background: var(--mg-yellow);
+  color: #121315;
+}
+.svc-series .svc-chip {
+  min-height: 36px;
+  font-size: 13px;
+}
+.svc-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 18px;
+  padding: 5px;
+  border: 1px solid var(--mg-line);
+  border-radius: 14px;
+  background: var(--mg-panel);
+}
+.svc-tab {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mg-soft);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.svc-tab[aria-selected='true'] {
+  background: var(--mg-panel-2);
+  color: var(--mg-ink);
+  box-shadow: inset 0 -2px 0 var(--mg-yellow);
+}
+.svc-quality .svc-chip {
+  min-height: 34px;
+  font-size: 13px;
+}
+.svc-count {
+  margin: 18px 0 10px;
+  color: var(--mg-muted);
+  font-size: 14px;
+}
+.svc-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--mg-line);
+  border-radius: 14px;
+  background: var(--mg-panel);
+}
+.svc-name {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.svc-name b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.svc-q {
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mg-panel-2);
+  color: var(--mg-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.svc-q.is-orig {
+  background: color-mix(in srgb, var(--mg-up) 18%, transparent);
+  color: var(--mg-up);
+}
+.svc-price {
+  flex: none;
+  color: var(--mg-yellow);
+  font-size: 20px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.svc-foot {
+  margin-top: 22px;
+  color: var(--mg-muted);
+  font-size: 12px;
+}
+
+.svc-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--mg-line-2);
+  border-radius: 14px;
+  color: var(--mg-muted);
+  font-size: 14px;
+}
+.svc-cost.is-on {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--mg-yellow) 45%, transparent);
+}
+.svc-cost p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.svc-cost-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--mg-line-2);
+  border-radius: 999px;
+  background: var(--mg-panel-2);
+  color: var(--mg-ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.svc-cost-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.svc-cost-form[hidden] {
+  display: none;
+}
+.svc-cost-form input[type='password'] {
+  flex: 1 1 220px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--mg-line-2);
+  border-radius: 12px;
+  background: var(--mg-panel);
+  color: var(--mg-ink);
+  font: inherit;
+  font-size: 16px;
+}
+.svc-cost-remember {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.svc-cost-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--mg-down, #ff6b6b);
+}
+.svc-cost-error:empty {
+  display: none;
+}
+.svc-prices {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 2px;
+}
+.svc-part {
+  color: var(--mg-muted);
+  font-size: 13px;
+  font-weight: 700;
+}

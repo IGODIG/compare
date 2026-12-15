@@ -263,3 +263,15 @@ test('SMS to the client goes through sms.md with the status, once a minute at mo
     globalThis.fetch = realFetch;
   }
 });
+
+test('service part costs are given only with the dashboard password', async () => {
+  const { env, call } = await makeEnv();
+  assert.equal((await call({ action: 'service-costs' })).status, 401);
+  assert.equal((await call({ action: 'service-costs' }, { headers: { 'X-Dashboard-Key': 'gresit' } })).status, 401);
+  const empty = await call({ action: 'service-costs' }, { headers: { 'X-Dashboard-Key': 'parola-test' } });
+  assert.deepEqual(await empty.json(), { costs: {} });
+  env.DB.raw.exec('INSERT INTO service_costs (id, cost) VALUES (28310, 1889.6), (235, 148.4)');
+  const r = await call({ action: 'service-costs' }, { headers: { 'X-Dashboard-Key': 'parola-test' } });
+  assert.equal(r.status, 200);
+  assert.deepEqual((await r.json()).costs, { 235: 148.4, 28310: 1889.6 });
+});
