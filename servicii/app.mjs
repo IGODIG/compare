@@ -45,6 +45,41 @@ function iphoneModel(name) {
   return { series: m[1].toUpperCase() === 'SE' ? 'SE' : m[1], variant: v };
 }
 
+// Which phone a part is for, so the variants of one model can be shown together.
+const VARIANT_NAMES = { '': '', mini: ' mini', plus: ' Plus', pro: ' Pro', promax: ' Pro Max' };
+const STOP = new RegExp(
+  '\\b(?:black|white|blue|green|gold|silver|gray|grey|graphite|purple|pink|red|yellow|violet|lavender|mint|cream|navy|' +
+    'lime|midnight|starlight|titanium|orange|bronze|phantom|aura|cosmic|mystic|onyx|teal|coral|with frame|n f|original|' +
+    'service pack|oled|incell|in cell|tft|amoled|premium|packing|aaa+|aa|soft|hard|gx|jk|zy|\\d{3,5}mah)\\b'
+);
+function modelOf(brand, name, iphone) {
+  if (iphone) {
+    const label = 'iPhone ' + iphone.series + VARIANT_NAMES[iphone.variant];
+    return { key: label.toLowerCase(), label };
+  }
+  let s = String(name)
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace('n/f', 'n f');
+  const stop = s.search(STOP);
+  if (stop > 0) s = s.slice(0, stop);
+  s = s.replace(/^\s*(?:for\s+)?(?:apple|samsung|xiaomi|battery|cover)\s+/, '').split('/')[0];
+  s = s
+    .replace(/[^a-z0-9+ ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s) return { key: 'piece:' + name, label: name };
+  let label = s
+    .split(' ')
+    .map((t) => (/\d/.test(t) && t.length <= 5 ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1)))
+    .join(' ');
+  label = label.replace(/\bIphone\b/g, 'iPhone');
+  if (brand === 'Samsung') label = 'Samsung ' + label;
+  else if (brand === 'Oppo / Realme' && !/^(oppo|realme)\b/i.test(label)) label = 'Oppo / Realme ' + label;
+  else if (brand === 'Xiaomi' && !/^(redmi|poco|mi|black)\b/i.test(label)) label = 'Xiaomi ' + label;
+  return { key: s, label };
+}
+
 function visible() {
   const tokens = norm(state.q).split(' ').filter(Boolean);
   return items.filter((it) => {
@@ -63,6 +98,17 @@ function visible() {
 
 const chip = (group, value, label, on) =>
   `<button type="button" class="svc-chip" data-${group}="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
+
+const itemHtml = (it) => `<li class="svc-item">
+  <div class="svc-name"><b>${esc(it.n)}</b><span class="svc-q ${it.q === 'Compatibil' ? '' : 'is-orig'}">${esc(it.q)}</span></div>
+  <div class="svc-prices"><strong class="svc-price">${money(it.p)}</strong>${
+    costs && costs[it.id] != null
+      ? `<span class="svc-part">Piesa: ${money(Math.round(costs[it.id]))}</span>`
+      : costs
+        ? '<span class="svc-part">Piesa: —</span>'
+        : ''
+  }</div>
+</li>`;
 
 function render() {
   const searching = norm(state.q) !== '';
@@ -91,23 +137,30 @@ function render() {
   const list = visible().sort((a, b) => a.p - b.p);
   const what = SERVICES.find(([k]) => k === state.service)[1].toLowerCase();
   $('count').textContent = list.length
-    ? `${list.length} ${list.length === 1 ? 'variantă' : 'variante'} de ${what}, de la ${money(list[0].p)}`
+    ? `${list.length} ${list.length === 1 ? 'variantă' : 'variante'} de ${what}, de la ${money(list[0].p)}.` +
+      (list.length > 1 && !(state.series && state.variant !== null) ? ' Apasă pe model ca să vezi variantele.' : '')
     : searching
       ? 'Nu am găsit piesa. Încearcă doar numărul modelului (ex: „13 pro”, „a54”).'
       : 'Alege seria telefonului.';
-  $('list').innerHTML = list
-    .slice(0, 150)
-    .map(
-      (it) => `<li class="svc-item">
-  <div class="svc-name"><b>${esc(it.n)}</b><span class="svc-q ${it.q === 'Compatibil' ? '' : 'is-orig'}">${esc(it.q)}</span></div>
-  <div class="svc-prices"><strong class="svc-price">${money(it.p)}</strong>${
-    costs && costs[it.id] != null
-      ? `<span class="svc-part">Piesa: ${money(Math.round(costs[it.id]))}</span>`
-      : costs
-        ? '<span class="svc-part">Piesa: —</span>'
-        : ''
-  }</div>
-</li>`
+  // One row per phone model; a model with several variants opens to show them all.
+  const groups = new Map();
+  for (const it of list) {
+    const k = it.b + '|' + it.group.key;
+    if (!groups.has(k)) groups.set(k, { label: it.group.label, items: [] });
+    groups.get(k).items.push(it);
+  }
+  const shown = [...groups.values()].slice(0, 150);
+  const openAll = shown.length === 1;
+  $('list').innerHTML = shown
+    .map((g) =>
+      g.items.length === 1
+        ? itemHtml(g.items[0])
+        : `<li class="svc-group"><details${openAll ? ' open' : ''}>
+  <summary><span class="svc-group-name"><b>${esc(g.label)}</b><span class="svc-group-n">${g.items.length} variante</span></span>
+  <span class="svc-group-from"><small>de la</small><strong>${money(g.items[0].p)}</strong></span>
+  <svg class="svc-group-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <ol class="svc-list svc-sub">${g.items.map(itemHtml).join('')}</ol>
+</details></li>`
     )
     .join('');
   $('foot').textContent = `Prețuri actualizate pe ${meta.updated || '—'}.`;
@@ -157,6 +210,7 @@ try {
     key: norm(brand + ' ' + n),
     model: brand === 'Apple' ? iphoneModel(n) : null,
   }));
+  for (const it of items) it.group = modelOf(it.b, it.n, it.model);
   render();
 } catch (_) {
   $('count').textContent = 'Nu am putut încărca prețurile. Reîncarcă pagina.';

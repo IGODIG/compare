@@ -414,3 +414,77 @@
     margin-top: 0;
   }
 }
+
+/* a phone model with several variants: one row that opens */
+.svc-group details {
+  border: 1px solid var(--mg-line);
+  border-radius: 14px;
+  background: var(--mg-panel);
+}
+.svc-group details[open] {
+  border-color: var(--mg-line-2);
+}
+.svc-group summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.svc-group summary::-webkit-details-marker {
+  display: none;
+}
+.svc-group summary:focus-visible {
+  outline: 2px solid var(--mg-yellow);
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+.svc-group-name {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+.svc-group-name b {
+  font-size: 16px;
+}
+.svc-group-n {
+  color: var(--mg-muted);
+  font-size: 13px;
+}
+.svc-group-from {
+  display: grid;
+  justify-items: end;
+  flex: none;
+  line-height: 1.1;
+}
+.svc-group-from small {
+  color: var(--mg-muted);
+  font-size: 12px;
+}
+.svc-group-from strong {
+  color: var(--mg-yellow);
+  font-size: 20px;
+  font-weight: 800;
+}
+.svc-group-arrow {
+  flex: none;
+  color: var(--mg-muted);
+  transition: transform 0.2s ease;
+}
+.svc-group details[open] .svc-group-arrow {
+  transform: rotate(180deg);
+}
+.svc-sub {
+  padding: 0 8px 8px;
+}
+.svc-sub .svc-item {
+  background: var(--mg-panel-2);
+  border-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .svc-group-arrow {
+    transition: none;
+  }
+}
