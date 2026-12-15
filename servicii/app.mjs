@@ -81,6 +81,7 @@ function render() {
     chip('variant', 'all', 'Toate', state.variant === null) +
     variantsHere.map(([v, l]) => chip('variant', v, l, state.variant === v)).join('');
 
+  $('art').dataset.active = state.service;
   $('tabs').innerHTML = SERVICES.map(
     ([k, l]) =>
       `<button type="button" role="tab" class="svc-tab" data-service="${k}" aria-selected="${state.service === k}">${l}</button>`
@@ -111,6 +112,14 @@ function render() {
     .join('');
   $('foot').textContent = `Prețuri actualizate pe ${meta.updated || '—'}.`;
 }
+
+// Tapping a layer of the drawn phone picks that repair, like the tabs.
+$('art').addEventListener('click', (e) => {
+  const layer = e.target.closest('.svc-layer');
+  if (!layer) return;
+  state.service = layer.dataset.service;
+  render();
+});
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');

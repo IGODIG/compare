@@ -4,6 +4,87 @@
   margin: 0 auto;
   padding: 22px 0 60px;
 }
+.svc-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.svc-hero-text {
+  flex: 1;
+  min-width: 0;
+}
+.svc-hero .svc-lead {
+  margin-bottom: 0;
+}
+/* the phone taken apart: back cover, battery, screen; the chosen repair lights up */
+.svc-art {
+  flex: none;
+  width: 116px;
+  height: auto;
+  overflow: visible;
+}
+.svc-layer {
+  cursor: pointer;
+  transition: transform 0.25s ease;
+}
+.svc-layer-body {
+  fill: var(--mg-panel-2);
+  stroke: var(--mg-line-2);
+  stroke-width: 2;
+  transition: fill 0.25s ease, stroke 0.25s ease;
+}
+.svc-layer-detail,
+.svc-layer-screen {
+  fill: none;
+  stroke: var(--mg-line-2);
+  stroke-width: 2;
+}
+.svc-layer-screen {
+  fill: var(--mg-bg);
+}
+.svc-layer-dot,
+.svc-layer-mark {
+  fill: var(--mg-line-2);
+}
+.svc-layer-glare {
+  fill: none;
+  stroke: var(--mg-line-2);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.svc-art[data-active='lcd'] .svc-layer[data-service='lcd'],
+.svc-art[data-active='bat'] .svc-layer[data-service='bat'],
+.svc-art[data-active='cov'] .svc-layer[data-service='cov'] {
+  transform: translate(-6px, -6px);
+}
+.svc-art[data-active='lcd'] [data-service='lcd'] .svc-layer-body,
+.svc-art[data-active='bat'] [data-service='bat'] .svc-layer-body,
+.svc-art[data-active='cov'] [data-service='cov'] .svc-layer-body {
+  fill: color-mix(in srgb, var(--mg-yellow) 22%, var(--mg-panel-2));
+  stroke: var(--mg-yellow);
+}
+.svc-art[data-active='lcd'] [data-service='lcd'] :is(.svc-layer-detail, .svc-layer-screen, .svc-layer-glare),
+.svc-art[data-active='bat'] [data-service='bat'] :is(.svc-layer-detail, .svc-layer-glare),
+.svc-art[data-active='cov'] [data-service='cov'] .svc-layer-detail {
+  stroke: var(--mg-yellow);
+}
+.svc-art[data-active='lcd'] [data-service='lcd'] :is(.svc-layer-dot, .svc-layer-mark),
+.svc-art[data-active='bat'] [data-service='bat'] :is(.svc-layer-dot, .svc-layer-mark),
+.svc-art[data-active='cov'] [data-service='cov'] :is(.svc-layer-dot, .svc-layer-mark) {
+  fill: var(--mg-yellow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .svc-layer,
+  .svc-layer-body {
+    transition: none;
+  }
+}
+@media (min-width: 700px) {
+  .svc-art {
+    width: 190px;
+  }
+}
 .svc h1 {
   margin: 4px 0 6px;
   font-size: clamp(26px, 4vw, 34px);
