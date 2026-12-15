@@ -186,7 +186,7 @@ function render() {
   <summary><span class="svc-group-name"><b>${esc(g.label)}</b><span class="svc-group-n${
     one && g.items[0].q !== 'Compatibil' ? ' is-orig' : ''
   }">${esc(sub)}</span></span>
-  <span class="svc-group-from">${one ? '' : '<small>de la</small>'}<strong>${money(g.items[0].p)}</strong></span>
+  <span class="svc-group-from">${one ? '<small>preț</small>' : '<small>de la</small>'}<strong>${money(g.items[0].p)}</strong></span>
   <svg class="svc-group-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
   <ol class="svc-list svc-sub">${g.items.map((it) => itemHtml(it)).join('')}</ol>
 </details></li>`;
