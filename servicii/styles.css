@@ -48,6 +48,11 @@
 .svc-row[hidden] {
   display: none;
 }
+.svc-row {
+  /* a soft edge shows that the row scrolls sideways */
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  padding-right: 24px;
+}
 .svc-row::-webkit-scrollbar {
   display: none;
 }
@@ -235,4 +240,42 @@
   color: var(--mg-muted);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* PC: filters in a column on the left that stays in place, results on the right */
+@media (min-width: 1000px) {
+  .svc {
+    width: min(1180px, 100% - 64px);
+  }
+  .svc-layout {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .svc-filters {
+    position: sticky;
+    top: 16px;
+    padding: 16px;
+    border: 1px solid var(--mg-line);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--mg-panel) 55%, transparent);
+  }
+  .svc-filters .svc-row {
+    flex-wrap: wrap;
+    overflow: visible;
+    mask-image: none;
+    padding-right: 0;
+  }
+  .svc-filters .svc-tabs {
+    margin-top: 16px;
+  }
+  .svc-filters .svc-tab {
+    padding: 0 6px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .svc-results .svc-count {
+    margin-top: 0;
+  }
 }

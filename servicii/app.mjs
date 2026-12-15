@@ -8,7 +8,7 @@ const SERVICES = [
   ['bat', 'Baterie'],
   ['cov', 'Capac spate'],
 ];
-const BRANDS = ['Apple', 'Samsung', 'Xiaomi', 'Oppo / Realme', 'Realme'];
+const BRANDS = ['Apple', 'Samsung', 'Xiaomi', 'Oppo / Realme'];
 const SERIES = ['SE', '11', '12', '13', '14', '15', '16', '17'];
 const VARIANTS = [
   ['', 'Simplu'],
@@ -138,15 +138,15 @@ $('q').addEventListener('input', (e) => {
 try {
   const data = await (await fetch('./preturi.json')).json();
   meta = data.meta;
-  items = data.items.map(([c, b, n, q, p, id]) => ({
+  items = data.items.map(([c, brand, n, q, p, id]) => ({
     c,
-    b,
+    b: brand === 'Realme' ? 'Oppo / Realme' : brand, // Realme batteries go with Oppo / Realme screens and covers
     n,
     q,
     p,
     id,
-    key: norm(b + ' ' + n),
-    model: b === 'Apple' ? iphoneModel(n) : null,
+    key: norm(brand + ' ' + n),
+    model: brand === 'Apple' ? iphoneModel(n) : null,
   }));
   render();
 } catch (_) {

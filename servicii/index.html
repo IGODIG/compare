@@ -10,7 +10,7 @@
 <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/base.css?v=dc4b19f544">
 <link rel="stylesheet" href="../assets/css/team.css?v=ad7113b92e">
-<link rel="stylesheet" href="./styles.css?v=c495c56fc6">
+<link rel="stylesheet" href="./styles.css?v=c80f9e1c75">
 </head>
 <body class="team">
 <header class="team-top">
@@ -34,6 +34,8 @@
     </form>
   </section>
 
+  <div class="svc-layout">
+  <div class="svc-filters">
   <label class="svc-search">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Caută modelul: iPhone 13 Pro, A54, Note 12…" aria-label="Caută modelul" autocomplete="off">
@@ -46,10 +48,14 @@
   <div class="svc-tabs" role="tablist" aria-label="Reparația" id="tabs"></div>
   <div class="svc-row svc-quality" role="group" aria-label="Calitatea piesei" id="quality"></div>
 
+  </div>
+  <div class="svc-results">
   <p class="svc-count" id="count" aria-live="polite"></p>
   <ol class="svc-list" id="list"></ol>
   <p class="svc-foot" id="foot"></p>
+  </div>
+  </div>
 </main>
-<script type="module" src="./app.mjs?v=bf7c2be654"></script>
+<script type="module" src="./app.mjs?v=49a9b8a8c2"></script>
 </body>
 </html>
