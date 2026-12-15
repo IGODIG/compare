@@ -14,3 +14,5 @@ desktop.ini
 *.tmp
 *.log
 index-complet.html
+
+node_modules/

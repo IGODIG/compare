@@ -12,8 +12,25 @@ import {
 } from '../src/matching.mjs';
 
 function phone(brand, overrides = {}) {
-  const model = [brand, 'Test model', 2025, 6.5, 150, 70, 'Pe ecran', -1,
-    null, null, [], '2026-11-27', null, null, 'Global', null, 'plat'];
+  const model = [
+    brand,
+    'Test model',
+    2025,
+    6.5,
+    150,
+    70,
+    'Pe ecran',
+    -1,
+    null,
+    null,
+    [],
+    '2026-11-27',
+    null,
+    null,
+    'Global',
+    null,
+    'plat',
+  ];
   return Object.assign(model, overrides);
 }
 
@@ -45,8 +62,14 @@ test('safe suggestions exclude candidates outside dimensions or camera rules', (
   const closeXiaomi = phone('Xiaomi', { ix: 2, 4: 151, 5: 70.5 });
   const wrongCamera = phone('Samsung', { ix: 3, 6: 'Picătură' });
   const tooLarge = phone('Samsung', { ix: 4, 4: 158 });
-  assert.deepEqual(safeCandidates(base, [wrongCamera, tooLarge, closeXiaomi, closeSamsung]).map(model => model.ix), [1, 2]);
-  assert.deepEqual(safeCandidates(base, [closeSamsung, closeXiaomi], new Set([1])).map(model => model.ix), [2]);
+  assert.deepEqual(
+    safeCandidates(base, [wrongCamera, tooLarge, closeXiaomi, closeSamsung]).map((model) => model.ix),
+    [1, 2]
+  );
+  assert.deepEqual(
+    safeCandidates(base, [closeSamsung, closeXiaomi], new Set([1])).map((model) => model.ix),
+    [2]
+  );
 });
 
 test('curvature conflict blocks a probable match when both values are known', () => {
@@ -63,9 +86,18 @@ test('candidate ordering prioritizes Samsung, then Xiaomi, then closeness', () =
     phone('Xiaomi', { 4: 150.02 }),
   ];
   const sorted = sortCandidates(models[0], [[1], [2], [3], [0]], models);
-  assert.deepEqual(sorted.map(([index]) => index), [3, 2, 1, 0]);
-  assert.deepEqual(sortCandidates(models[2], [[0], [1], [3]], models).map(([index]) => index), [3, 1, 0]);
-  assert.deepEqual(sortCandidates(models[1], [[0], [2], [3], [4]], models).map(([index]) => index), [4, 2, 3, 0]);
+  assert.deepEqual(
+    sorted.map(([index]) => index),
+    [3, 2, 1, 0]
+  );
+  assert.deepEqual(
+    sortCandidates(models[2], [[0], [1], [3]], models).map(([index]) => index),
+    [3, 1, 0]
+  );
+  assert.deepEqual(
+    sortCandidates(models[1], [[0], [2], [3], [4]], models).map(([index]) => index),
+    [4, 2, 3, 0]
+  );
 });
 
 test('Samsung model-code search accepts exact and partial codes', () => {
@@ -74,7 +106,6 @@ test('Samsung model-code search accepts exact and partial codes', () => {
   assert.ok(modelCodeScore(codes, ['g988']) > 0);
   assert.equal(modelCodeScore(codes, ['a13']), -1);
 });
-
 
 test('search normalizes model text and keeps codes separate', () => {
   assert.equal(normalizeQuery('Samsung Galaxy A13'), 'samsung galaxy a13');

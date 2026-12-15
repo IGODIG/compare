@@ -26,6 +26,15 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install lint and format tools
+        run: npm ci
+
+      - name: Lint JavaScript (undeclared names and similar crashes)
+        run: npm run -s lint
+
+      - name: Check JavaScript formatting
+        run: npm run -s format:check
+
       - name: Validate data, stable references, and assets
         run: python scripts/validate_project.py
 

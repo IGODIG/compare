@@ -1,4 +1,10 @@
-export const normalizeQuery = value => String(value).toLowerCase().replace(/plus/g, '+').replace(/galaxy|redmi|xiaomi|samsung|apple|iphone|poco/g, match => ' ' + match + ' ').replace(/[^a-z0-9+]+/g, ' ').trim();
+export const normalizeQuery = (value) =>
+  String(value)
+    .toLowerCase()
+    .replace(/plus/g, '+')
+    .replace(/galaxy|redmi|xiaomi|samsung|apple|iphone|poco/g, (match) => ' ' + match + ' ')
+    .replace(/[^a-z0-9+]+/g, ' ')
+    .trim();
 
 function editDistance(left, right, max) {
   if (Math.abs(left.length - right.length) > max) return max + 1;
@@ -7,7 +13,11 @@ function editDistance(left, right, max) {
     const current = [i];
     let rowMinimum = i;
     for (let j = 1; j <= right.length; j++) {
-      current[j] = Math.min(current[j - 1] + 1, previous[j] + 1, previous[j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1));
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1)
+      );
       rowMinimum = Math.min(rowMinimum, current[j]);
     }
     if (rowMinimum > max) return max + 1;
@@ -38,7 +48,8 @@ export function scoreModel(model, tokens) {
     score += bestDistance === 1 ? 1.5 : 0.8;
   }
   const query = tokens.join('');
-  const aliases = model[1].split(' / ').map(part => normalizeQuery(`${model[0]} ${part}`).replace(/ /g, ''));
-  if (aliases.some(alias => alias === query || alias.endsWith(query) || alias.replace(/[45]g$/, '').endsWith(query))) score += 10;
+  const aliases = model[1].split(' / ').map((part) => normalizeQuery(`${model[0]} ${part}`).replace(/ /g, ''));
+  if (aliases.some((alias) => alias === query || alias.endsWith(query) || alias.replace(/[45]g$/, '').endsWith(query)))
+    score += 10;
   return score - model[1].length / 400;
 }

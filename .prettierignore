@@ -1,0 +1,7 @@
+# Only JavaScript is formatted; data, HTML, CSS and generated files are left as they are.
+*.json
+*.html
+*.css
+*.md
+assets/phones/
+index-complet.html

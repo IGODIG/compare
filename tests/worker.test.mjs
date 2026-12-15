@@ -1,183 +1,265 @@
 // Worker tests against an in-memory SQLite database that behaves like D1.
 // Run: node --test tests/worker.test.mjs
-import test from "node:test";
-import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 
-import { readFileSync } from "node:fs";
-const SCHEMA = readFileSync(new URL("../worker/migrations/0001_sales.sql", import.meta.url), "utf8");
+import { readFileSync } from 'node:fs';
+const SCHEMA = readFileSync(new URL('../worker/migrations/0001_sales.sql', import.meta.url), 'utf8');
 
 function fakeD1() {
-  const db = new DatabaseSync(":memory:");
+  const db = new DatabaseSync(':memory:');
   db.exec(SCHEMA);
   const wrap = (sql, args = []) => ({
     bind: (...a) => wrap(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
-    run: async () => { db.prepare(sql).run(...args); return { success: true }; },
-    _exec: () => db.prepare(sql).run(...args)
+    run: async () => {
+      db.prepare(sql).run(...args);
+      return { success: true };
+    },
+    _exec: () => db.prepare(sql).run(...args),
   });
   return {
     raw: db,
-    prepare: sql => wrap(sql),
-    batch: async stmts => { db.exec("BEGIN"); try { stmts.forEach(s => s._exec()); db.exec("COMMIT"); } catch (e) { db.exec("ROLLBACK"); throw e; } return []; }
+    prepare: (sql) => wrap(sql),
+    batch: async (stmts) => {
+      db.exec('BEGIN');
+      try {
+        stmts.forEach((s) => s._exec());
+        db.exec('COMMIT');
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+      return [];
+    },
   };
 }
 
-const API = "https://magnet-sales-api.igdigori.workers.dev/";
+const API = 'https://magnet-sales-api.igdigori.workers.dev/';
 async function makeEnv() {
-  const env = { DB: fakeD1(), DASHBOARD_ACCESS_KEY: "parola-test", CLOUDSHOP_API_TOKEN: "x" };
+  const env = { DB: fakeD1(), DASHBOARD_ACCESS_KEY: 'parola-test', CLOUDSHOP_API_TOKEN: 'x' };
   // a fresh module per test = a fresh Worker isolate (per-isolate caches start empty)
-  const worker = (await import("../worker/worker.js?isolate=" + Math.random())).default;
+  const worker = (await import('../worker/worker.js?isolate=' + Math.random())).default;
   // one consultant with PIN 1234
-  const staff = [{ code: "M", name: "Masha", role: "junior", stores: ["MAGNET 2"], cloudshop: "MASHA" }];
-  const call = (params, init = {}, ip = "1.1.1.1") => worker.fetch(new Request(API + "?" + new URLSearchParams(params), {
-    ...init, headers: { "CF-Connecting-IP": ip, Origin: "https://igodig.github.io", ...(init.headers || {}) }
-  }), env);
-  await call({ action: "staff" }, { method: "POST", headers: { "X-Dashboard-Key": "parola-test", "Content-Type": "application/json" }, body: JSON.stringify({ staff }) });
-  const r = await call({ action: "staff-pins" }, { method: "POST", headers: { "X-Dashboard-Key": "parola-test", "Content-Type": "application/json" }, body: JSON.stringify({ code: "M", pin: "1234" }) });
+  const staff = [{ code: 'M', name: 'Masha', role: 'junior', stores: ['MAGNET 2'], cloudshop: 'MASHA' }];
+  const call = (params, init = {}, ip = '1.1.1.1') =>
+    worker.fetch(
+      new Request(API + '?' + new URLSearchParams(params), {
+        ...init,
+        headers: { 'CF-Connecting-IP': ip, Origin: 'https://igodig.github.io', ...(init.headers || {}) },
+      }),
+      env
+    );
+  await call(
+    { action: 'staff' },
+    {
+      method: 'POST',
+      headers: { 'X-Dashboard-Key': 'parola-test', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ staff }),
+    }
+  );
+  const r = await call(
+    { action: 'staff-pins' },
+    {
+      method: 'POST',
+      headers: { 'X-Dashboard-Key': 'parola-test', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'M', pin: '1234' }),
+    }
+  );
   assert.equal(r.status, 200, await r.clone().text());
   return { env, call, worker };
 }
 
-test("5 wrong PINs lock the IP for an hour; other IPs still work", async () => {
+test('5 wrong PINs lock the IP for an hour; other IPs still work', async () => {
   const { call } = await makeEnv();
   for (let i = 0; i < 4; i++) {
-    const r = await call({ action: "repairs" }, { headers: { "X-Staff-Pin": "0000" } });
+    const r = await call({ action: 'repairs' }, { headers: { 'X-Staff-Pin': '0000' } });
     assert.equal(r.status, 401);
   }
-  const fifth = await call({ action: "repairs" }, { headers: { "X-Staff-Pin": "0000" } });
+  const fifth = await call({ action: 'repairs' }, { headers: { 'X-Staff-Pin': '0000' } });
   assert.equal(fifth.status, 429);
   assert.match((await fifth.json()).error, /60 minute/);
   // even the right PIN is refused while locked
-  assert.equal((await call({ action: "repairs" }, { headers: { "X-Staff-Pin": "1234" } })).status, 429);
+  assert.equal((await call({ action: 'repairs' }, { headers: { 'X-Staff-Pin': '1234' } })).status, 429);
   // another IP is not affected
-  assert.equal((await call({ action: "repairs" }, { headers: { "X-Staff-Pin": "1234" } }, "2.2.2.2")).status, 200);
+  assert.equal((await call({ action: 'repairs' }, { headers: { 'X-Staff-Pin': '1234' } }, '2.2.2.2')).status, 200);
 });
 
-test("salary page shows the lock message after 5 wrong PINs", async () => {
+test('salary page shows the lock message after 5 wrong PINs', async () => {
   const { call } = await makeEnv();
   let body;
-  for (let i = 0; i < 5; i++) body = await (await call({ action: "salary" }, { headers: { "X-Staff-Pin": "9999" } })).json();
+  for (let i = 0; i < 5; i++)
+    body = await (await call({ action: 'salary' }, { headers: { 'X-Staff-Pin': '9999' } })).json();
   assert.equal(body.locked, true);
   assert.match(body.pinError, /Prea multe încercări/);
 });
 
-test("5 wrong dashboard passwords lock the IP", async () => {
+test('5 wrong dashboard passwords lock the IP', async () => {
   const { call } = await makeEnv();
-  for (let i = 0; i < 4; i++) assert.equal((await call({ action: "goals" }, { headers: { "X-Dashboard-Key": "gresit" } })).status, 401);
-  assert.equal((await call({ action: "goals" }, { headers: { "X-Dashboard-Key": "gresit" } })).status, 429);
-  assert.equal((await call({ action: "goals" }, { headers: { "X-Dashboard-Key": "parola-test" } })).status, 429);
+  for (let i = 0; i < 4; i++)
+    assert.equal((await call({ action: 'goals' }, { headers: { 'X-Dashboard-Key': 'gresit' } })).status, 401);
+  assert.equal((await call({ action: 'goals' }, { headers: { 'X-Dashboard-Key': 'gresit' } })).status, 429);
+  assert.equal((await call({ action: 'goals' }, { headers: { 'X-Dashboard-Key': 'parola-test' } })).status, 429);
 });
 
-test("a correct PIN clears earlier mistakes", async () => {
+test('a correct PIN clears earlier mistakes', async () => {
   const { call } = await makeEnv();
-  for (let i = 0; i < 4; i++) await call({ action: "repairs" }, { headers: { "X-Staff-Pin": "0000" } });
-  assert.equal((await call({ action: "repairs" }, { headers: { "X-Staff-Pin": "1234" } })).status, 200);
-  for (let i = 0; i < 4; i++) assert.equal((await call({ action: "repairs" }, { headers: { "X-Staff-Pin": "0000" } })).status, 401);
+  for (let i = 0; i < 4; i++) await call({ action: 'repairs' }, { headers: { 'X-Staff-Pin': '0000' } });
+  assert.equal((await call({ action: 'repairs' }, { headers: { 'X-Staff-Pin': '1234' } })).status, 200);
+  for (let i = 0; i < 4; i++)
+    assert.equal((await call({ action: 'repairs' }, { headers: { 'X-Staff-Pin': '0000' } })).status, 401);
 });
 
-const ticket = { clientName: "Ion", clientPhone: "069000000", brand: "Samsung", model: "A54", imei: "35000", issue: "Ecran", priceEstimate: 100, unlockCode: "2580" };
-const post = (call, body) => call({ action: "repairs" }, { method: "POST", headers: { "X-Staff-Pin": "1234", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const ticket = {
+  clientName: 'Ion',
+  clientPhone: '069000000',
+  brand: 'Samsung',
+  model: 'A54',
+  imei: '35000',
+  issue: 'Ecran',
+  priceEstimate: 100,
+  unlockCode: '2580',
+};
+const post = (call, body) =>
+  call(
+    { action: 'repairs' },
+    {
+      method: 'POST',
+      headers: { 'X-Staff-Pin': '1234', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }
+  );
 
-test("unlock codes are encrypted in D1, readable in the app and erased on hand-over", async () => {
+test('unlock codes are encrypted in D1, readable in the app and erased on hand-over', async () => {
   const { env, call } = await makeEnv();
-  const created = (await (await post(call, { action: "create", ...ticket })).json()).ticket;
-  assert.equal(created.unlockCode, "2580");
-  const stored = env.DB.raw.prepare("SELECT unlock_code FROM repair_tickets WHERE id = ?").get(created.id).unlock_code;
+  const created = (await (await post(call, { action: 'create', ...ticket })).json()).ticket;
+  assert.equal(created.unlockCode, '2580');
+  const stored = env.DB.raw.prepare('SELECT unlock_code FROM repair_tickets WHERE id = ?').get(created.id).unlock_code;
   assert.match(stored, /^enc:v1:/);
-  assert.ok(!stored.includes("2580"));
+  assert.ok(!stored.includes('2580'));
   // changing it keeps it encrypted and the audit shows dots, not the code
-  await post(call, { action: "update", id: created.id, unlockCode: "1111" });
-  const audit = env.DB.raw.prepare("SELECT old_value, new_value FROM repair_audit WHERE field_name = 'unlockCode'").all();
-  assert.deepEqual(audit.map(a => [a.old_value, a.new_value]), [["••••", "••••"]]);
+  await post(call, { action: 'update', id: created.id, unlockCode: '1111' });
+  const audit = env.DB.raw
+    .prepare("SELECT old_value, new_value FROM repair_audit WHERE field_name = 'unlockCode'")
+    .all();
+  assert.deepEqual(
+    audit.map((a) => [a.old_value, a.new_value]),
+    [['••••', '••••']]
+  );
   // saving the same code again is not a change
-  const same = await (await post(call, { action: "update", id: created.id, unlockCode: "1111" })).json();
+  const same = await (await post(call, { action: 'update', id: created.id, unlockCode: '1111' })).json();
   assert.equal(same.changed, 0);
-  const done = (await (await post(call, { action: "status", id: created.id, status: "Predat" })).json()).ticket;
-  assert.equal(done.unlockCode, "");
+  const done = (await (await post(call, { action: 'status', id: created.id, status: 'Predat' })).json()).ticket;
+  assert.equal(done.unlockCode, '');
 });
 
-test("old plain-text unlock codes are encrypted on the next request", async () => {
+test('old plain-text unlock codes are encrypted on the next request', async () => {
   const { env, call } = await makeEnv();
-  const created = (await (await post(call, { action: "create", ...ticket })).json()).ticket;
+  const created = (await (await post(call, { action: 'create', ...ticket })).json()).ticket;
   env.DB.raw.prepare("UPDATE repair_tickets SET unlock_code = '7777' WHERE id = ?").run(created.id);
   // a fresh isolate would run the sealing again; simulate by reloading the module state
-  const mod = await import("../worker/worker.js?fresh=" + Date.now());
-  const r = await mod.default.fetch(new Request(API + "?action=repairs", { headers: { "X-Staff-Pin": "1234", "CF-Connecting-IP": "3.3.3.3" } }), env);
+  const mod = await import('../worker/worker.js?fresh=' + Date.now());
+  const r = await mod.default.fetch(
+    new Request(API + '?action=repairs', { headers: { 'X-Staff-Pin': '1234', 'CF-Connecting-IP': '3.3.3.3' } }),
+    env
+  );
   const list = (await r.json()).tickets;
-  assert.equal(list[0].unlockCode, "7777");
-  assert.match(env.DB.raw.prepare("SELECT unlock_code FROM repair_tickets").get().unlock_code, /^enc:v1:/);
+  assert.equal(list[0].unlockCode, '7777');
+  assert.match(env.DB.raw.prepare('SELECT unlock_code FROM repair_tickets').get().unlock_code, /^enc:v1:/);
 });
 
-test("ticket numbers are consecutive per year and never repeat", async () => {
+test('ticket numbers are consecutive per year and never repeat', async () => {
   const { call } = await makeEnv();
   const codes = [];
-  for (let i = 0; i < 3; i++) codes.push((await (await post(call, { action: "create", ...ticket })).json()).ticket.ticketCode);
+  for (let i = 0; i < 3; i++)
+    codes.push((await (await post(call, { action: 'create', ...ticket })).json()).ticket.ticketCode);
   const year = new Date().getFullYear();
-  assert.deepEqual(codes, [1, 2, 3].map(n => `MAG-${year}-0000${n}`));
+  assert.deepEqual(
+    codes,
+    [1, 2, 3].map((n) => `MAG-${year}-0000${n}`)
+  );
 });
 
-test("the repairs list says who is logged in", async () => {
+test('the repairs list says who is logged in', async () => {
   const { call } = await makeEnv();
-  const data = await (await call({ action: "repairs" }, { headers: { "X-Staff-Pin": "1234" } })).json();
-  assert.equal(data.me.name, "MASHA");
+  const data = await (await call({ action: 'repairs' }, { headers: { 'X-Staff-Pin': '1234' } })).json();
+  assert.equal(data.me.name, 'MASHA');
 });
 
-test("customers find their repair by ticket and phone in any format", async () => {
+test('customers find their repair by ticket and phone in any format', async () => {
   const { call } = await makeEnv();
-  const created = (await (await post(call, { action: "create", ...ticket, clientPhone: "069 123 456" })).json()).ticket;
-  for (const phone of ["069123456", "+37369123456", "69-123-456"]) {
-    const r = await call({ action: "repair-status", ticket: created.ticketCode.toLowerCase(), phone });
+  const created = (await (await post(call, { action: 'create', ...ticket, clientPhone: '069 123 456' })).json()).ticket;
+  for (const phone of ['069123456', '+37369123456', '69-123-456']) {
+    const r = await call({ action: 'repair-status', ticket: created.ticketCode.toLowerCase(), phone });
     assert.equal(r.status, 200, phone);
     const body = await r.json();
-    assert.equal(body.ticket.status, "Primit");
+    assert.equal(body.ticket.status, 'Primit');
     assert.equal(body.ticket.unlockCode, undefined);
     assert.equal(body.ticket.clientPhone, undefined);
   }
-  assert.equal((await call({ action: "repair-status", ticket: created.ticketCode, phone: "079000000" })).status, 404);
+  assert.equal((await call({ action: 'repair-status', ticket: created.ticketCode, phone: '079000000' })).status, 404);
 });
 
-test("SMS to the client goes through sms.md with the status, once a minute at most", async () => {
+test('SMS to the client goes through sms.md with the status, once a minute at most', async () => {
   const { env, call } = await makeEnv();
-  const created = (await (await post(call, { action: "create", ...ticket, clientPhone: "069 123 456" })).json()).ticket;
+  const created = (await (await post(call, { action: 'create', ...ticket, clientPhone: '069 123 456' })).json()).ticket;
   // not configured yet
-  let r = await post(call, { action: "sms", id: created.id });
+  let r = await post(call, { action: 'sms', id: created.id });
   assert.equal(r.status, 503);
   assert.equal((await r.json()).notConfigured, true);
-  env.SMS_MD_TOKEN = "tok"; env.SMS_MD_SENDER = "MAGNET";
+  env.SMS_MD_TOKEN = 'tok';
+  env.SMS_MD_SENDER = 'MAGNET';
   const sent = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
-    if (String(url).startsWith("https://api.sms.md/")) {
+    if (String(url).startsWith('https://api.sms.md/')) {
       sent.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
-      return new Response(JSON.stringify({ status: "success", httpCode: 200, data: { id: "m1", cost: "0.30" } }), { status: 200 });
+      return new Response(JSON.stringify({ status: 'success', httpCode: 200, data: { id: 'm1', cost: '0.30' } }), {
+        status: 200,
+      });
     }
     return realFetch(url, init);
   };
   try {
-    const list = await (await call({ action: "repairs" }, { headers: { "X-Staff-Pin": "1234" } })).json();
+    const list = await (await call({ action: 'repairs' }, { headers: { 'X-Staff-Pin': '1234' } })).json();
     assert.equal(list.sms, true);
-    await post(call, { action: "status", id: created.id, status: "Gata" });
-    r = await post(call, { action: "sms", id: created.id });
+    await post(call, { action: 'status', id: created.id, status: 'Gata' });
+    r = await post(call, { action: 'sms', id: created.id });
     assert.equal(r.status, 200, await r.clone().text());
     assert.equal(sent.length, 1);
-    assert.equal(sent[0].url, "https://api.sms.md/v3/messages");
-    assert.equal(sent[0].headers["X-Api-Token"], "tok");
-    assert.deepEqual([sent[0].body.from, sent[0].body.to], ["MAGNET", "+37369123456"]);
-    assert.equal(sent[0].body.text, "MAGNET Orhei\nBuna ziua, Ion!\nSamsung A54 e gata, il puteti ridica.\nNr. ticket: " + created.ticketCode + "\nVa asteptam la MAGNET.\nTel: 069669900");
+    assert.equal(sent[0].url, 'https://api.sms.md/v3/messages');
+    assert.equal(sent[0].headers['X-Api-Token'], 'tok');
+    assert.deepEqual([sent[0].body.from, sent[0].body.to], ['MAGNET', '+37369123456']);
+    assert.equal(
+      sent[0].body.text,
+      'MAGNET Orhei\nBuna ziua, Ion!\nSamsung A54 e gata, il puteti ridica.\nNr. ticket: ' +
+        created.ticketCode +
+        '\nVa asteptam la MAGNET.\nTel: 069669900'
+    );
     assert.match(sent[0].body.text, /^[\x20-\x7E\n]+$/);
     assert.ok(sent[0].body.text.length <= 160, sent[0].body.text);
     // edited text from the pop-up: Romanian letters become plain Latin, the number stays the client's
-    const db = env.DB; await db.prepare("DELETE FROM repair_audit WHERE action = 'SMS trimis'").run();
-    r = await post(call, { action: "sms", id: created.id, text: "Bună ziua! Telefonul e gata, vă așteptăm.", to: "+37360000000" });
+    const db = env.DB;
+    await db.prepare("DELETE FROM repair_audit WHERE action = 'SMS trimis'").run();
+    r = await post(call, {
+      action: 'sms',
+      id: created.id,
+      text: 'Bună ziua! Telefonul e gata, vă așteptăm.',
+      to: '+37360000000',
+    });
     assert.equal(r.status, 200);
-    assert.equal(sent[1].body.text, "Buna ziua! Telefonul e gata, va asteptam.");
-    assert.equal(sent[1].body.to, "+37369123456");
+    assert.equal(sent[1].body.text, 'Buna ziua! Telefonul e gata, va asteptam.');
+    assert.equal(sent[1].body.to, '+37369123456');
     // a second tap right away is refused, nothing sent
-    assert.equal((await post(call, { action: "sms", id: created.id })).status, 429);
+    assert.equal((await post(call, { action: 'sms', id: created.id })).status, 429);
     assert.equal(sent.length, 2);
-    const audit = await (await call({ action: "repairs", mode: "audit", id: created.id }, { headers: { "X-Staff-Pin": "1234" } })).json();
-    assert.ok(audit.audit.some(item => item.action === "SMS trimis"));
-  } finally { globalThis.fetch = realFetch; }
+    const audit = await (
+      await call({ action: 'repairs', mode: 'audit', id: created.id }, { headers: { 'X-Staff-Pin': '1234' } })
+    ).json();
+    assert.ok(audit.audit.some((item) => item.action === 'SMS trimis'));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

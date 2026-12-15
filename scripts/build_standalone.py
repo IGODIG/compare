@@ -45,7 +45,8 @@ def main() -> None:
     search = (ROOT / "src" / "search.mjs").read_text(encoding="utf-8")
     identity = (ROOT / "src" / "model-identity.mjs").read_text(encoding="utf-8")
     # Only the login-expiry part: app.js has its own API address and esc().
-    common = re.sub(r"^export const (API|esc) .*$", "", (ROOT / "assets" / "js" / "common.mjs").read_text(encoding="utf-8"), flags=re.MULTILINE)
+    # Renamed instead of cut out, so the result does not depend on how the code is formatted.
+    common = re.sub(r"\bexport const (API|esc)\b", r"const _common_\1", (ROOT / "assets" / "js" / "common.mjs").read_text(encoding="utf-8"))
     data = json.loads((ROOT / "data" / "models.json").read_text(encoding="utf-8"))
     model_codes = json.loads((ROOT / "data" / "model-codes.json").read_text(encoding="utf-8"))
     fallbacks = json.loads((ROOT / "data" / "image-fallbacks.json").read_text(encoding="utf-8"))
@@ -67,13 +68,16 @@ def main() -> None:
         name = font.rsplit("/", 1)[1]
         base_css = base_css.replace(f"url('../fonts/{name}')", f"url('{asset_data_uri(font)}')")
 
-    app = re.sub(r"^import .*?;\s*", "", app, flags=re.MULTILINE)
+    # Imports are dropped (the modules are inlined below); renamed ones ("x as y") keep their local name.
+    aliases = [m for imp in re.findall(r"^import\b[^;]*;", app, flags=re.MULTILINE) for m in re.findall(r"\b(\w+)\s+as\s+(\w+)\b", imp)]
+    app = re.sub(r"^import\b[^;]*;\s*", "", app, flags=re.MULTILINE)
+    app = "".join(f"const {local} = {name};\n" for name, local in aliases) + app
     core = "\n".join(re.sub(r"\bexport\s+(?=function\s|const\s)", "", module) for module in (common, matching, search, identity))
     app = core + "\n" + app
     # Plan and the dashboard: a separate module on the site, inlined here (no imports from a file:// page).
     views = (ROOT / "src" / "team-views.mjs").read_text(encoding="utf-8").replace("export function install", "function install", 1)
-    views = re.sub(r"export const styles=new Promise\(.*?\n\}\);\n", "const styles=Promise.resolve();\n", views, count=1, flags=re.S)
-    app, views_count = re.subn(r"await import\('\./team-views\.mjs(?:\?v=[^']*)?'\)", lambda _m: "(()=>{" + views + "\nreturn {install,styles}})()", app, count=1)
+    views = re.sub(r"export const styles\s*=\s*new Promise\(.*?\n\}\);\n", "const styles=Promise.resolve();\n", views, count=1, flags=re.S)
+    app, views_count = re.subn(r"await import\(\s*['\"]\./team-views\.mjs(?:\?v=[^'\"]*)?['\"]\s*\)", lambda _m: "(()=>{" + views + "\nreturn {install,styles}})()", app, count=1)
     if views_count != 1:
         raise SystemExit("Nu am putut încorpora team-views.mjs în aplicația autonomă.")
     magnet_logo = asset_data_uri("assets/magnet-logo.jpg")
@@ -83,21 +87,25 @@ def main() -> None:
         for name in ("apple", "samsung", "xiaomi", "oppo", "realme", "honor", "huawei", "oneplus")
     }
     app, logo_map_count = re.subn(
-        r"const BRAND_LOGOS=\{[^}]+\};",
+        r"const BRAND_LOGOS\s*=\s*\{[^}]+\};",
         f"const BRAND_LOGOS={compact(brand_logos)};",
         app,
         count=1,
     )
     if logo_map_count != 1:
         raise SystemExit("Nu am putut încorpora siglele brandurilor în aplicația autonomă.")
-    data_init = "const [EMBEDDED_DATA,MODEL_CODES,IMAGE_FALLBACKS,IMAGE_MANIFEST]="
-    data_start = app.index(data_init)
-    data_end = app.index("\nconst EMBEDDED_BUNDLES", data_start)
+    data_init = re.search(r"const \[\s*EMBEDDED_DATA,\s*MODEL_CODES,\s*IMAGE_FALLBACKS,\s*IMAGE_MANIFEST\s*\]\s*=", app)
+    if not data_init:
+        raise SystemExit("Nu am găsit încărcarea catalogului în app.js.")
+    data_start = data_init.start()
+    data_end = re.search(r"\n\s*const EMBEDDED_BUNDLES", app[data_start:]).start() + data_start
     app = app[:data_start] + (
         f"const [EMBEDDED_DATA,MODEL_CODES,IMAGE_FALLBACKS,IMAGE_MANIFEST]="
         f"[{compact(data)},{compact(model_codes)},{compact(fallbacks)},{compact(manifest)}];"
     ) + app[data_end:]
-    app = app.replace("const EMBEDDED_BUNDLES={};", f"const EMBEDDED_BUNDLES={compact(bundles)};")
+    app, bundles_count = re.subn(r"const EMBEDDED_BUNDLES\s*=\s*\{\};", lambda _m: f"const EMBEDDED_BUNDLES={compact(bundles)};", app, count=1)
+    if bundles_count != 1:
+        raise SystemExit("Nu am putut încorpora pachetele de imagini în aplicația autonomă.")
 
     app = app.replace(
         "loadJSON('./data/compatibility-evidence.json')",

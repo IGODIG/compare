@@ -1,0 +1,17 @@
+{
+  "name": "magnet-compare",
+  "private": true,
+  "type": "module",
+  "description": "Tools only: the site itself has no build step and no dependencies.",
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{js,mjs}\"",
+    "format:check": "prettier --check \"**/*.{js,mjs}\"",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "prettier": "3.10.3"
+  }
+}
