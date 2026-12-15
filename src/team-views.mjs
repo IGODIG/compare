@@ -1916,7 +1916,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     recent.setDate(recent.getDate() - 29);
     const start = dashboardISO(recent);
     main.className = 'dashboard-page';
-    main.setAttribute('role', 'region');
+    main.removeAttribute('role');
     main.removeAttribute('aria-labelledby');
     main.innerHTML =
       '<section id="dashboard-login" class="dashboard-login"><h2>Acces MAGNET</h2><p>Introdu parola pentru a deschide dashboardul.</p><form id="dashboard-login-form"><input id="dashboard-key" type="password" autocomplete="current-password" placeholder="Parola dashboard" required><button type="submit">Intră în dashboard</button></form><p id="dashboard-login-status" role="status"></p></section><section id="dashboard-private" hidden><section class="dashboard-controls"><div class="dashboard-date-presets"><button type="button" data-dash-range="today">Astăzi</button><button type="button" data-dash-range="week">7 zile</button><button type="button" data-dash-range="month">Luna aceasta</button><button type="button" data-dash-range="year">Anul acesta</button><button type="button" data-dash-range="all">Tot istoricul</button><button type="button" id="dash-import-all">Importă tot istoricul în baza de date</button></div><div class="dashboard-filter-row"><label>De la<input id="sales-from" type="date" min="2024-01-01" max="' +
