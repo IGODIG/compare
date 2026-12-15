@@ -1,4 +1,4 @@
-import {API, esc} from "../assets/js/common.mjs?v=9f1f5c4c0e";
+import {API, esc} from "../assets/js/common.mjs?v=4e3c01017a";
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)

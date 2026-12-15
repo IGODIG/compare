@@ -1,5 +1,5 @@
-import {API,esc} from "../assets/js/common.mjs?v=9f1f5c4c0e";
-import {storeHours} from "../assets/js/store-hours.mjs?v=248a2114f4";
+import {API,esc} from "../assets/js/common.mjs?v=4e3c01017a";
+import {storeHours} from "../assets/js/store-hours.mjs?v=ffafbf6b8a";
 import {setupPinInput} from "../assets/js/pin-input.mjs?v=d61848cf74";
 const KEY_STORAGE="magnet-dashboard-key";
 const PIN_STORAGE="magnet-repair-pin";
@@ -22,12 +22,6 @@ const goTab=name=>{const before=sessionStorage.getItem(TAB_STORAGE)||"add";switc
 window.addEventListener("popstate",()=>{const name=location.hash.slice(1)||"add";if(state.pin)switchTab(name)});
 document.addEventListener("click",event=>{const button=event.target.closest?.(".tab[data-tab]");if(button){event.preventDefault();goTab(button.dataset.tab)}});
 document.querySelectorAll(".product-nav [data-section]").forEach(button=>button.addEventListener("click",()=>{const target={start:"../",compare:"../#compare",guide:"../#guide",home:"../?plan=1"}[button.dataset.section];if(target)location.href=target}));
-const themeButton=document.querySelector("#theme-toggle");
-const themeModes=["system","dark","light"];
-const themeLabels={system:"Automat",dark:"Întunecat",light:"Luminos"};
-const applyTheme=mode=>{document.documentElement.dataset.theme=mode;localStorage.setItem("magnet-theme",mode);if(themeButton){themeButton.title="Temă: "+themeLabels[mode];themeButton.setAttribute("aria-label","Temă: "+themeLabels[mode])}};
-themeButton?.addEventListener("click",()=>{const current=document.documentElement.dataset.theme||"system";applyTheme(themeModes[(themeModes.indexOf(current)+1)%themeModes.length])});
-applyTheme("dark");
 const readForm=()=>Object.fromEntries(Object.entries(fields).map(([key,selector])=>[key,document.querySelector(selector).value.trim()]));
 const fillForm=ticket=>{state.editingId=ticket.id;state.selected=ticket;queueMicrotask(markSelected);Object.entries(fields).forEach(([key,selector])=>{document.querySelector(selector).value=ticket[key]??""});document.querySelector("#save-button").textContent="Salvează modificările →";document.querySelector("#form-message").textContent="Editezi "+ticket.ticketCode+".";switchTab("add")};
 const resetForm=()=>{state.editingId="";queueMicrotask(markSelected);form.reset();document.querySelector("#ticket-id").value="";document.querySelector("#save-button").textContent="Salvează ticketul →";document.querySelector("#form-message").textContent=""};

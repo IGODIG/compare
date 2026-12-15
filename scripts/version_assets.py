@@ -13,7 +13,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIP = {"index-complet.html"}
 SCRIPT_DIRS = ("assets/js", "src", "vanzari", "salariu", "reparatii", "taxe", "echipa")
-IMPORT = re.compile(r'''(?P<attr>from\s*(?P<q>['"]))(?P<path>\.\.?/[^'"?#]+\.m?js)(?:\?v=[^'"#]*)?(?P<end>(?P=q))''')
+IMPORT = re.compile(r'''(?P<attr>(?:from|import|URL)\s*\(?(?P<q>['"]))(?P<path>\.\.?/[^'"?#]+\.(?:m?js|css))(?:\?v=[^'"#]*)?(?P<end>(?P=q))''')
 REF = re.compile(r'''(?P<attr>(?:href|src)=")(?P<path>(?!https?:|//|data:)[^"?#]+\.(?:css|js|mjs))(?:\?v=[^"#]*)?(?P<end>")''')
 
 

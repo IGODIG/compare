@@ -1,4 +1,6 @@
-import {API} from "../assets/js/common.mjs?v=9f1f5c4c0e";
+import {API} from "../assets/js/common.mjs?v=4e3c01017a";
+// ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
+if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("embed");
 const KEY="magnet-dashboard-key";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const key=()=>localStorage.getItem(KEY)||sessionStorage.getItem(KEY)||"";

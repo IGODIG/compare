@@ -39,10 +39,13 @@ def inline_local_images(value: object) -> object:
 def main() -> None:
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "assets" / "css" / "styles.css").read_text(encoding="utf-8")
+    css += "\n" + (ROOT / "assets" / "css" / "team-views.css").read_text(encoding="utf-8")
     app = (ROOT / "src" / "app.js").read_text(encoding="utf-8")
     matching = (ROOT / "src" / "matching.mjs").read_text(encoding="utf-8")
     search = (ROOT / "src" / "search.mjs").read_text(encoding="utf-8")
     identity = (ROOT / "src" / "model-identity.mjs").read_text(encoding="utf-8")
+    # Only the login-expiry part: app.js has its own API address and esc().
+    common = re.sub(r"^export const (API|esc) .*$", "", (ROOT / "assets" / "js" / "common.mjs").read_text(encoding="utf-8"), flags=re.MULTILINE)
     data = json.loads((ROOT / "data" / "models.json").read_text(encoding="utf-8"))
     model_codes = json.loads((ROOT / "data" / "model-codes.json").read_text(encoding="utf-8"))
     fallbacks = json.loads((ROOT / "data" / "image-fallbacks.json").read_text(encoding="utf-8"))
@@ -65,8 +68,14 @@ def main() -> None:
         base_css = base_css.replace(f"url('../fonts/{name}')", f"url('{asset_data_uri(font)}')")
 
     app = re.sub(r"^import .*?;\s*", "", app, flags=re.MULTILINE)
-    core = "\n".join(re.sub(r"\bexport\s+(?=function\s|const\s)", "", module) for module in (matching, search, identity))
+    core = "\n".join(re.sub(r"\bexport\s+(?=function\s|const\s)", "", module) for module in (common, matching, search, identity))
     app = core + "\n" + app
+    # Plan and the dashboard: a separate module on the site, inlined here (no imports from a file:// page).
+    views = (ROOT / "src" / "team-views.mjs").read_text(encoding="utf-8").replace("export function install", "function install", 1)
+    views = re.sub(r"export const styles=new Promise\(.*?\n\}\);\n", "const styles=Promise.resolve();\n", views, count=1, flags=re.S)
+    app, views_count = re.subn(r"await import\('\./team-views\.mjs(?:\?v=[^']*)?'\)", lambda _m: "(()=>{" + views + "\nreturn {install,styles}})()", app, count=1)
+    if views_count != 1:
+        raise SystemExit("Nu am putut încorpora team-views.mjs în aplicația autonomă.")
     magnet_logo = asset_data_uri("assets/magnet-logo.jpg")
     app = app.replace("./assets/magnet-logo.jpg", magnet_logo)
     brand_logos = {

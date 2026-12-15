@@ -1,4 +1,4 @@
-import {esc} from "./common.mjs?v=9f1f5c4c0e";
+import {esc} from "./common.mjs?v=4e3c01017a";
 // Store opening hours cards (MAGNET 1 / MAGNET 2): open now, today's hours, timeline, week.
 // Used by salariu/ and reparatii/. `d` is the public ?action=salary response (today, schedule, nextSchedule).
 const dayLabel = (iso, opts) => new Intl.DateTimeFormat("ro-MD", { timeZone: "UTC", ...opts }).format(new Date(iso + "T12:00:00Z"));
