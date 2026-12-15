@@ -179,16 +179,18 @@ function render() {
     .slice(0, 150);
   const openAll = shown.length === 1;
   $('list').innerHTML = shown
-    .map((g) =>
-      g.items.length === 1
-        ? itemHtml(g.items[0], g.label)
-        : `<li class="svc-group"><details${openAll ? ' open' : ''}>
-  <summary><span class="svc-group-name"><b>${esc(g.label)}</b><span class="svc-group-n">${g.items.length} variante</span></span>
-  <span class="svc-group-from"><small>de la</small><strong>${money(g.items[0].p)}</strong></span>
+    .map((g) => {
+      const one = g.items.length === 1;
+      const sub = one ? g.items[0].q : `${g.items.length} variante`;
+      return `<li class="svc-group"><details${openAll ? ' open' : ''}>
+  <summary><span class="svc-group-name"><b>${esc(g.label)}</b><span class="svc-group-n${
+    one && g.items[0].q !== 'Compatibil' ? ' is-orig' : ''
+  }">${esc(sub)}</span></span>
+  <span class="svc-group-from">${one ? '' : '<small>de la</small>'}<strong>${money(g.items[0].p)}</strong></span>
   <svg class="svc-group-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
   <ol class="svc-list svc-sub">${g.items.map((it) => itemHtml(it)).join('')}</ol>
-</details></li>`
-    )
+</details></li>`;
+    })
     .join('');
   $('foot').textContent = `Prețuri actualizate pe ${meta.updated || '—'}.`;
 }
