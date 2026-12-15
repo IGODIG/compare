@@ -157,9 +157,9 @@ try {
 function showCostState() {
   const on = !!costs;
   $('costInfo').textContent = on
-    ? 'Vezi și prețul piesei (extra.md). Nu arăta ecranul clientului.'
+    ? 'Se vede și prețul piesei. Nu arăta ecranul clientului.'
     : 'Prețul piesei se vede doar după logare.';
-  $('costOpen').textContent = on ? 'Ieși' : 'Arată prețul piesei';
+  $('costOpen').textContent = on ? 'Ieși' : 'Arată';
   $('cost').classList.toggle('is-on', on);
 }
 async function loadCosts(key) {
@@ -182,6 +182,8 @@ $('costOpen').addEventListener('click', async () => {
   }
   const form = $('costForm');
   form.hidden = !form.hidden;
+  $('costOpen').setAttribute('aria-expanded', String(!form.hidden));
+  $('costOpen').textContent = form.hidden ? 'Arată' : 'Închide';
   if (!form.hidden) $('password').focus();
 });
 $('costForm').addEventListener('submit', async (e) => {
@@ -199,6 +201,7 @@ $('costForm').addEventListener('submit', async (e) => {
     }
     $('password').value = '';
     $('costForm').hidden = true;
+    $('costOpen').setAttribute('aria-expanded', 'false');
     showCostState();
     render();
   } catch (err) {

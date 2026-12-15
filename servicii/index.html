@@ -10,7 +10,7 @@
 <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/base.css?v=dc4b19f544">
 <link rel="stylesheet" href="../assets/css/team.css?v=ad7113b92e">
-<link rel="stylesheet" href="./styles.css?v=c80f9e1c75">
+<link rel="stylesheet" href="./styles.css?v=fdf4158794">
 </head>
 <body class="team">
 <header class="team-top">
@@ -24,12 +24,15 @@
   <p class="svc-lead">Alege telefonul și reparația. Prețul e pentru client, cu piesa inclusă.</p>
 
   <section class="svc-cost" id="cost" aria-label="Prețul piesei">
-    <p id="costInfo">Prețul piesei se vede doar după logare.</p>
-    <button type="button" class="svc-cost-btn" id="costOpen">Arată prețul piesei</button>
+    <div class="svc-cost-head">
+      <svg class="svc-cost-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <p id="costInfo">Prețul piesei se vede doar după logare.</p>
+      <button type="button" class="svc-cost-btn" id="costOpen" aria-expanded="false" aria-controls="costForm">Arată</button>
+    </div>
     <form id="costForm" class="svc-cost-form" autocomplete="on" hidden>
       <input id="password" type="password" name="password" placeholder="Parola dashboard-ului" aria-label="Parola dashboard-ului" autocomplete="current-password" required>
       <label class="svc-cost-remember"><input type="checkbox" id="remember" checked> Ține-mă minte pe acest dispozitiv</label>
-      <button type="submit" class="svc-cost-btn">Intră</button>
+      <button type="submit" class="svc-cost-submit">Intră</button>
       <p id="costError" class="svc-cost-error" role="alert"></p>
     </form>
   </section>
@@ -56,6 +59,6 @@
   </div>
   </div>
 </main>
-<script type="module" src="./app.mjs?v=49a9b8a8c2"></script>
+<script type="module" src="./app.mjs?v=817c9c1d21"></script>
 </body>
 </html>
