@@ -46,25 +46,20 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
     evidenceLoaded = false,
     brand = 'Toate',
     tab = 'cauta',
-    section = new URLSearchParams(location.search).has('dashboard')
-      ? 'dashboard'
-      : new URLSearchParams(location.search).has('plan')
+    section = new URLSearchParams(location.search).has('plan')
+      ? 'home'
+      : location.hash === '#home'
         ? 'home'
-        : location.hash === '#home'
-          ? 'home'
-          : location.hash === '#guide'
-            ? 'guide'
-            : /^#(power|auto|wireless|service)$/.test(location.hash)
-              ? location.hash.slice(1)
-              : location.hash
-                ? 'compare'
-                : 'start',
+        : location.hash === '#guide'
+          ? 'guide'
+          : /^#(power|auto|wireless|service)$/.test(location.hash)
+            ? location.hash.slice(1)
+            : location.hash
+              ? 'compare'
+              : 'start',
     limit = 60;
-  // ?embed: only the dashboard, without the site chrome (used inside the /vanzari app).
-  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
-  // One entry point: the standalone dashboard now lives inside the /vanzari app.
-  if (new URLSearchParams(location.search).has('dashboard') && !new URLSearchParams(location.search).has('embed'))
-    location.replace('vanzari/#sales');
+  // The sales dashboard lives in the /vanzari app (old ?dashboard links lead there).
+  if (new URLSearchParams(location.search).has('dashboard')) location.replace('vanzari/#sales');
   let compareIds = [null, null, null],
     compareValues = ['', '', ''],
     compareErrors = ['', '', ''];
@@ -1476,7 +1471,6 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
       else TV.homeClick();
       return;
     }
-    if (section === 'dashboard') return TV.renderDashboard();
     if (section === 'guide') return renderGuide();
     if (section !== 'compare') return renderCategory();
     main.removeAttribute('role');
@@ -1516,50 +1510,36 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   }
   function dashboardSyncUrl() {
     const url = new URL(location.href);
-    if (section === 'dashboard') url.searchParams.set('dashboard', '');
-    else url.searchParams.delete('dashboard');
+    url.searchParams.delete('dashboard');
     if (section === 'home') url.searchParams.set('plan', '1');
     else url.searchParams.delete('plan');
     const next = url.pathname + url.search.replace('dashboard=', 'dashboard') + url.hash;
     if (next !== location.pathname + location.search + location.hash) history.replaceState(null, '', next);
   }
-  if (section === 'dashboard' && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
-  if (section === 'dashboard')
-    document.querySelectorAll('.product-nav [data-section]').forEach((b) => b.removeAttribute('aria-current'));
-  addEventListener('pagehide', () => {
-    if (section === 'dashboard') sessionStorage.setItem('magnet-dashboard-scroll', String(Math.round(scrollY)));
-  });
-  function dashboardRestoreScroll() {
-    const y = Number(sessionStorage.getItem('magnet-dashboard-scroll') || 0);
-    sessionStorage.removeItem('magnet-dashboard-scroll');
-    if (y > 0) requestAnimationFrame(() => scrollTo({ top: y, behavior: 'instant' }));
-  }
-  // Plan and the sales dashboard live in team-views.mjs, loaded only when one of them opens.
+  // Plan lives in team-views.mjs (shared with the Vânzări app), loaded only when it opens.
   let TV = null;
   const loadTeamViews = async () => {
     if (TV) return TV;
-    const views = await import('./team-views.mjs?v=1279d1cb47');
+    const views = await import('./team-views.mjs?v=845472ef24');
     await views.styles;
-    return (TV ??= views.install({ main, esc, currentSection: () => section, dashboardRestoreScroll }));
+    return (TV ??= views.install({ main, esc, currentSection: () => section, dashboardRestoreScroll: () => {} }));
   };
-  if (section === 'home' || section === 'dashboard') await loadTeamViews();
+  if (section === 'home') await loadTeamViews();
   if (!sessionStorage.getItem('magnet-dashboard-key') && localStorage.getItem('magnet-dashboard-key'))
     sessionStorage.setItem('magnet-dashboard-key', localStorage.getItem('magnet-dashboard-key'));
   function sectionFromUrl() {
     const q = new URLSearchParams(location.search);
-    return q.has('dashboard')
-      ? 'dashboard'
-      : q.has('plan')
+    return q.has('plan')
+      ? 'home'
+      : location.hash === '#home'
         ? 'home'
-        : location.hash === '#home'
-          ? 'home'
-          : location.hash === '#guide'
-            ? 'guide'
-            : /^#(power|auto|wireless|service)$/.test(location.hash)
-              ? location.hash.slice(1)
-              : location.hash
-                ? 'compare'
-                : 'start';
+        : location.hash === '#guide'
+          ? 'guide'
+          : /^#(power|auto|wireless|service)$/.test(location.hash)
+            ? location.hash.slice(1)
+            : location.hash
+              ? 'compare'
+              : 'start';
   }
   // Each section gets its own address, so the browser's Back button goes to the previous section like the page's own buttons.
   function sectionUrl() {
@@ -1573,7 +1553,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
           : categoryContent[section]
             ? '#' + section
             : '';
-    return location.pathname + (section === 'home' ? '?plan=1' : section === 'dashboard' ? '?dashboard' : '') + hash;
+    return location.pathname + (section === 'home' ? '?plan=1' : '') + hash;
   }
   // Highlight the menu item of the current section (the guides belong to GHID).
   function navCurrent() {
@@ -1593,7 +1573,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
       location.href = 'reparatii/';
       return;
     }
-    if ((next === 'home' || next === 'dashboard') && !TV) {
+    if (next === 'home' && !TV) {
       loadTeamViews().then(() => setSection(next, fromHistory));
       return;
     }
@@ -1697,19 +1677,6 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   main.addEventListener('change', (e) => {
     if (e.target.id === 'sales-from' || e.target.id === 'sales-to') {
       TV?.selectDay('');
-      return;
-    }
-  });
-  main.addEventListener('click', (e) => {
-    if (e.target.id === 'sales-refresh') {
-      TV?.selectDay('');
-      TV?.loadDashboardData();
-      return;
-    }
-    const day = e.target.closest('[data-dashboard-day]');
-    if (day && TV) {
-      TV.selectDay(day.dataset.dashboardDay);
-      TV.loadDashboardData(day.dataset.dashboardDay);
       return;
     }
   });

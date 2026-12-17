@@ -283,8 +283,8 @@ function render() {
     state.tab === 'taxes' ||
     state.tab === 'settings' ||
     !getKey();
-  // Embedded pages live in iframes; keep them alive across live refreshes.
-  if (state.tab === 'sales' && $('#dash-frame')?.dataset.tab === state.tab) return;
+  // The sales dashboard and the Taxe page keep their state across live refreshes.
+  if (state.tab === 'sales' && salesHost.isConnected && !state.salesFresh) return;
   if (state.tab === 'taxes' && $('#taxes-frame')?.dataset.tab === state.tab) return;
   const view = $('#view');
   if (state.tab === 'today') {
@@ -295,8 +295,7 @@ function render() {
     view.innerHTML = renderSettings();
     if (!state.pay.bonus && !state.pay.bonusLoading && !state.pay.bonusTried) loadBonus();
   } else if (state.tab === 'sales') {
-    view.innerHTML = renderSalesFrame();
-    bindSalesFrame();
+    mountSales(view);
   } else if (state.tab === 'taxes') {
     view.innerHTML = renderTaxesFrame();
     bindTaxesFrame();
@@ -397,12 +396,39 @@ function bindChartCursor() {
   svg.addEventListener('pointerleave', leave);
 }
 
-// 'Vânzări' = the complete dashboard (same login), without the site header/footer.
-// New stamp per app load: the embedded dashboard page is never served from the browser cache.
-const FRAME_STAMP = Date.now().toString(36);
-function renderSalesFrame() {
-  return `<iframe id="dash-frame" data-tab="sales" class="dash-frame" src="../?dashboard&embed=1&r=${FRAME_STAMP}" title="Dashboard vânzări" loading="eager"></iframe>`;
+// 'Vânzări' tab = the complete sales dashboard (src/team-views.mjs), mounted directly in this page
+// (no iframe: one login, one copy of the page, the same styles). Loaded only when the tab opens.
+const salesHost = Object.assign(document.createElement('div'), { id: 'dash-host', className: 'dash-host' });
+let salesViews = null;
+async function mountSales(view) {
+  state.salesFresh = false;
+  view.replaceChildren(salesHost);
+  if (!salesViews) {
+    salesHost.innerHTML = '<p class="muted">Se încarcă dashboardul…</p>';
+    const views = await import('../src/team-views.mjs?v=845472ef24');
+    await views.styles;
+    salesViews = views.install({
+      main: salesHost,
+      esc,
+      currentSection: () => (state.tab === 'sales' ? 'dashboard' : ''),
+      dashboardRestoreScroll: () => {},
+    });
+  }
+  salesViews.renderDashboard();
 }
+salesHost.addEventListener('click', (e) => {
+  if (!salesViews) return;
+  if (e.target.id === 'sales-refresh') {
+    salesViews.selectDay('');
+    salesViews.loadDashboardData();
+    return;
+  }
+  const day = e.target.closest('[data-dashboard-day]');
+  if (day) {
+    salesViews.selectDay(day.dataset.dashboardDay);
+    salesViews.loadDashboardData(day.dataset.dashboardDay);
+  }
+});
 function renderTaxesFrame() {
   return `<iframe id="taxes-frame" data-tab="taxes" class="dash-frame" src="../taxe/?embed=1" title="Taxe MAGNET" loading="eager"></iframe>`;
 }
@@ -422,32 +448,6 @@ function bindTaxesFrame() {
     } catch (_) {}
   });
 }
-function bindSalesFrame() {
-  const frame = $('#dash-frame');
-  if (!frame) return;
-  const fit = () => {
-    try {
-      const doc = frame.contentDocument;
-      if (doc) frame.style.height = Math.max(600, doc.documentElement.scrollHeight) + 'px';
-    } catch (_) {}
-  };
-  frame.addEventListener('load', () => {
-    fit();
-    try {
-      const doc = frame.contentDocument;
-      new ResizeObserver(fit).observe(doc.body);
-      // Links inside the dashboard that leave it open in the whole window.
-      doc.addEventListener('click', (e) => {
-        const a = e.target.closest('a[href]');
-        if (a && !a.target) {
-          e.preventDefault();
-          location.href = a.href;
-        }
-      });
-    } catch (_) {}
-  });
-}
-
 function todayModel() {
   const { date: today, time: now } = chisinauNow();
   const liveRows = (state.live?.transactions || []).filter(storeMatch);
@@ -1465,6 +1465,7 @@ document.addEventListener('click', (e) => {
   if (forecast) {
     sessionStorage.setItem('magnet-dashboard-view', 'forecast');
     state.tab = 'sales';
+    state.salesFresh = true;
     render();
     window.scrollTo({ top: 0 });
     history.replaceState(null, '', '#sales');

@@ -7,7 +7,7 @@ export const styles = new Promise((resolve) => {
   if (document.querySelector('link[data-team-views]')) return resolve();
   const link = Object.assign(document.createElement('link'), {
     rel: 'stylesheet',
-    href: new URL('../assets/css/team-views.css?v=a1b546e6c4', import.meta.url).href,
+    href: new URL('../assets/css/team-views.css?v=0b377180f2', import.meta.url).href,
   });
   link.dataset.teamViews = '';
   link.onload = link.onerror = () => resolve();
@@ -674,7 +674,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
   let dashboardGoals = null,
     dashboardGoalsError = '';
   async function dashboardGoalsRequest(body) {
-    const key = sessionStorage.getItem('magnet-dashboard-key') || '';
+    const key = homeKey() || '';
     const res = await fetch('https://magnet-sales-api.igdigori.workers.dev/?action=goals', {
       method: body ? 'POST' : 'GET',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Dashboard-Key': key },
@@ -716,7 +716,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
   async function dashboardLoadHistory() {
     if (dashboardHistory) return dashboardHistory;
     if (dashboardHistoryLoading) return dashboardHistoryLoading;
-    const key = sessionStorage.getItem('magnet-dashboard-key') || '',
+    const key = homeKey() || '',
       to = dashboardToday();
     dashboardHistoryLoading = (async () => {
       const all = [];
@@ -1809,7 +1809,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
         '</p></article></div>';
     } else if (dashboardView === 'goals') {
       out.innerHTML =
-        '<div class="dashboard-panel"><span class="category-kicker">PLANIFICARE</span><h2>Obiectivele se setează în tabul Plan</h2><p>Obiectiv pe fiecare magazin, totalul e suma lor, cu ritmul și estimarea lunii.</p><a class="dash-to-plan" href="vanzari/#plan" target="_top">Deschide Plan →</a></div>';
+        '<div class="dashboard-panel"><span class="category-kicker">PLANIFICARE</span><h2>Obiectivele se setează în tabul Plan</h2><p>Obiectiv pe fiecare magazin, totalul e suma lor, cu ritmul și estimarea lunii.</p><a class="dash-to-plan" href="#plan" data-tab="plan">Deschide Plan →</a></div>';
       if (false)
         out.innerHTML =
           '<div class="dashboard-panel"><span class="category-kicker">PLANIFICARE</span><h2>Obiectiv lunar în MDL</h2><label>Valoare obiectiv<input id="dash-goal-input" type="number" min="1" step="500" value="' +
@@ -1968,7 +1968,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
         .querySelectorAll('[data-dash-view]')
         .forEach((b) => b.setAttribute('aria-pressed', b.dataset.dashView === savedView ? 'true' : 'false'));
     }
-    if (sessionStorage.getItem('magnet-dashboard-key')) {
+    if (homeKey()) {
       document.querySelector('#dashboard-login').hidden = true;
       document.querySelector('#dashboard-private').hidden = false;
       dashboardLoadGoals();
@@ -1981,7 +1981,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     if (!from || !to) return;
     const req = ++dashboardRequest,
       status = document.querySelector('#sales-status');
-    const key = sessionStorage.getItem('magnet-dashboard-key') || '';
+    const key = homeKey() || '';
     if (!key) {
       status.textContent = 'Autentifică-te pentru a continua.';
       return;
@@ -2145,7 +2145,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       if (
         panel &&
         !panel.hidden &&
-        sessionStorage.getItem('magnet-dashboard-key') &&
+        homeKey() &&
         from &&
         to &&
         (Date.parse(to + 'T00:00:00') - Date.parse(from + 'T00:00:00')) / 86400000 <= 30

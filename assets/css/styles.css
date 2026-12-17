@@ -251,19 +251,19 @@ details.sec>div{margin-top:14px}
 
 .trend-hint{margin:6px 0 0;font-size:11px;color:#7d838f}
 .trend-fit .bar-label{align-self:center}
-/* Embedded in the /vanzari app: dashboard only */
-.embed .hero,.embed .product-nav-band,.embed .site-footer{display:none!important}
-.embed body{background:#0f1012;padding:0;margin:0}
-.embed .dashboard-page{margin-top:0!important;padding-top:0!important}
-.embed main,.embed .page-shell{padding-top:0!important;margin-top:0!important}
-.embed [data-dash-view="goals"],.embed #dash-import-all{display:none!important}
-.embed .dashboard-page{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;margin:0!important;max-width:none!important}
+
+
+
+
+
+
+
 a.footer-dashboard-link{text-decoration:none}
 
 .product-nav .nav-link-salary{flex:0 0 auto;display:inline-flex;align-items:center;min-height:38px;padding:7px 15px;border:1px solid #ffd40066;border-radius:999px;background:#2a2410;color:#ffd400;font-size:12px;font-weight:800;letter-spacing:.07em;text-decoration:none}.product-nav .nav-link-salary:hover{background:#3a3214;color:#fff}
 
 /* Embedded in /vanzari: use the full iframe width (no 40px gap on the right) */
-.embed main,.embed main.dashboard-page{width:100%!important}
+
 /* Date fields look like the dropdowns: same font, height and yellow icon */
 
 /* Quick range chips: no clipping of the hover lift / focus ring in the scrolling row */

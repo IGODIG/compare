@@ -364,3 +364,4 @@
   animation:none!important;
   transition:width .8s ease;
 }
+.dashboard-page .category-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--warn);font-size:12px;font-weight:800;letter-spacing:.1em}
