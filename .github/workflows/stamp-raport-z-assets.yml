@@ -6,6 +6,7 @@ on:
     paths:
       - "raport-z/**"
       - "scripts/version_assets.py"
+      - ".github/workflows/stamp-raport-z-assets.yml"
 
 permissions:
   contents: write
