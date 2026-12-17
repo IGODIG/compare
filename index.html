@@ -15,6 +15,16 @@
 <link rel="stylesheet" href="./assets/css/base.css?v=cf8622deaa">
 <link rel="stylesheet" href="./assets/css/styles.css?v=7b334ded51">
 <link rel="stylesheet" href="./assets/css/login.css?v=a001cc801c">
+<!-- Start every download at once (no waiting for app.js to ask): the catalogue and the modules it imports. -->
+<link rel="preload" href="./data/models.json" as="fetch" crossorigin>
+<link rel="preload" href="./data/phone-images.json" as="fetch" crossorigin>
+<link rel="preload" href="./data/image-fallbacks.json" as="fetch" crossorigin>
+<link rel="preload" href="./data/model-codes.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="./src/app.js?v=ff17a7575e">
+<link rel="modulepreload" href="./assets/js/common.mjs?v=417c1e8e54">
+<link rel="modulepreload" href="./src/matching.mjs?v=30b5180c61">
+<link rel="modulepreload" href="./src/search.mjs?v=63d5b8bc26">
+<link rel="modulepreload" href="./src/model-identity.mjs?v=267d62bb14">
 </head>
 <body>
 <header class="hero">
