@@ -80,7 +80,7 @@ function renderTabs() {
     me = d?.me;
   $('#store-tabs').innerHTML = '';
   $('#store-tabs').hidden = true;
-  teamUser(me ? niceName(d.staff[me] || me) : '', null, 'Turele și salariul tău pe luna aceasta.');
+  if (!me) teamUser(); // when logged in, render() shows the greeting card with today's motto
 }
 
 // Pay for one shift comes ready from the Worker.
@@ -365,8 +365,8 @@ function render() {
   const nextHtml = nextMonthCard(d, state.person);
   const team = teamTable(d, d.month, d.schedule || [], state.person) + teamLegend(d, state.person);
 
+  teamUser(niceName(name), null, motto(d, todayShift, levels));
   view.innerHTML = `
-  <section class="greet"><span class="wave">👋</span><div><b>Salut, ${esc(niceName(name))}!</b><span>${esc(motto(d, todayShift, levels))}</span></div></section>
   <section class="card hero">
     <div class="mood-box"><span class="mood" aria-hidden="true">${mood(todayShift, levels)}</span>${dayPlanChip(d, todayShift)}</div>
     <span class="kicker">💰 Salariul de ${esc(monthName)}</span>

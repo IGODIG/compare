@@ -1,4 +1,4 @@
-import { API, esc, teamUser, addDays } from '../assets/js/common.mjs?v=e5d43688a7';
+import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=e5d43688a7';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)
@@ -111,17 +111,16 @@ function clearKey() {
 }
 
 async function api(params, key = getKey()) {
-  const url = new URL(API);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url, { headers: { Accept: 'application/json', 'X-Dashboard-Key': key }, cache: 'no-store' });
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401) {
-    const e = new Error(data.error || 'Parolă incorectă.');
-    e.auth = true;
-    throw e;
+  try {
+    return await apiRequest(params, { key });
+  } catch (e) {
+    if (!e.status) throw e;
+    const err = new Error(
+      e.data?.error || (e.status === 401 ? 'Parolă incorectă.' : 'Eroare la încărcarea datelor (' + e.status + ').')
+    );
+    err.auth = e.status === 401;
+    throw err;
   }
-  if (!res.ok) throw new Error(data.error || 'Eroare la încărcarea datelor (' + res.status + ').');
-  return data;
 }
 
 // ---------- data ----------
@@ -1062,13 +1061,7 @@ function renderPins() {
   </section>`;
 }
 async function savePin(body) {
-  const res = await fetch(API + '?action=staff-pins', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Dashboard-Key': getKey() },
-    body: JSON.stringify(body),
-  });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(j.error || 'Eroare ' + res.status);
+  const j = await apiRequest({ action: 'staff-pins' }, { key: getKey(), body: body });
   state.pay.pins = j;
 }
 function renderStaff() {
@@ -1370,13 +1363,7 @@ document.addEventListener('submit', async (e) => {
     }));
     $('#staff-status').textContent = 'Se salvează…';
     try {
-      const res = await fetch(API + '?action=staff', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Dashboard-Key': getKey() },
-        body: JSON.stringify({ staff: list }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || 'Eroare ' + res.status);
+      const j = await apiRequest({ action: 'staff' }, { key: getKey(), body: { staff: list } });
       state.pay.staffCfg = j;
       state.pay.staffDraft = null;
       state.pay.staffMsg = 'Salvat ✓ — pontajul și pagina consultanților folosesc noile date.';
@@ -1403,13 +1390,7 @@ document.addEventListener('submit', async (e) => {
     btn.disabled = true;
     $('#bonus-status').textContent = 'Se salvează…';
     try {
-      const res = await fetch(API + '?action=bonus', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Dashboard-Key': getKey() },
-        body: JSON.stringify(body),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || 'Eroare ' + res.status);
+      const j = await apiRequest({ action: 'bonus' }, { key: getKey(), body: body });
       state.pay.bonus = j;
       state.pay.bonusMsg = 'Salvat ✓';
       state.pay.data = null;
@@ -1452,13 +1433,10 @@ document.addEventListener('submit', async (e) => {
     btn.disabled = true;
     try {
       for (const input of inputs) {
-        const res = await fetch(API + '?action=goals', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Dashboard-Key': getKey() },
-          body: JSON.stringify({ period, store: input.dataset.goalStore, amount: Number(input.value) }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Nu s-a putut salva.');
+        const data = await apiRequest(
+          { action: 'goals' },
+          { key: getKey(), body: { period, store: input.dataset.goalStore, amount: Number(input.value) } }
+        );
         state.goals = Object.fromEntries((data.goals || []).map((g) => [g.period, Number(g.amount)]));
       }
       render();
@@ -1572,14 +1550,8 @@ document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-sched-save]');
     btn.disabled = true;
     $('#sched-status').textContent = 'Se salvează…';
-    fetch(API + '?action=schedule', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Dashboard-Key': getKey() },
-      body: JSON.stringify({ month: d.month, entries }),
-    })
-      .then(async (r) => {
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(j.error || 'Eroare ' + r.status);
+    apiRequest({ action: 'schedule' }, { key: getKey(), body: { month: d.month, entries } })
+      .then(() => {
         d.schedule = entries;
         state.pay.edit = {};
         state.pay.schedMsg = 'Salvat ✓ — consultanții îl văd imediat.';

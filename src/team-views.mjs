@@ -294,7 +294,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
           new Date(now.date + 'T12:00:00Z')
         )
       ) +
-      '</span><h1>Home</h1></div><div class="home-head-actions"><span>Actualizat ' +
+      '</span><h1>Plan</h1></div><div class="home-head-actions"><span>Actualizat ' +
       updated +
       '</span><button type="button" id="home-refresh">↻</button></div></div><div class="home-stores">' +
       cards.map(homeStoreCard).join('') +

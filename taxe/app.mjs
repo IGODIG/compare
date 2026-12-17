@@ -1,4 +1,4 @@
-import { API, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=e5d43688a7';
+import { API, apiRequest, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=e5d43688a7';
 // ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
 const KEY = 'magnet-dashboard-key';
@@ -9,23 +9,8 @@ const $ = (s) => document.querySelector(s),
       (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
     );
 const key = () => localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || '';
-async function api(params = {}, body) {
-  const u = new URL(API);
-  Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
-  const r = await fetch(u, {
-    method: body ? 'POST' : 'GET',
-    headers: {
-      Accept: 'application/json',
-      'X-Dashboard-Key': key(),
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-    cache: 'no-store',
-  });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error(d.error || 'Eroare ' + r.status);
-  return d;
-}
+// Same request helper as every team page; the dashboard password goes in X-Dashboard-Key.
+const api = (params = {}, body) => apiRequest(params, { body, key: key() });
 let data = { obligations: [], people: [], telegram: { configured: false, chats: 0 } },
   period = 'month',
   year = Number(todayLocal().slice(0, 4)),
