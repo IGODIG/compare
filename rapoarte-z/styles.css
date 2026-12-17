@@ -166,3 +166,11 @@ body:has(.zr.narrow) .team-top-row{max-width:640px}
 .zr-plan td small{display:block;font-size:11px;font-weight:700}
 @media (max-width:620px){.zr-ceil-nums{grid-template-columns:1fr}.zr-ceil-nums b{font-size:20px}}
 @media (max-width:760px){.zr-actions{flex-wrap:wrap}.zr-actions .zr-btn{flex:1 1 45%;white-space:nowrap}}
+/* role choice: same width/left edge as the header, coloured cards */
+.zr-roles{max-width:none;margin:6vh 0 0}
+.zr-role{padding:20px;gap:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 14%,transparent),transparent 60%),var(--mg-panel);border-color:color-mix(in srgb,var(--rc) 30%,var(--mg-line));box-shadow:0 12px 32px -20px var(--rc);transition:transform .15s,border-color .2s,box-shadow .2s}
+.zr-role:hover,.zr-role:focus-visible{transform:translateY(-2px);border-color:var(--rc);box-shadow:0 16px 40px -16px var(--rc)}
+.zr-role svg{color:var(--rc);width:30px;height:30px;padding:11px;box-sizing:content-box;border-radius:16px;background:color-mix(in srgb,var(--rc) 16%,transparent);border:1px solid color-mix(in srgb,var(--rc) 35%,transparent)}
+.zr-role[data-role=consultant]{--rc:#22e6df}
+.zr-role[data-role=admin]{--rc:#ffd400}
+.zr-role::after{content:"›";margin-left:auto;font-size:28px;color:var(--mg-muted)}
