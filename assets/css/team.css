@@ -95,3 +95,10 @@ body.team.repair-page #auth-card{margin-top:22px}
 .embed .team-top{display:none}
 /* PC: all tools on one screen, 4 per row, no scrolling */
 @media (min-width:1000px){.hub{max-width:1180px}.hub .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.hub .tile{min-height:150px}}
+/* Echipă: each tool has its own colour, a larger icon and a soft glow */
+.hub .tile{--c:var(--mg-yellow);position:relative;overflow:hidden;background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--c) 14%,transparent),transparent 60%),var(--mg-panel);border-color:color-mix(in srgb,var(--c) 22%,var(--mg-line));box-shadow:0 10px 30px -18px var(--c);transition:transform .15s,box-shadow .2s,border-color .2s}
+.hub .tile:hover,.hub .tile:focus-visible{transform:translateY(-2px);border-color:var(--c);box-shadow:0 14px 40px -14px var(--c)}
+.hub .tile-ico{display:grid;place-items:center;width:52px;height:52px;margin-bottom:6px;border-radius:16px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.hub .tile .tile-ico svg{width:30px;height:30px;color:var(--c)}
+.hub .tile span.tile-ico{color:var(--c)}
+@media (prefers-reduced-motion:reduce){.hub .tile{transition:none}.hub .tile:hover{transform:none}}

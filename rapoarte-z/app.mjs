@@ -67,13 +67,22 @@ async function api(params, { body, pin, key } = {}) {
   return d;
 }
 
+// Header: greeting + logout button on the right.
+function header(name, onLogout) {
+  const who = $('#who');
+  if (!name) return (who.innerHTML = '');
+  who.innerHTML = `<span class="zr-hello">Salut, <b>${esc(name)}</b>!</span><button class="zr-out" id="logout" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Ieși</button>`;
+  $('#logout').addEventListener('click', onLogout);
+}
+
 // ---------- role choice ----------
 const ICON_USER =
   '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
 const ICON_ADMIN =
   '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9a2 2 0 0 1 4 0v2"/></svg>';
 function renderRoles() {
-  $('#who').textContent = '';
+  header();
+  view.classList.add('narrow');
   view.innerHTML = `<div class="zr-roles">
     <div><h1>Raport Z</h1><p class="muted">Alege cum intri.</p></div>
     <button class="zr-role" data-role="consultant">${ICON_USER}<div><b>Consultant</b><span>Acces cu PIN · introduci raportul Z de azi</span></div></button>
@@ -97,23 +106,24 @@ function backToRoles() {
 
 // ---------- consultant ----------
 function renderPin() {
-  $('#who').textContent = '';
-  view.innerHTML = `<section class="zr-card zr-login">
-    <span class="muted">Consultant</span>
-    <h1>Introdu PIN-ul tău</h1>
-    <p class="muted">Același PIN ca la Salariu. Intri imediat ce l-ai scris.</p>
+  header();
+  view.classList.add('narrow');
+  view.innerHTML = `<section class="zr-card zr-in login-card">
+    <span class="kicker">Raport Z · consultant</span>
+    <h2>Introdu PIN-ul tău</h2>
+    <p class="muted">PIN din 4 cifre, același ca la Salariu. Intri imediat ce l-ai scris.</p>
     <form id="pin-form" class="pin-form" autocomplete="off">
       <label class="pin-box${state.error ? ' shake' : ''}" for="pin">
         <input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="PIN din 4 cifre" required>
         <span class="pin-cells" id="pin-cells" aria-hidden="true"></span>
         <button type="button" class="pin-eye" id="pin-eye" aria-label="Arată PIN-ul">👁</button>
       </label>
-      <label class="muted"><input type="checkbox" id="pin-remember" checked style="width:auto;min-height:0"> Ține-mă minte pe acest telefon</label>
+      <label class="remember"><input type="checkbox" id="pin-remember" checked> Ține-mă minte pe acest telefon</label>
       <button type="submit">Intră</button>
-      <p class="zr-error" role="alert">${esc(state.error)}</p>
+      <p class="pin-error" role="alert">${esc(state.error)}</p>
     </form>
-    <button class="zr-link" id="back">Alege alt rol</button>
-  </section>`;
+  </section>
+  <button class="zr-link" id="back">← Alege alt rol</button>`;
   setupPinInput({
     inputId: 'pin',
     cellsId: 'pin-cells',
@@ -147,39 +157,50 @@ async function loadConsultant() {
 }
 function renderConsultant() {
   const d = state.data;
-  $('#who').innerHTML = `<span>Salut, ${esc(nice(d.me.name))}!</span>`;
-  const total = d.reports.reduce((s, r) => s + Number(r.amount || 0), 0);
+  header(nice(d.me.name), () => (forget(PIN_KEY), backToRoles()));
   view.classList.add('narrow');
+  const storeName = d.stores[state.store];
+  const todayRows = d.reports.filter((r) => r.report_date === d.today);
+  const max = Math.max(1, ...d.reports.map((r) => Number(r.amount) || 0));
+  const next = d.reports.length ? Number(d.reports[0].report_number) + 1 : '';
+  const byDay = groupBy(d.reports, (r) => r.report_date);
+  const days = [0, 1, 2].map((i) => addDays(d.today, -i));
   view.innerHTML = `
-  <div class="zr-tabs" role="group" aria-label="Magazin">${Object.entries(d.stores)
-    .map(([k, n]) => `<button class="zr-tab" data-store="${k}" aria-pressed="${k === state.store}">${esc(n)}</button>`)
+  <div class="zr-seg" role="group" aria-label="Magazin">${Object.entries(d.stores)
+    .map(([k, n]) => `<button data-store="${k}" aria-pressed="${k === state.store}">${esc(n)}</button>`)
     .join('')}</div>
-  <section class="zr-card">
-    <h2>Raportul Z de azi · ${esc(fmtDate(d.today))}</h2>
+  <section class="zr-card zr-in zr-hero ${todayRows.length ? 'done' : ''}">
+    <span class="kicker">${esc(storeName)} · ${esc(weekday(d.today))} ${esc(fmtDate(d.today))}</span>
+    ${
+      todayRows.length
+        ? `<div class="zr-status ok"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><div><b>Raportul Z de azi e salvat</b><span>${todayRows.map((r) => 'Z ' + esc(r.report_number) + ' · ' + esc(lei(r.amount))).join(' · ')}</span></div></div>`
+        : `<div class="zr-status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Raportul Z de azi nu e încă introdus</b><span>Scoate raportul Z la închidere și scrie-l aici.</span></div></div>`
+    }
     <form class="zr-form" id="zform" novalidate>
       <div class="zr-two">
-        <label>Numărul raportului Z<input id="znum" inputmode="numeric" pattern="[0-9]*" placeholder="${esc(d.reports.length ? Number(d.reports[0].report_number) + 1 : '')}" autocomplete="off"></label>
-        <label>Suma din raport (lei)<input id="zsum" inputmode="decimal" placeholder="1 850" autocomplete="off"></label>
+        <label>Nr. raport Z<input id="znum" inputmode="numeric" pattern="[0-9]*" placeholder="${esc(next)}" autocomplete="off"></label>
+        <label>Suma (lei)<input id="zsum" inputmode="decimal" placeholder="0" autocomplete="off"></label>
       </div>
-      <button class="zr-btn" type="submit" id="zsave">Salvează pentru ${esc(d.stores[state.store])}</button>
+      <button class="zr-btn" type="submit" id="zsave">${todayRows.length ? 'Adaugă încă un raport Z' : 'Salvează raportul Z'}</button>
       <p class="zr-error" id="zerr" role="alert">${esc(state.error)}</p>
       ${state.msg ? `<p class="zr-ok">${esc(state.msg)}</p>` : ''}
     </form>
   </section>
-  <section class="zr-card">
-    <h2>Ultimele 3 zile · ${esc(d.stores[state.store])}</h2>
-    ${
-      d.reports.length
-        ? `<ul class="zr-list">${d.reports
-            .map(
-              (r) =>
-                `<li><span><b>${esc(fmtDate(r.report_date))}</b> <span class="muted">${esc(weekday(r.report_date))} · Z ${esc(r.report_number)} · ${esc(nice(r.consultant_name))}</span></span><span class="amt">${esc(lei(r.amount))}</span></li>`
-            )
-            .join('')}</ul><p class="muted" style="margin:10px 0 0">Total: <b>${esc(lei(total))}</b></p>`
-        : '<p class="muted">Niciun raport Z în ultimele 3 zile pentru acest magazin.</p>'
-    }
-  </section>
-  <button class="zr-link" id="logout">Ieși</button>`;
+  <section class="zr-card zr-in" style="animation-delay:.08s">
+    <div class="zr-head"><h2>Ultimele 3 zile</h2><span class="muted">${esc(storeName)}</span></div>
+    <ul class="zr-days">${days
+      .map((x) => {
+        const r = byDay.get(x) || [];
+        const v = sum(r);
+        return `<li class="${r.length ? '' : 'empty'}"><div class="zr-day"><b>${esc(x === d.today ? 'Azi' : x === addDays(d.today, -1) ? 'Ieri' : weekday(x))}</b><span>${esc(fmtDate(x).slice(0, 5))}</span></div><div class="zr-dayinfo">${
+          r.length
+            ? `<span class="who">${r.map((q) => 'Z ' + esc(q.report_number) + ' · ' + esc(nice(q.consultant_name))).join('<br>')}</span><i style="width:${Math.round((v / max) * 100)}%"></i>`
+            : '<span class="who">fără raport</span>'
+        }</div><b class="amt">${r.length ? esc(lei(v)) : '—'}</b></li>`;
+      })
+      .join('')}</ul>
+    <div class="zr-total"><span>Total 3 zile</span><b>${esc(lei(sum(d.reports)))}</b></div>
+  </section>`;
   view.querySelectorAll('[data-store]').forEach((b) =>
     b.addEventListener('click', () => {
       state.store = b.dataset.store;
@@ -189,11 +210,7 @@ function renderConsultant() {
     })
   );
   $('#zform').addEventListener('submit', saveConsultant);
-  ['#znum', '#zsum'].forEach((s) => $(s).addEventListener('input', () => ($('#zerr').textContent = '')));
-  $('#logout').addEventListener('click', () => {
-    forget(PIN_KEY);
-    backToRoles();
-  });
+  ['#znum', '#zsum'].forEach((x) => $(x).addEventListener('input', () => ($('#zerr').textContent = '')));
 }
 async function saveConsultant(e) {
   e.preventDefault();
@@ -218,13 +235,14 @@ async function saveConsultant(e) {
 
 // ---------- admin ----------
 function renderPassword() {
-  $('#who').textContent = '';
+  header();
+  view.classList.add('narrow');
   view.innerHTML = `<section class="mg-login"><div class="mg-login-head"><img src="../assets/magnet-logo.jpg" alt="" width="48" height="48"><div><span class="mg-login-kicker">MAGNET · Raport Z</span><h1>Administrator</h1></div></div>
   <p class="mg-login-what">Toate rapoartele Z din ambele magazine, pe ultimele 365 de zile, cu corecturi și istoric.</p>
   <form id="loginForm"><input id="password" type="password" placeholder="Parola dashboard-ului" aria-label="Parola dashboard-ului" autocomplete="current-password" required>
   <label class="mg-login-remember"><input type="checkbox" id="remember" checked> Ține-mă minte pe acest dispozitiv</label>
   <button type="submit">Intră</button><p class="mg-login-error" role="alert">${esc(state.error)}</p></form>
-  <button class="zr-link" id="back">Alege alt rol</button></section>`;
+  <button class="zr-link" id="back">← Alege alt rol</button></section>`;
   $('#loginForm').addEventListener('submit', (e) => {
     e.preventDefault();
     keep(ADMIN_KEY, $('#password').value, $('#remember').checked);
@@ -284,7 +302,7 @@ function groupBy(rows, f) {
 function renderAdmin() {
   const d = state.data;
   view.classList.remove('narrow');
-  $('#who').innerHTML = '<span class="zr-badge admin">Administrator</span>';
+  header('Administrator', () => (forget(ADMIN_KEY), backToRoles()));
   const [from, to] = periodRange(d.today);
   const rows = filtered();
   const people = [...new Set(d.reports.map((r) => r.consultant_name))].sort();
@@ -431,7 +449,7 @@ function renderAdmin() {
     .join('')}</tbody></table></div>
   ${more ? '<button class="zr-btn ghost small" id="showAll">Arată toate rapoartele</button>' : ''}
   </section>
-  <button class="zr-link" id="logout">Ieși</button>`;
+  `;
 
   const on = (sel, ev, fn) => $(sel)?.addEventListener(ev, fn);
   on('#fStore', 'change', (e) => ((state.fStore = e.target.value), renderAdmin()));
@@ -441,7 +459,6 @@ function renderAdmin() {
   on('#add', 'click', () => ((state.adding = !state.adding), (state.editing = ''), renderAdmin()));
   on('#clearDay', 'click', () => ((state.day = ''), renderAdmin()));
   on('#showAll', 'click', () => ((state.showAll = true), renderAdmin()));
-  on('#logout', 'click', () => (forget(ADMIN_KEY), backToRoles()));
   view
     .querySelectorAll('[data-day]')
     .forEach((b) =>
