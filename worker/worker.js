@@ -1181,9 +1181,15 @@ export default {
       ctx.waitUntil(
         getSetting(env.DB, 'z_telegram_now', false)
           .then(async (now) => {
-            if (now !== true) return;
-            await setSetting(env.DB, 'z_telegram_now', false);
-            await sendZSummary(env);
+            if (now === true) {
+              await setSetting(env.DB, 'z_telegram_now', false);
+              await sendZSummary(env);
+            }
+            // The evening summary on demand (e.g. to preview a new layout): app_settings "summary_telegram_now".
+            if ((await getSetting(env.DB, 'summary_telegram_now', false)) === true) {
+              await setSetting(env.DB, 'summary_telegram_now', false);
+              await sendDailySummary(env);
+            }
           })
           .catch(() => {})
       );
