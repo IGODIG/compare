@@ -2012,6 +2012,7 @@ async function handleGoals(request, env) {
 }
 
 
+// prettier-ignore
 async function handleRaportZ(request, env) {
   if (!env.DB) return json({ error: 'Baza D1 nu este conectată.' }, 503);
   const supplied=request.headers.get('X-Dashboard-Key')||'';
