@@ -2012,7 +2012,6 @@ async function handleGoals(request, env) {
   return json({ goals: rows.results || [] });
 }
 
-
 // prettier-ignore
 async function handleRaportZ(request, env) {
   if (!env.DB) return json({ error: 'Baza D1 nu este conectată.' }, 503);
