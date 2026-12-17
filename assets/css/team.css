@@ -13,29 +13,16 @@ body.team{color-scheme:dark;margin:0;min-height:100dvh;background:radial-gradien
 .team-top-end .ok{color:var(--mg-up)}
 .team-icon-btn{box-sizing:border-box;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-muted);cursor:pointer}
 .team-icon-btn:hover{color:var(--mg-ink)}
-/* login card */
-.team-login{box-sizing:border-box;max-width:380px;margin:12vh auto 0;padding:28px 22px;text-align:center;background:var(--mg-panel);border:1px solid var(--mg-line);border-radius:22px;color:var(--mg-ink)}
-.team-login>img{border-radius:14px}
-.team-login h1,.team-login h2{font-size:22px;line-height:1.2;letter-spacing:-.02em;margin:14px 0 4px}
-.team-login>p{color:var(--mg-muted);margin:0 0 18px;font-size:14px;line-height:1.45}
-.team-login form{display:grid;gap:12px;text-align:left}
-.team-login input[type=password],.team-login input[type=text]{box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--mg-line-2);border-radius:12px;background:var(--mg-bg);color:var(--mg-ink);font:inherit;font-size:16px}
-.team-login input:focus{outline:none;border-color:var(--mg-yellow);box-shadow:0 0 0 3px #ffd40033}
-.team-login .team-check{display:flex;align-items:center;gap:8px;color:var(--mg-muted);font-size:13px}
-.team-login .team-primary{width:100%}
 .team-primary{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--mg-yellow);color:#111;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .team-primary:disabled{opacity:.6}
 .team-error{min-height:1.2em;margin:0;color:var(--mg-down);font-size:14px;font-weight:700;text-align:center}
-@media (max-width:620px){.team-top-row{padding:8px 12px}
-.team-login{margin-top:6vh}}
+@media (max-width:620px){.team-top-row{padding:8px 12px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 /* Repairs: same page background and PIN card as Salariu */
 body.team.repair-page .repair-main,body.team.repair-page .repair-workspace{background:transparent}
-body.team.repair-page .auth-card{display:block;width:min(calc(100% - 24px),736px);max-width:736px;margin:14px auto 12px;padding:18px;box-sizing:border-box;text-align:left;background:var(--mg-panel);border:1px solid var(--mg-line);border-radius:20px;box-shadow:none}
+body.team.repair-page .auth-card{display:block;box-sizing:border-box;text-align:left;background:var(--mg-panel);border:1px solid var(--mg-line);box-shadow:none}
 body.team.repair-page .auth-card .kicker{display:block;margin:0;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mg-yellow)}
 body.team.repair-page .auth-card h2{font-size:22px;letter-spacing:-.01em;margin:6px 0 4px}
-body.team.repair-page .auth-card .muted{color:var(--mg-muted);margin:0 0 14px;font-size:14px}
-body.team.repair-page .store-hours-card h2{font-size:22px;margin:0 0 4px}
 body.team.repair-page .store-hours-card[hidden]{display:none}
 /* Repairs login + store hours: exactly the Salariu sizes */
 body.team.repair-page .auth-card{width:min(calc(100vw - 24px),736px);max-width:none;margin:12px 0 0;position:relative;left:50%;translate:-50% 0;padding:18px;border-radius:20px;line-height:normal;color:var(--mg-ink);gap:normal}
@@ -46,19 +33,17 @@ body.team.repair-page .auth-card button[type=submit]{padding:1px 6px;line-height
 body.team.repair-page .store-hours-card h2{font-size:17px;margin:0;line-height:normal}
 body.team.repair-page .store-hours-card .hours-grid{line-height:normal;color:var(--mg-ink)}
 body.team.repair-page #repair-hours{padding:18px;border-radius:20px}
-
 /* Echipa hub */
 .hub{max-width:760px;margin:0 auto;padding:22px 16px 60px}
 .hub h1{font-size:clamp(28px,6vw,40px);letter-spacing:-.03em;line-height:1.1;margin:8px 0 6px}
 .hub>p{color:var(--mg-muted);margin:0 0 22px;font-size:15px}
 .hub .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.hub .tile{display:grid;gap:6px;padding:18px;border-radius:18px;background:var(--mg-panel);border:1px solid var(--mg-line);color:var(--mg-ink);text-decoration:none;min-height:118px;align-content:start}
-.hub .tile:hover,.hub .tile:focus-visible{border-color:var(--mg-yellow);outline:none}
+.hub .tile{display:grid;gap:6px;padding:18px;border-radius:18px;border:1px solid var(--mg-line);color:var(--mg-ink);text-decoration:none;min-height:118px;align-content:start}
+.hub .tile:hover,.hub .tile:focus-visible{outline:none}
 .hub .tile svg{width:28px;height:28px;color:var(--mg-yellow)}
 .hub .tile b{font-size:17px}
 .hub .tile span{color:var(--mg-muted);font-size:13px;line-height:1.4}
 @media (max-width:420px){.hub .tiles{grid-template-columns:1fr}.hub .tile{min-height:0}}
-
 /* Client repair status page */
 .status-wrap{max-width:520px;margin:0 auto;padding:22px 16px 60px}
 .status-wrap h1{font-size:clamp(28px,7vw,38px);letter-spacing:-.03em;line-height:1.1;margin:8px 0 6px}
@@ -85,7 +70,6 @@ body.team.repair-page #repair-hours{padding:18px;border-radius:20px}
 .status-wrap .stopped{padding:12px;border-radius:14px;background:#3a1616;color:#fecaca;font-size:14px;margin:14px 0}
 .status-wrap .contact{margin-top:18px;color:var(--mg-muted);font-size:13px;line-height:1.6}
 .status-wrap .contact a{color:var(--mg-ink)}
-
 /* A team page shown inside Vânzări keeps only its content. */
 .embed .team-top{display:none}
 /* PC: all tools on one screen, 4 per row, no scrolling */
