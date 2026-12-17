@@ -40,6 +40,44 @@ const addDays = (date, n) => {
   return d.toISOString().slice(0, 10);
 };
 const MONTHS = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// Monthly chart: stacked bars (MAGNET 1 + MAGNET 2), total above each bar, light grid with k labels.
+const kLei = (v) => (v >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v)));
+function monthChart(vals) {
+  const W = 1000,
+    H = 280,
+    L = 46,
+    T = 26,
+    B = 34,
+    plotH = H - T - B,
+    slot = (W - L) / vals.length,
+    bw = Math.min(46, slot * 0.58);
+  const top = Math.max(1, ...vals.map((v) => v.m1 + v.m2));
+  const step = [5000, 10000, 20000, 25000, 50000, 100000].find((x) => top / x <= 5) || 200000;
+  const max = Math.ceil(top / step) * step;
+  const y = (v) => T + plotH - (v / max) * plotH;
+  let g = '';
+  for (let v = 0; v <= max; v += step)
+    g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 8}" y="${y(v) + 4}" class="ax" text-anchor="end">${kLei(v)}</text>`;
+  const best = Math.max(...vals.map((v) => v.m1 + v.m2));
+  const bars = vals
+    .map((v, i) => {
+      const x = L + slot * i + (slot - bw) / 2,
+        t = v.m1 + v.m2,
+        h1 = (v.m1 / max) * plotH,
+        h2 = (v.m2 / max) * plotH;
+      const mo = MONTHS[Number(v.m.slice(5)) - 1];
+      return `<g class="mbar${t === best ? ' best' : ''}"><title>${mo} ${v.m.slice(0, 4)} · total ${lei(t)} · M1 ${lei(v.m1)} · M2 ${lei(v.m2)}</title>
+        <rect x="${x - 4}" y="${T}" width="${bw + 8}" height="${plotH}" class="hit" rx="8"/>
+        ${h1 ? `<rect x="${x}" y="${y(v.m1)}" width="${bw}" height="${h1}" rx="${h2 ? 0 : 6}" class="m1"/>` : ''}
+        ${h2 ? `<rect x="${x}" y="${y(t)}" width="${bw}" height="${h2}" rx="6" class="m2"/>` : ''}
+        ${h1 && h2 ? `<rect x="${x}" y="${y(v.m1) - 6}" width="${bw}" height="6" class="m2"/>` : ''}
+        ${t ? `<text x="${x + bw / 2}" y="${y(t) - 8}" text-anchor="middle" class="val">${kLei(t)}</text>` : ''}
+        <text x="${x + bw / 2}" y="${H - 10}" text-anchor="middle" class="ax">${mo}</text></g>`;
+    })
+    .join('');
+  return `<svg class="zr-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Încasări pe luni">${g}${bars}</svg>`;
+}
+
 const nice = (name) =>
   String(name || '')
     .toLowerCase()
@@ -331,17 +369,9 @@ function renderAdmin() {
     const r = byMonth.get(m) || [];
     return { m, m1: sum(r.filter((x) => keyOf(x) === 'M1')), m2: sum(r.filter((x) => keyOf(x) === 'M2')) };
   });
-  const mMax = Math.max(1, ...mVals.flatMap((v) => [v.m1, v.m2]));
   const barsHtml =
     months.length > 1
-      ? `<section class="zr-card"><h2>Pe luni</h2><div class="zr-bars">${mVals
-          .map(
-            (v) =>
-              `<div class="zr-bar" title="${esc(v.m)}: M1 ${esc(lei(v.m1))} · M2 ${esc(lei(v.m2))}"><div class="cols"><i style="height:${Math.round((v.m1 / mMax) * 120)}px"></i><i class="m2" style="height:${Math.round((v.m2 / mMax) * 120)}px"></i></div><span>${MONTHS[Number(v.m.slice(5)) - 1]}</span></div>`
-          )
-          .join(
-            ''
-          )}</div><div class="zr-legend"><span><i style="background:var(--mg-yellow)"></i>MAGNET 1</span><span><i style="background:var(--mg-cyan)"></i>MAGNET 2</span></div></section>`
+      ? `<section class="zr-card"><div class="zr-head"><h2>Încasări pe luni</h2><div class="zr-legend" style="margin:0"><span><i style="background:var(--mg-yellow)"></i>MAGNET 1</span><span><i style="background:var(--mg-cyan)"></i>MAGNET 2</span></div></div><div class="zr-scroll">${monthChart(mVals)}</div></section>`
       : '';
 
   // calendar

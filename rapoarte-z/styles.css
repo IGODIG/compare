@@ -139,3 +139,15 @@ body:has(.zr.narrow) .team-top-row{max-width:640px}
 /* calendar: fixed small squares, never stretched (month view stays compact) */
 .zr-cal{grid-auto-columns:minmax(10px,18px);justify-content:start}
 .zr-cal button,.zr-cal span{width:100%;aspect-ratio:1;max-width:18px}
+/* monthly chart */
+.zr-chart{display:block;width:100%;height:auto;overflow:visible}
+.zr-chart .grid{stroke:var(--mg-line);stroke-width:1}
+.zr-chart .ax{fill:var(--mg-muted);font-size:13px;font-weight:600}
+.zr-chart .val{fill:var(--mg-soft);font-size:13px;font-weight:800}
+.zr-chart .best .val{fill:var(--mg-yellow)}
+.zr-chart .m1{fill:var(--mg-yellow)}
+.zr-chart .m2{fill:var(--mg-cyan)}
+.zr-chart .hit{fill:transparent}
+.zr-chart .mbar:hover .hit{fill:#ffffff0a}
+.zr-chart .mbar:hover .val{fill:var(--mg-ink)}
+@media (max-width:700px){.zr-chart{min-width:640px}}
