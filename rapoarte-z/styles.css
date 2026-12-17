@@ -113,3 +113,10 @@
 .zr-total b{color:var(--mg-ink);font-size:20px}
 .zr-roles .zr-role{animation:zrIn .4s ease-out backwards}
 .zr-roles .zr-role+.zr-role{animation-delay:.08s}
+/* Dropdowns: same look as the rest of the page, custom arrow */
+.zr select{-webkit-appearance:none;appearance:none;cursor:pointer;padding:0 40px 0 14px;font-weight:700;color:var(--mg-ink);background:var(--mg-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffd400' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--mg-line-2);border-radius:12px;transition:border-color .15s,background-color .15s}
+.zr select:hover{border-color:var(--mg-yellow);background-color:var(--mg-panel-2)}
+.zr select:focus-visible{outline:2px solid var(--mg-yellow);outline-offset:1px}
+.zr select option{background:var(--mg-panel);color:var(--mg-ink)}
+.zr-filters select{min-height:42px;font-size:14px;border-radius:999px}
+.zr-filters select[data-on="1"]{border-color:var(--mg-yellow);background-color:#ffd4001a}

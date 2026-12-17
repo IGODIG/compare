@@ -382,10 +382,12 @@ function renderAdmin() {
 
   view.innerHTML = `
   <div class="zr-filters">
-    <select id="fStore" aria-label="Magazin"><option value="">Ambele magazine</option>${Object.entries(d.stores)
+    <select id="fStore" aria-label="Magazin" data-on="${state.fStore ? 1 : 0}"><option value="">Ambele magazine</option>${Object.entries(
+      d.stores
+    )
       .map(([k, n]) => `<option value="${k}"${state.fStore === k ? ' selected' : ''}>${esc(n)}</option>`)
       .join('')}</select>
-    <select id="fPeriod" aria-label="Perioadă">${[
+    <select id="fPeriod" aria-label="Perioadă" data-on="${state.fPeriod !== '365' ? 1 : 0}">${[
       ['365', 'Ultimele 365 de zile'],
       ['month', 'Luna aceasta'],
       ['prev', 'Luna trecută'],
@@ -393,7 +395,7 @@ function renderAdmin() {
     ]
       .map(([v, t]) => `<option value="${v}"${state.fPeriod === v ? ' selected' : ''}>${t}</option>`)
       .join('')}</select>
-    <select id="fPerson" aria-label="Persoană"><option value="">Toate persoanele</option>${people
+    <select id="fPerson" aria-label="Persoană" data-on="${state.fPerson ? 1 : 0}"><option value="">Toate persoanele</option>${people
       .map((p) => `<option value="${esc(p)}"${state.fPerson === p ? ' selected' : ''}>${esc(nice(p))}</option>`)
       .join('')}</select>
     <button class="zr-btn ghost small" id="add">+ Adaugă raport</button>
