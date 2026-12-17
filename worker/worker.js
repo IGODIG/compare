@@ -1,4 +1,3 @@
-// prettier-ignore-file
 const API_BASE = 'https://connect-api.cloudshop.ru/api/v4';
 const ALLOWED_ORIGIN = 'https://igodig.github.io';
 const TIME_ZONE = 'Europe/Chisinau';
