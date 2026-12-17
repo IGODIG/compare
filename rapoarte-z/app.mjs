@@ -11,6 +11,7 @@ import {
   secret,
   apiRequest,
   ask,
+  notify,
 } from '../assets/js/common.mjs?v=417c1e8e54';
 import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
 
@@ -443,7 +444,7 @@ function renderAdmin() {
       .map((p) => `<option value="${esc(p)}"${state.fPerson === p ? ' selected' : ''}>${esc(nice(p))}</option>`)
       .join('')}</select>
     <div class="zr-actions"><button class="zr-btn ghost small" id="add" aria-expanded="${state.adding}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="${state.adding ? 'M6 6l12 12M18 6 6 18' : 'M12 5v14M5 12h14'}"/></svg>${state.adding ? 'Închide' : 'Adaugă raport'}</button>
-    <button class="zr-btn ghost small" id="tg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Trimite pe Telegram</button><button class="zr-btn small" id="csv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>Descarcă Excel</button></div>
+    <button class="zr-btn ghost small" id="tg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Trimite pe Telegram</button><button class="zr-btn small" id="xlsx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>Descarcă Excel</button></div>
   </div>
   ${state.adding ? editForm(null) : ''}
   ${fiscalHtml(d)}
@@ -497,7 +498,17 @@ function renderAdmin() {
   on('#fStore', 'change', (e) => ((state.fStore = e.target.value), renderAdmin()));
   on('#fPeriod', 'change', (e) => ((state.fPeriod = e.target.value), (state.day = ''), renderAdmin()));
   on('#fPerson', 'change', (e) => ((state.fPerson = e.target.value), renderAdmin()));
-  on('#csv', 'click', () => downloadCsv(rows));
+  on('#xlsx', 'click', async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try {
+      await downloadXlsx();
+    } catch (err) {
+      notify('Excelul nu s-a putut face: ' + err.message, { error: true });
+    } finally {
+      b.disabled = false;
+    }
+  });
   on('#tg', 'click', async (e) => {
     const b = e.currentTarget;
     b.disabled = true;
@@ -612,49 +623,144 @@ async function saveAdmin(e) {
     err.textContent = ex.message;
   }
 }
-function downloadCsv(rows) {
+// Excel with 7 sheets, made in the browser from all reports of the last 365 days (not only the filter).
+// The xlsx library is loaded only when the button is pressed.
+const XLSX_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm';
+async function downloadXlsx() {
+  const XLSX = await import(XLSX_URL);
   const d = state.data;
-  const head = [
-    'Data',
-    'Ziua',
-    'Magazin',
-    'Nr. Z',
-    'Persoană',
-    'Rol',
-    'Suma (lei)',
-    'Status',
-    'Document sursă',
-    'Pagina',
-    'Rând',
-    'Notă',
-  ];
-  const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lines = rows.map((r) =>
-    [
-      fmtDate(r.report_date),
-      weekday(r.report_date),
-      d.stores[keyOf(r)] || '',
-      r.report_number,
-      nice(r.consultant_name),
-      r.role,
-      String(r.amount).replace('.', ','),
-      r.verification_status === 'needs_review' ? 'NEEDS_REVIEW' : 'VERIFIED',
-      r.source_file,
-      r.source_page ?? '',
-      r.source_row ?? '',
-      r.note ?? '',
-    ]
-      .map(cell)
-      .join(';')
+  const all = [...d.reports].sort((a, b) =>
+    (a.report_date + a.report_number).localeCompare(b.report_date + b.report_number)
   );
-  const blob = new Blob(['\ufeff' + [head.map(cell).join(';'), ...lines].join('\r\n')], {
-    type: 'text/csv;charset=utf-8',
-  });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `MAGNET_Rapoarte_Z_${d.today}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const day = (iso) => new Date(iso + 'T00:00:00');
+  const review = (r) => r.verification_status === 'needs_review';
+  const sheet = (rows, widths) => {
+    const ws = XLSX.utils.aoa_to_sheet(rows, { cellDates: true });
+    ws['!cols'] = widths.map((w) => ({ wch: w }));
+    return ws;
+  };
+  const reportRows = (list) => {
+    const run = {};
+    return [
+      [
+        'Data',
+        'Ziua',
+        'Magazin',
+        'Nr. Z',
+        'Persoană',
+        'Rol',
+        'Suma (lei)',
+        'Total cumulat magazin (lei)',
+        'Status',
+        'Document sursă',
+        'Pagina',
+        'Rând',
+        'Notă',
+      ],
+      ...list.map((r) => {
+        const k = keyOf(r);
+        run[k] = Math.round(((run[k] || 0) + Number(r.amount)) * 100) / 100;
+        return [
+          day(r.report_date),
+          weekday(r.report_date),
+          d.stores[k] || '',
+          Number(r.report_number),
+          nice(r.consultant_name),
+          r.role || '',
+          Number(r.amount),
+          run[k],
+          review(r) ? 'de verificat' : 'verificat',
+          r.source_file || '',
+          r.source_page ?? '',
+          r.source_row ?? '',
+          r.note ?? '',
+        ];
+      }),
+    ];
+  };
+  const reportWidths = [11, 6, 11, 7, 16, 11, 11, 14, 12, 34, 7, 6, 40];
+  const keys = Object.keys(d.stores);
+  const sum = (list) => Math.round(list.reduce((s, r) => s + Number(r.amount), 0) * 100) / 100;
+  const days = Math.round((day(d.to) - day(d.from)) / 864e5) + 1;
+  const total = sum(all);
+  // 1. Rezumat
+  const summary = [
+    ['MAGNET · Rapoarte Z', ''],
+    ['Perioada', `${fmtDate(d.from)} – ${fmtDate(d.to)} (${days} zile)`],
+    [],
+    [
+      'Magazin',
+      'Rapoarte',
+      'Total (lei)',
+      'Media pe zi (lei)',
+      'Plan fiscal / zi (lei)',
+      'Plan de la deschidere / pe perioadă (lei)',
+      'Diferență (lei)',
+    ],
+    ...keys.map((k) => {
+      const list = all.filter((r) => keyOf(r) === k);
+      const t = sum(list);
+      // A store opened inside the period (M2) is measured from its first report.
+      const open = list.length ? Math.max(1, Math.round((day(d.to) - day(list[0].report_date)) / 864e5) + 1) : days;
+      const plan = (DAILY_PLAN[k] || 0) * Math.min(open, days);
+      return [
+        d.stores[k],
+        list.length,
+        t,
+        Math.round(t / Math.min(open, days)),
+        DAILY_PLAN[k] || 0,
+        plan,
+        Math.round(t - plan),
+      ];
+    }),
+    ['Total ambele magazine', all.length, total, Math.round(total / days)],
+    [],
+    ['Plafon fiscal (lei)', CEILING],
+    ['Încasat în 365 de zile (lei)', total],
+    [total <= CEILING ? 'Mai rămân (lei)' : 'Depășit cu (lei)', Math.abs(CEILING - total)],
+    ['Folosit din plafon', Math.round((total / CEILING) * 1000) / 10 + '%'],
+    ['Rapoarte de verificat', all.filter(review).length],
+  ];
+  // 5. Pe luni
+  const months = [...new Set(all.map((r) => r.report_date.slice(0, 7)))].sort();
+  const monthRows = [
+    ['Luna', ...keys.map((k) => d.stores[k]), 'Total (lei)', 'Zile cu raport', 'Plan fiscal (lei)', 'Diferență (lei)'],
+    ...months.map((m) => {
+      const list = all.filter((r) => r.report_date.startsWith(m));
+      const perStore = keys.map((k) => sum(list.filter((r) => keyOf(r) === k)));
+      const t = sum(list);
+      const daysIn = new Set(list.map((r) => r.report_date)).size;
+      const plan = keys.reduce(
+        (s, k) => s + (DAILY_PLAN[k] || 0) * new Set(list.filter((r) => keyOf(r) === k).map((r) => r.report_date)).size,
+        0
+      );
+      return [m, ...perStore, t, daysIn, plan, Math.round(t - plan)];
+    }),
+  ];
+  // 6. Pe persoane
+  const people = new Map();
+  for (const r of all) {
+    const id = nice(r.consultant_name) + '|' + keyOf(r);
+    const p = people.get(id) || { name: nice(r.consultant_name), store: d.stores[keyOf(r)] || '', n: 0, t: 0 };
+    p.n++;
+    p.t += Number(r.amount);
+    people.set(id, p);
+  }
+  const peopleRows = [
+    ['Persoană', 'Magazin', 'Rapoarte', 'Total (lei)', 'Media pe raport (lei)'],
+    ...[...people.values()]
+      .sort((a, b) => b.t - a.t)
+      .map((p) => [p.name, p.store, p.n, Math.round(p.t * 100) / 100, Math.round(p.t / p.n)]),
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, sheet(summary, [26, 12, 14, 16, 18, 20, 16]), 'Rezumat');
+  XLSX.utils.book_append_sheet(wb, sheet(reportRows(all), reportWidths), 'Toate rapoartele');
+  for (const k of keys)
+    XLSX.utils.book_append_sheet(wb, sheet(reportRows(all.filter((r) => keyOf(r) === k)), reportWidths), d.stores[k]);
+  XLSX.utils.book_append_sheet(wb, sheet(monthRows, [10, 12, 12, 13, 14, 16, 15]), 'Pe luni');
+  XLSX.utils.book_append_sheet(wb, sheet(peopleRows, [18, 12, 10, 13, 20]), 'Pe persoane');
+  XLSX.utils.book_append_sheet(wb, sheet(reportRows(all.filter(review)), reportWidths), 'De verificat');
+  XLSX.writeFile(wb, `MAGNET_Rapoarte_Z_${d.today}.xlsx`);
 }
 
 // ---------- start ----------
