@@ -435,3 +435,10 @@ a.footer-dashboard-link{text-decoration:none}
   .start-main .start-tool,.start-main .start-tool::after,.start-main .start-primary{transition:none}
   .start-main .start-tool:hover,.start-main .start-primary:hover{transform:none}
 }
+
+/* Plan (?plan=1) is a team tool: back to Echipă next to the logo, no public menu. */
+.plan-back{display:none}
+body.section-plan .plan-back{box-sizing:border-box;flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid #34363b;background:#1a1b1e;color:#c8c9cc;text-decoration:none}
+body.section-plan .plan-back:hover,body.section-plan .plan-back:focus-visible{color:#fff;border-color:#777}
+body.section-plan .product-nav-inner{justify-content:flex-start;gap:10px}
+body.section-plan .product-nav{display:none}

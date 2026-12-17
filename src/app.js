@@ -1468,6 +1468,8 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
     main.className = '';
     main.setAttribute('aria-busy', 'false');
     document.body.classList.toggle('section-compare', section === 'compare');
+    // Plan belongs to the team tools: show the way back to Echipă instead of the public menu.
+    document.body.classList.toggle('section-plan', section === 'home');
     if (section === 'start') return renderStart();
     if (section === 'home') {
       if (TV.hasHomeData()) TV.homeRender();
