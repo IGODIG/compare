@@ -287,6 +287,47 @@ export async function sendZSummary(env) {
   return { sent };
 }
 
+// 21:00 reminder: if a store has no Z report for today, tell the Telegram chats once a day.
+// The day already handled is kept in app_settings "z_reminder_date".
+export const Z_PAGE = 'https://igodig.github.io/compare/rapoarte-z/';
+export async function zMissingStores(env, today) {
+  await ensureZTables(env.DB);
+  const ids = await zStoreIds(env.DB);
+  const missing = [];
+  for (const [k, id] of Object.entries(ids)) {
+    const row = await env.DB.prepare('SELECT 1 FROM z_reports WHERE store_id = ? AND report_date = ? LIMIT 1')
+      .bind(id, today)
+      .first();
+    if (!row) missing.push(Z_STORES[k]);
+  }
+  return missing;
+}
+export async function sendZReminder(env, today) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.DB) return { sent: 0 };
+  if ((await getSetting(env.DB, 'z_reminder_date', '')) === today) return { sent: 0, already: true };
+  await setSetting(env.DB, 'z_reminder_date', today);
+  const missing = await zMissingStores(env, today);
+  if (!missing.length) return { sent: 0, missing };
+  const chats = await getSetting(env.DB, 'telegram_chats', []);
+  const day = today.slice(8, 10) + '.' + today.slice(5, 7);
+  const text = [
+    `⏰ <b>Raportul Z de azi (${day}) nu e introdus</b>`,
+    ...missing.map((m) => '• ' + escHtml(m)),
+    '',
+    `Introduceți-l aici: <a href="${Z_PAGE}">Raport Z</a>`,
+  ].join('\n');
+  let sent = 0;
+  for (const c of chats) {
+    try {
+      await telegram(env, 'sendMessage', { chat_id: c.id, text, parse_mode: 'HTML', disable_web_page_preview: true });
+      sent++;
+    } catch (_) {
+      /* one chat failing must not stop the others */
+    }
+  }
+  return { sent, missing };
+}
+
 // Milestone alerts: the 365-day Z total of both stores crossing 1.000.000 lei, then every +50.000 lei.
 // The highest level already announced is kept in app_settings "z_alert_level"; if the rolling total
 // drops below it, the level drops too (silently), so crossing it again sends a new alert.

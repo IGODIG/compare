@@ -349,3 +349,33 @@ test('Z milestones: 1.000.000 lei, then every 50.000 lei', async () => {
   assert.equal(m(1050000), 1050000);
   assert.equal(m(1234567), 1200000);
 });
+
+test('21:00 reminder: names only the stores without a Z report today, once a day', async () => {
+  const { env } = await makeEnv();
+  env.TELEGRAM_BOT_TOKEN = 't';
+  env.DB.raw.exec("INSERT OR IGNORE INTO stores (store_id, name) VALUES ('s1','MAGNET 1'),('s2','MAGNET 2')");
+  const z = await import('../worker/z.js');
+  const core = await import('../worker/core.js');
+  await core.setSetting(env.DB, 'telegram_chats', [{ id: 1 }, { id: 2 }]);
+  await z.ensureZTables(env.DB);
+  env.DB.raw.exec(
+    "INSERT INTO z_reports (report_id, store_id, report_number, report_date, amount, source_file) VALUES ('z1','s1',1,'2026-12-17',100,'test')"
+  );
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    sent.push(JSON.parse(init.body));
+    return new Response('{"ok":true,"result":{}}');
+  };
+  try {
+    const r = await z.sendZReminder(env, '2026-12-17');
+    assert.deepEqual(r.missing, ['MAGNET 2']);
+    assert.equal(sent.length, 2);
+    assert.match(sent[0].text, /17\.12/);
+    assert.doesNotMatch(sent[0].text, /MAGNET 1/);
+    assert.equal((await z.sendZReminder(env, '2026-12-17')).already, true);
+    assert.equal(sent.length, 2);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

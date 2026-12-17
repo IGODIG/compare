@@ -25,7 +25,7 @@ import {
   telegram,
   validDate,
 } from './core.js';
-import { checkZMilestone, handleZAdmin, handleZConsultant, sendZSummary, zSummaryText } from './z.js';
+import { checkZMilestone, handleZAdmin, handleZConsultant, sendZReminder, sendZSummary, zSummaryText } from './z.js';
 import {
   ensureRepairTables,
   handlePayroll,
@@ -1177,6 +1177,9 @@ export default {
     const local = timeInZone(new Date().toISOString());
     const localHour = Number(local.slice(0, 2));
     if (local.slice(3, 5) === '00' && localHour >= 9 && localHour <= 17) ctx.waitUntil(sendTaxReminders(env));
+    // 21:00: remind the team if today's Z report is missing in a store.
+    if (event.cron === '* * * * *' && env.DB && local.slice(0, 5) === '21:00')
+      ctx.waitUntil(sendZReminder(env, dateInZone(new Date().toISOString())).catch(() => {}));
     if (event.cron === '* * * * *' && env.DB)
       ctx.waitUntil(
         getSetting(env.DB, 'z_telegram_now', false)
