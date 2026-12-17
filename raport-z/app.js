@@ -1,3 +1,5 @@
+// prettier-ignore
+(()=>{
 const API='https://magnet-sales-api.igdigori.workers.dev/?action=raport-z';
 const $=s=>document.querySelector(s);
 let mode='consultant',credential='',role='',history=[];
@@ -15,3 +17,5 @@ $('#refresh').addEventListener('click',async()=>{try{await load();}catch(e){aler
 $('#logout').addEventListener('click',()=>{credential='';role='';$('#app').hidden=true;$('#auth').hidden=false;$('#credential').value='';});
 $('#filterStore').addEventListener('change',renderHistory);
 $('#historyRows').addEventListener('click',async e=>{const del=e.target.closest('[data-delete]'),edit=e.target.closest('[data-edit]');if(del){if(!confirm('Ștergi definitiv acest raport?'))return;try{await request('POST',{action:'delete',report_id:del.dataset.delete});await load();}catch(err){alert(err.message);}}if(edit){const row=history.find(x=>x.report_id===edit.dataset.edit);if(!row)return;const date=prompt('Data (YYYY-MM-DD)',row.report_date);if(date===null)return;const amount=prompt('Suma MDL',row.amount);if(amount===null)return;const name=prompt('Consultant',row.consultant_name);if(name===null)return;try{await request('POST',{action:'edit',report_id:row.report_id,report_date:date,amount,consultant_name:name,verification_status:'verified'});await load();}catch(err){alert(err.message);}}});
+
+})();
