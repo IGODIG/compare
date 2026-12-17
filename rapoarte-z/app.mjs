@@ -411,7 +411,7 @@ function renderAdmin() {
     <div class="zr-kpi${review.length ? ' warn' : ''}"><span>De verificat</span><b>${review.length}</b><small>${lastDate ? 'ultimul raport: ' + esc(fmtDate(lastDate)) : ''}</small></div>
   </div>
   ${barsHtml}
-  <section class="zr-card"><h2>Calendar · clic pe o zi</h2><div class="zr-cal" style="grid-auto-columns:minmax(9px,1fr)">${cal}</div>
+  <section class="zr-card"><h2>Calendar · clic pe o zi</h2><div class="zr-cal">${cal}</div>
   <div class="zr-legend"><span><i style="background:var(--mg-panel-2)"></i>fără raport (nu înseamnă neapărat închis)</span><span><i style="background:#ffd40040"></i>puțin</span><span><i style="background:var(--mg-yellow)"></i>mult</span><span><i style="outline:2px solid var(--mg-down);outline-offset:-2px"></i>de verificat</span></div></section>
   <div class="zr-grid2">
     <section class="zr-card"><h2>Pe persoane</h2><div class="zr-scroll"><table class="zr-table"><thead><tr><th>Persoană</th><th>Magazin</th><th class="n">Rapoarte</th><th class="n">Total</th><th class="n">Medie</th><th class="n">% magazin</th></tr></thead><tbody>${personRows
