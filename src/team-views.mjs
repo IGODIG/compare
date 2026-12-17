@@ -1,6 +1,6 @@
 // Plan (?plan=1) and the sales dashboard (?dashboard, shown inside Vânzări).
-import { passwordLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
-import { teamUser } from '../assets/js/common.mjs?v=e5d43688a7';
+import { passwordLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { notify, teamUser } from '../assets/js/common.mjs?v=417c1e8e54';
 // app.js loads this only when one of the two opens, so visitors of the public catalogue never download it.
 // Its styles come with it; app.js waits for them before drawing, so nothing shows unstyled.
 export const styles = new Promise((resolve) => {
@@ -2204,7 +2204,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     if (e.target.closest('#dash-save-goal')) {
       const n = Number(document.querySelector('#dash-goal-input')?.value || 0);
       if (n <= 0) {
-        alert('Introdu un obiectiv mai mare decât zero.');
+        notify('Introdu un obiectiv mai mare decât zero.', { error: true });
         return;
       }
       const st = document.querySelector('#dash-goal-status'),

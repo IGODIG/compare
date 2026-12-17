@@ -1,5 +1,5 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
-import { apiRequest, secret, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=e5d43688a7';
+import { passwordLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { apiRequest, ask, notify, secret, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=417c1e8e54';
 // ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
 const KEY = 'magnet-dashboard-key';
@@ -349,14 +349,14 @@ async function shareEmployee(id) {
   }
   try {
     await navigator.clipboard.writeText(text);
-    alert('Calculul individual a fost copiat. Îl poți trimite angajatului.');
+    notify('Calculul individual a fost copiat. Îl poți trimite angajatului.');
   } catch (_) {
-    prompt('Copiază calculul individual:', text);
+    await ask({ title: 'Copiază calculul individual', input: { value: text }, ok: 'Gata', cancel: 'Închide' });
   }
 }
 window.addEventListener('unhandledrejection', (event) => {
   event.preventDefault();
-  alert('Operațiunea nu a reușit: ' + (event.reason?.message || 'eroare de rețea'));
+  notify('Operațiunea nu a reușit: ' + (event.reason?.message || 'eroare de rețea'), { error: true });
 });
 document.addEventListener('input', (e) => {
   const input = e.target.closest('[data-gross]');
@@ -388,11 +388,15 @@ document.addEventListener('click', async (e) => {
       const nextStatus = s.dataset.status;
       let documentRef = x.document_ref || '';
       if (nextStatus === 'paid' || nextStatus === 'submitted') {
-        const entered = prompt('Document / număr ordin / confirmare (obligatoriu)', documentRef);
+        const entered = await ask({
+          title: 'Confirmare',
+          input: { label: 'Document / număr ordin / confirmare (obligatoriu)', value: documentRef },
+          ok: 'Salvează',
+        });
         if (entered === null) return;
         documentRef = entered.trim();
         if (!documentRef) {
-          alert('Adaugă referința documentului înainte de confirmare.');
+          notify('Adaugă referința documentului înainte de confirmare.', { error: true });
           return;
         }
       }
@@ -408,7 +412,7 @@ document.addEventListener('click', async (e) => {
   const del = e.target.closest('[data-delete]');
   if (del) {
     const x = data.obligations.find((o) => o.id === del.dataset.delete);
-    if (x && confirm('Ștergi înregistrarea „' + x.title + '”?')) {
+    if (x && (await ask({ title: 'Ștergi înregistrarea?', text: x.title, ok: 'Șterge', danger: true }))) {
       await api({ action: 'taxes' }, { action: 'delete', id: x.id });
       await load();
     }
@@ -418,44 +422,53 @@ document.addEventListener('click', async (e) => {
   if (ed) {
     const x = data.obligations.find((o) => o.id === ed.dataset.edit);
     if (x) {
-      const title = prompt('Denumire', x.title);
-      if (title === null) return;
-      const amount = prompt('Sumă MDL', x.amount);
-      if (amount === null) return;
-      const submit_due_date = prompt('Termen depunere (AAAA-LL-ZZ, gol dacă nu se aplică)', x.submit_due_date || '');
-      if (submit_due_date === null) return;
-      const payment_due_date = prompt(
-        'Termen achitare (AAAA-LL-ZZ, gol dacă nu se aplică)',
-        x.payment_due_date || x.due_date || ''
-      );
-      if (payment_due_date === null) return;
+      const f = await ask({
+        title: 'Modifică înregistrarea',
+        ok: 'Salvează',
+        fields: [
+          { name: 'title', label: 'Denumire', value: x.title },
+          { name: 'amount', label: 'Sumă MDL', value: x.amount, type: 'number' },
+          {
+            name: 'submit_due_date',
+            label: 'Termen depunere (gol dacă nu se aplică)',
+            value: x.submit_due_date || '',
+            type: 'date',
+          },
+          {
+            name: 'payment_due_date',
+            label: 'Termen achitare (gol dacă nu se aplică)',
+            value: x.payment_due_date || x.due_date || '',
+            type: 'date',
+          },
+          { name: 'fiscal_period', label: 'Perioada fiscală', value: x.fiscal_period || '' },
+          { name: 'document_ref', label: 'Document / factură / ordin (opțional)', value: x.document_ref || '' },
+        ],
+      });
+      if (!f) return;
+      const { title, amount, submit_due_date, payment_due_date, fiscal_period, document_ref } = f;
       const due_date = payment_due_date || submit_due_date;
       if (!due_date) {
-        alert('Completează cel puțin un termen.');
+        notify('Completează cel puțin un termen.', { error: true });
         return;
       }
-      const fiscal_period = prompt('Perioada fiscală', x.fiscal_period || '');
-      if (fiscal_period === null) return;
-      const document_ref = prompt('Document / factură / ordin (opțional)', x.document_ref || '');
-      if (document_ref === null) return;
       const parsedAmount = Number(amount);
       if (!title.trim()) {
-        alert('Denumirea nu poate fi goală.');
+        notify('Denumirea nu poate fi goală.', { error: true });
         return;
       }
       if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
-        alert('Introdu o sumă validă, egală sau mai mare decât zero.');
+        notify('Introdu o sumă validă, egală sau mai mare decât zero.', { error: true });
         return;
       }
       if (
         (submit_due_date && !validLocalDate(submit_due_date)) ||
         (payment_due_date && !validLocalDate(payment_due_date))
       ) {
-        alert('Introdu termenele în format AAAA-LL-ZZ.');
+        notify('Introdu termenele în format AAAA-LL-ZZ.', { error: true });
         return;
       }
       if (!fiscal_period.trim()) {
-        alert('Completează perioada fiscală.');
+        notify('Completează perioada fiscală.', { error: true });
         return;
       }
       await api(
@@ -484,7 +497,7 @@ document.addEventListener('click', async (e) => {
     }));
     await api({ action: 'taxes' }, { action: 'payroll', people });
     await load();
-    alert('Salariile au fost salvate.');
+    notify('Salariile au fost salvate.');
   }
   const share = e.target.closest('[data-share-employee]');
   if (share) {
@@ -516,7 +529,7 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const b = Object.fromEntries(new FormData(e.target));
   if (!b.submit_due_date && !b.payment_due_date) {
-    alert('Completează cel puțin un termen: depunere sau achitare.');
+    notify('Completează cel puțin un termen: depunere sau achitare.', { error: true });
     return;
   }
   b.due_date = b.payment_due_date || b.submit_due_date;

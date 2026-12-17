@@ -1,6 +1,6 @@
-import { API as BASE_API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=e5d43688a7';
-import { pinLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
-import { storeHours } from '../assets/js/store-hours.mjs?v=4d55dcc8aa';
+import { API as BASE_API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=417c1e8e54';
+import { pinLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { storeHours } from '../assets/js/store-hours.mjs?v=06e3315213';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = BASE_API + '?action=salary';

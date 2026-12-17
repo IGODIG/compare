@@ -19,3 +19,20 @@
 .team-greet .wave{display:inline-block;transform-origin:70% 70%;animation:team-wave 1.8s ease-in-out .4s 2}
 @keyframes team-wave{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-8deg)}45%{transform:rotate(14deg)}60%{transform:rotate(-4deg)}75%{transform:rotate(10deg)}}
 @media (prefers-reduced-motion:reduce){.team-greet .wave{animation:none}}
+/* ask() and notify() from common.mjs: the site's own confirm dialog and short messages. */
+.mg-dialog{width:min(420px,calc(100% - 32px));padding:0;border:1px solid var(--mg-line-2);border-radius:20px;background:var(--mg-panel);color:var(--mg-ink);font-family:Manrope,system-ui,sans-serif;box-shadow:0 24px 80px #000a}
+.mg-dialog::backdrop{background:#000a;backdrop-filter:blur(2px)}
+.mg-dialog form{display:grid;gap:12px;margin:0;padding:22px 20px 18px}
+.mg-dialog h2{margin:0;font-size:19px;line-height:1.3}
+.mg-dialog p{margin:0;color:var(--mg-soft);font-size:15px;line-height:1.5}
+.mg-dialog label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--mg-muted)}
+.mg-dialog input{box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--mg-line);background:var(--mg-bg);color:var(--mg-ink);font:inherit;font-size:16px}
+.mg-dialog input:focus{outline:2px solid var(--mg-yellow);outline-offset:1px}
+.mg-dialog-actions{display:flex;gap:10px;margin-top:4px}
+.mg-dialog-actions button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.mg-dialog-cancel{border:1px solid var(--mg-line-2);background:var(--mg-panel-2);color:var(--mg-ink)}
+.mg-dialog-ok{border:0;background:var(--mg-yellow);color:#111}
+.mg-dialog-ok.danger{background:var(--mg-down);color:#111}
+.mg-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:200;max-width:min(520px,calc(100% - 32px));padding:12px 16px;border-radius:14px;border:1px solid var(--mg-line-2);background:var(--mg-panel-2);color:var(--mg-ink);font:700 14px/1.4 Manrope,system-ui,sans-serif;box-shadow:0 12px 40px #0008;opacity:0;pointer-events:none;transform:translate(-50%,12px);transition:opacity .2s,transform .2s}
+.mg-toast.on{opacity:1;transform:translate(-50%,0)}
+.mg-toast.error{border-color:var(--mg-down);color:#ffd2d2}

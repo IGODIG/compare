@@ -10,8 +10,9 @@ import {
   fmtDate,
   secret,
   apiRequest,
-} from '../assets/js/common.mjs?v=e5d43688a7';
-import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
+  ask,
+} from '../assets/js/common.mjs?v=417c1e8e54';
+import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -261,8 +262,12 @@ async function saveConsultant(e) {
   const err = $('#zerr');
   if (!/^\d+$/.test(number)) return (err.textContent = 'Scrie numărul raportului Z (doar cifre).');
   if (!/^\d+([.,]\d{1,2})?$/.test(amount)) return (err.textContent = 'Scrie suma din raport, de ex. 1850 sau 1850,50.');
-  if (!confirm(`Salvezi raportul Z nr. ${number} cu suma ${amount} lei pentru ${state.data.stores[state.store]}?`))
-    return;
+  const sure = await ask({
+    title: 'Salvezi raportul Z?',
+    text: `${state.data.stores[state.store]} · Z nr. ${number} · ${amount} lei`,
+    ok: 'Salvează',
+  });
+  if (!sure) return;
   $('#zsave').disabled = true;
   try {
     await apiRequest({ action: 'z' }, { pin: secret.read(PIN_KEY), body: { store: state.store, number, amount } });

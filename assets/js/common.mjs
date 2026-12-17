@@ -131,3 +131,59 @@ export async function apiRequest(params = {}, { body, key, pin } = {}) {
   }
   return data;
 }
+
+// ---------- dialogs and messages in the site's own style (instead of confirm / alert / prompt) ----------
+// ask({ title, text, ok, cancel, danger, input, fields }) → Promise:
+//   plain: true (ok) / false (cancel)
+//   input: { label, value }            → the typed text, or null on cancel
+//   fields: [{ name, label, value, type }] → { name: value, ... }, or null on cancel
+export function ask({
+  title = '',
+  text = '',
+  ok = 'Da',
+  cancel = 'Renunță',
+  danger = false,
+  input = null,
+  fields = null,
+} = {}) {
+  const list = fields || (input ? [{ name: 'v', ...input }] : []);
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'mg-dialog';
+    dlg.innerHTML = `<form method="dialog">
+      ${title ? `<h2>${esc(title)}</h2>` : ''}${text ? `<p>${esc(text)}</p>` : ''}
+      ${list
+        .map(
+          (f) =>
+            `<label>${esc(f.label || '')}<input name="${esc(f.name)}" type="${esc(f.type || 'text')}" value="${esc(f.value ?? '')}" autocomplete="off"></label>`
+        )
+        .join('')}
+      <div class="mg-dialog-actions"><button value="no" type="submit" class="mg-dialog-cancel">${esc(cancel)}</button><button value="yes" type="submit" class="mg-dialog-ok${danger ? ' danger' : ''}">${esc(ok)}</button></div>
+    </form>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => {
+      const yes = dlg.returnValue === 'yes';
+      const values = Object.fromEntries([...dlg.querySelectorAll('input')].map((i) => [i.name, i.value]));
+      const value = !list.length ? yes : !yes ? null : fields ? values : values.v;
+      dlg.remove();
+      resolve(value);
+    });
+    dlg.showModal();
+    (dlg.querySelector('input') || dlg.querySelector('.mg-dialog-ok')).focus();
+  });
+}
+// notify(text, { error }) — a short message at the bottom of the screen, gone after a few seconds.
+export function notify(text, { error = false } = {}) {
+  let box = document.querySelector('.mg-toast');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'mg-toast';
+    box.setAttribute('role', 'status');
+    document.body.appendChild(box);
+  }
+  box.textContent = text;
+  box.classList.toggle('error', error);
+  box.classList.add('on');
+  clearTimeout(notify.timer);
+  notify.timer = setTimeout(() => box.classList.remove('on'), error ? 5000 : 3000);
+}

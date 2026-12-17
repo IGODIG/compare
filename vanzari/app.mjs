@@ -1,5 +1,5 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
-import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=e5d43688a7';
+import { passwordLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=417c1e8e54';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)

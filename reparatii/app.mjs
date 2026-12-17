@@ -1,6 +1,6 @@
-import { API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=e5d43688a7';
-import { storeHours } from '../assets/js/store-hours.mjs?v=4d55dcc8aa';
-import { pinLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
+import { API, apiRequest, esc, notify, teamUser, lei, niceName } from '../assets/js/common.mjs?v=417c1e8e54';
+import { storeHours } from '../assets/js/store-hours.mjs?v=06e3315213';
+import { pinLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
 const KEY_STORAGE = 'magnet-dashboard-key';
 const PIN_STORAGE = 'magnet-repair-pin';
 const TAB_STORAGE = 'magnet-repair-active-tab';
@@ -91,23 +91,19 @@ const showAuth = (message = '') => {
   pinBox.setError(message);
   pinBox.reset();
 };
+// Requests go through the shared apiRequest; options.body is the object to POST.
 const api = async (params, options = {}) => {
-  const url = new URL(API);
-  Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
-  const headers = {
-    Accept: 'application/json',
-    'X-Dashboard-Key': state.key,
-    'X-Staff-Pin': state.pin,
-    ...(options.headers || {}),
-  };
-  const response = await fetch(url, { ...options, headers, cache: 'no-store' });
-  const data = await response.json().catch(() => ({}));
-  if (response.status === 401) {
-    showAuth(data.error || 'Autentificare necesară.');
-    throw new Error(data.error || 'Autentificare necesară.');
+  try {
+    return await apiRequest(params, { key: state.key, pin: state.pin, body: options.body });
+  } catch (error) {
+    if (error.status === 401) {
+      const message = error.data?.error || 'Autentificare necesară.';
+      showAuth(message);
+      throw new Error(message);
+    }
+    if (!error.status) throw new Error('Eroare la conectarea cu serverul.');
+    throw new Error(error.data?.error || 'Eroare la conectarea cu serverul.');
   }
-  if (!response.ok) throw new Error(data.error || 'Eroare la conectarea cu serverul.');
-  return data;
 };
 const switchTab = (name) => {
   const next = tabButtons.some((button) => button.dataset.tab === name) ? name : 'add';
@@ -186,13 +182,11 @@ form.addEventListener('submit', async (event) => {
     const data = await api(
       { action: 'repairs' },
       {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           action: state.editingId ? 'update' : 'create',
           ...(state.editingId ? { id: state.editingId } : {}),
           ...payload,
-        }),
+        },
       }
     );
     const ticket = data.ticket;
@@ -380,19 +374,12 @@ const stateStatusOptions = (current) =>
     .join('');
 const changeStatus = async (ticket, status) => {
   try {
-    const data = await api(
-      { action: 'repairs' },
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'status', id: ticket.id, status }),
-      }
-    );
+    const data = await api({ action: 'repairs' }, { body: { action: 'status', id: ticket.id, status } });
     state.selected = data.ticket;
     renderDetail(data.ticket);
     await loadTickets();
   } catch (error) {
-    alert(error.message);
+    notify(error.message, { error: true });
   }
 };
 const loadAudit = async (id) => {
@@ -617,14 +604,7 @@ const openSmsDialog = (ticket) => {
     send.textContent = 'Se trimite…';
     err.textContent = '';
     try {
-      const data = await api(
-        { action: 'repairs' },
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'sms', id: ticket.id, text }),
-        }
-      );
+      const data = await api({ action: 'repairs' }, { body: { action: 'sms', id: ticket.id, text } });
       send.textContent = 'Trimis ✓';
       loadAudit(ticket.id);
       setTimeout(() => dlg.close(), 900);

@@ -2,7 +2,7 @@
 //   pinLogin()      — consultants: 4-digit PIN (Salariu, Reparații, Raport Z)
 //   passwordLogin() — administrator: dashboard password (Plan, Vânzări, Taxe, Raport Z)
 // Styles: assets/css/pin.css (.pin-card) and assets/css/login.css (.mg-login).
-import { esc } from './common.mjs?v=e5d43688a7';
+import { esc } from './common.mjs?v=417c1e8e54';
 import { setupPinInput } from './pin-input.mjs?v=f681a0020c';
 
 let uid = 0;
