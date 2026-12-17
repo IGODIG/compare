@@ -174,3 +174,7 @@ body:has(.zr.narrow) .team-top-row{max-width:640px}
 .zr-role[data-role=consultant]{--rc:#22e6df}
 .zr-role[data-role=admin]{--rc:#ffd400}
 .zr-role::after{content:"›";margin-left:auto;font-size:28px;color:var(--mg-muted)}
+/* checkboxes must not inherit the big input style */
+.zr input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:var(--mg-yellow);border-radius:4px}
+.zr .mg-login-remember{justify-content:flex-start}
+.zr .mg-login{width:100%;margin:4vh 0 0;box-sizing:border-box}
