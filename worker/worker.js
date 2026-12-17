@@ -2018,7 +2018,7 @@ async function handleRaportZ(request, env) {
   const admin=!!env.DASHBOARD_ACCESS_KEY&&await sameSecret(supplied,env.DASHBOARD_ACCESS_KEY);
   let actor=null;
   if(!admin){const check=await checkStaffPin(env,request);if(check.locked)return json({error:lockedMessage(check.locked)},429);if(check.error)return json({error:check.error},401);if(!check.code)return json({error:'Autentificare necesară.'},401);const staff=await staffConfig(env);const person=staff.find(x=>x.code===check.code);actor={code:check.code,name:person?.name||check.code};}
-  const today=dateInZone(new Date().toISOString()),from=addDays(today,-364),storeIds={'MAGNET 1':'65a00a244b0c410d6a36e724','MAGNET 2':'magnet-2'};
+  const today=dateInZone(new Date().toISOString()),from=addDays(today,-364),storeIds={'MAGNET 1':'65a00a244b0c410d6a36e724','MAGNET 2':'6ac49736ab226d6f012a9af1'};
   if(request.method==='POST'){let b;try{b=await request.json();}catch(_){return json({error:'Date invalide.'},400);}
     if(!admin&&b.action&&b.action!=='create')return json({error:'Acțiune permisă doar administratorului.'},403);
     if(b.action==='delete'&&admin){if(!b.report_id)return json({error:'Raport invalid.'},400);await env.DB.prepare('DELETE FROM z_reports WHERE report_id=?').bind(String(b.report_id)).run();}
