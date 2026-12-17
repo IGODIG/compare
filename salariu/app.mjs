@@ -1,12 +1,11 @@
-import { API as BASE_API, esc, teamUser } from '../assets/js/common.mjs?v=86c41418e6';
+import { API as BASE_API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=2dfaa122f3';
 import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
-import { storeHours } from '../assets/js/store-hours.mjs?v=cda8132d51';
+import { storeHours } from '../assets/js/store-hours.mjs?v=2c5440d7ea';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = BASE_API + '?action=salary';
 const REFRESH_MS = 60_000;
 const $ = (s) => document.querySelector(s);
-const lei = (v) => Math.round(Number(v) || 0).toLocaleString('ro-MD') + ' L';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
@@ -200,10 +199,6 @@ function shiftRing(hrs, isToday, closed) {
   return `<div class="ring${frac >= 1 ? ' done' : ''}" title="${Math.round(frac * 100)}% din tură"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="rb"/><circle cx="50" cy="50" r="${r}" class="rf" style="--c:${c.toFixed(1)};--o:${(c * (1 - frac)).toFixed(1)}"/></svg><span><b>${label}</b><small>${frac >= 1 ? 'tură gata' : frac <= 0 ? 'începe' : 'până la final'}</small></span></div>`;
 }
 // "DUMITRITA" → "Dumitrita" for the greeting (the tabs keep the CloudShop name).
-const niceName = (n) =>
-  String(n || '')
-    .toLowerCase()
-    .replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase());
 // Two motivating words, chosen by how the day is going (same words all day otherwise).
 // Big face in the salary card, happier as the day goes well.
 function mood(t, levels) {
@@ -322,7 +317,7 @@ function render() {
         ? `<div class="levels"><div class="track"><i class="fill" style="--w:${pctBar.toFixed(2)}%"></i>
       ${levels.map((v, i) => `<span class="mark${t.net >= v ? ' hit' : ''}" style="left:${((v / top) * 100).toFixed(2)}%"><em>${i + 1}</em></span>`).join('')}</div>
       <div class="ticks">${levels.map((v) => `<span style="left:${((v / top) * 100).toFixed(2)}%">${(v / 1000).toLocaleString('ro-MD')}k</span>`).join('')}</div></div>
-    <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : 'Primul nivel: ' + lei(levels[0])}${closed ? (lvl ? ' · felicitări! 🎉' : '') : next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} L)` : ' · nivel maxim! 🔥'}</p>`
+    <p class="level-line">${lvl ? `🏆 <b>Nivel ${lvl}</b> · bonus <b class="gold">+${lei(lvl * B)}</b>` : 'Primul nivel: ' + lei(levels[0])}${closed ? (lvl ? ' · felicitări! 🎉' : '') : next ? ` · mai ai <b>${lei(next - t.net)}</b> până la ${lei(next)} (+${B} lei)` : ' · nivel maxim! 🔥'}</p>`
         : ''
     }
     ${picked ? `<button type="button" class="back-today" data-day="${esc(t.date)}">${todayShift ? '← Înapoi la azi' : 'Închide'}</button>` : ''}<div class="earn"><span class="earn-ico">${closed || !isToday ? '🎉' : '💸'}</span>${!isToday ? 'În ziua asta ai câștigat' : closed ? 'Azi ai câștigat' : 'Azi câștigi'} <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ''}</div>

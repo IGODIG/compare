@@ -1,5 +1,5 @@
-import { API, esc, teamUser } from '../assets/js/common.mjs?v=86c41418e6';
-import { storeHours } from '../assets/js/store-hours.mjs?v=cda8132d51';
+import { API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=2dfaa122f3';
+import { storeHours } from '../assets/js/store-hours.mjs?v=2c5440d7ea';
 import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
 const KEY_STORAGE = 'magnet-dashboard-key';
 const PIN_STORAGE = 'magnet-repair-pin';
@@ -235,11 +235,6 @@ const repairPinComplete = (pin, remember) => {
     });
 };
 const statusFilter = document.querySelector('#status-filter');
-const niceName = (name) =>
-  String(name || '')
-    .trim()
-    .toLowerCase()
-    .replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase());
 const showGreeting = (me, count) => {
   const box = document.querySelector('#repair-greet');
   if (!box) return;
@@ -372,7 +367,7 @@ const renderDetail = (ticket) => {
   detail.hidden = false;
   detail.innerHTML = `
 <div class="detail-head"><div><p class="kicker">TICKET</p><h3>${esc(ticket.ticketCode)}</h3><p class="form-message">Creat ${esc(fmtDate(ticket.createdAt))} · actualizat ${esc(fmtDate(ticket.updatedAt))}</p></div><span class="status-pill">${esc(ticket.status)}</span></div>
-<div class="detail-grid"><div class="detail-cell"><small>Client</small><b>${esc(ticket.clientName)}</b></div><div class="detail-cell"><small>Telefon</small><b>${esc(ticket.clientPhone)}</b></div><div class="detail-cell"><small>Dispozitiv</small><b>${esc(ticket.brand + ' ' + ticket.model)}</b></div><div class="detail-cell"><small>IMEI</small><b>${esc(ticket.imei)}</b></div><div class="detail-cell"><small>Problemă</small><b>${esc(ticket.issue)}</b></div><div class="detail-cell"><small>Preț aproximativ</small><b>${esc(Number(ticket.priceEstimate || 0).toLocaleString('ro-MD') + ' lei')}</b></div></div>
+<div class="detail-grid"><div class="detail-cell"><small>Client</small><b>${esc(ticket.clientName)}</b></div><div class="detail-cell"><small>Telefon</small><b>${esc(ticket.clientPhone)}</b></div><div class="detail-cell"><small>Dispozitiv</small><b>${esc(ticket.brand + ' ' + ticket.model)}</b></div><div class="detail-cell"><small>IMEI</small><b>${esc(ticket.imei)}</b></div><div class="detail-cell"><small>Problemă</small><b>${esc(ticket.issue)}</b></div><div class="detail-cell"><small>Preț aproximativ</small><b>${esc(lei(ticket.priceEstimate))}</b></div></div>
 <div class="detail-actions"><label>Schimbă statutul<select id="detail-status">${stateStatusOptions(ticket.status)}</select></label><button class="primary" id="detail-edit" type="button">Editează</button></div>
 <div class="share-actions"><button data-share="copy">Copiază</button><button data-share="whatsapp">WhatsApp</button><button data-share="viber">Viber</button><button data-share="sms">SMS clientului</button><button data-share="print">Imprimă / PDF</button></div>
 <details class="audit"><summary>Vezi istoricul acțiunilor</summary><div class="audit-list" id="audit-list">Se încarcă…</div></details>`;
@@ -443,7 +438,7 @@ const shareText = (ticket) =>
     'Ticket: ' + ticket.ticketCode,
     'Dispozitiv: ' + ticket.brand + ' ' + ticket.model,
     'Problemă: ' + ticket.issue,
-    'Preț estimativ: ' + Number(ticket.priceEstimate || 0).toLocaleString('ro-MD') + ' lei',
+    'Preț estimativ: ' + lei(ticket.priceEstimate),
     'Status: ' + ticket.status,
   ].join('\n');
 // Conditions from the approved PDF (one item per line). Printed under the signatures.
@@ -506,7 +501,7 @@ const printTicket = (ticket) => {
     box('Observații / deteriorări', ticket.condition, 'tall') +
     '</div><h2>Accesorii predate</h2><div class="grid g2">' +
     box('Accesorii', ticket.accessories || 'Fără') +
-    box('Preț estimativ', ticket.priceEstimate ? Number(ticket.priceEstimate).toLocaleString('ro-MD') + ' lei' : '') +
+    box('Preț estimativ', ticket.priceEstimate ? lei(ticket.priceEstimate) : '') +
     '</div><div class="signs"><span>Semnătura clientului la predare<br><i>Semnătura confirmă datele și condițiile de mai jos.</i></span><span>Semnătura consultantului</span></div><section class="terms"><h2>Condiții de primire și reparație</h2><ol>' +
     WARRANTY_TERMS.map((t) => '<li>' + esc(t) + '</li>').join('') +
     '</ol><p>' +

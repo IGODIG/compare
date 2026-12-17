@@ -1,4 +1,4 @@
-import { API, esc, teamUser } from '../assets/js/common.mjs?v=86c41418e6';
+import { API, esc, teamUser, addDays } from '../assets/js/common.mjs?v=2dfaa122f3';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)
@@ -59,7 +59,7 @@ const TABS = [
 // ---------- helpers ----------
 const $ = (sel) => document.querySelector(sel);
 const lei = (v, digits = 0) =>
-  Number(v || 0).toLocaleString('ro-MD', { maximumFractionDigits: digits, minimumFractionDigits: digits }) + ' L';
+  Number(v || 0).toLocaleString('ro-MD', { maximumFractionDigits: digits, minimumFractionDigits: digits }) + ' lei';
 const num = (v) => Number(v || 0).toLocaleString('ro-MD', { maximumFractionDigits: 1 });
 const pct = (v) => (v == null || !Number.isFinite(v) ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(0) + '%');
 
@@ -76,11 +76,6 @@ function chisinauNow() {
   const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
   const hour = p.hour === '24' ? '00' : p.hour;
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${hour}:${p.minute}` };
-}
-function addDays(iso, days) {
-  const d = new Date(iso + 'T12:00:00Z');
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }
 function weekday(iso) {
   return new Date(iso + 'T12:00:00Z').getUTCDay();

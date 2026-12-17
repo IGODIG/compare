@@ -55,3 +55,79 @@ export function teamUser(name, onLogout) {
   box.innerHTML = `<span class="team-hello">Salut, <b>${esc(name)}</b>!</span><button type="button" class="team-out" data-logout>${OUT_ICON}Ieși</button>`;
   if (onLogout) box.querySelector('.team-out').addEventListener('click', onLogout);
 }
+
+// ---------- shared helpers for the team pages ----------
+// Money: 1.234 lei (up to `digits` decimals, none by default).
+export const lei = (value, digits = 0) =>
+  (Number(value) || 0).toLocaleString('ro-MD', { maximumFractionDigits: digits }) + ' lei';
+// "ALINA DIGORI" -> "Alina Digori"
+export const niceName = (name) =>
+  String(name ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase());
+// Dates are plain YYYY-MM-DD strings in the Chișinău time zone.
+export function todayLocal(now = new Date()) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Chisinau', year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(now)
+      .map((x) => [x.type, x.value])
+  );
+  return `${p.year}-${p.month}-${p.day}`;
+}
+export function addDays(iso, days) {
+  const d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+export const fmtDate = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '');
+// Saved password / PIN: localStorage when "Ține-mă minte" is ticked, otherwise only for this tab.
+export const secret = {
+  read: (key) => {
+    try {
+      return localStorage.getItem(key) || sessionStorage.getItem(key) || '';
+    } catch (_) {
+      return '';
+    }
+  },
+  keep: (key, value, remember = true) => {
+    try {
+      (remember ? localStorage : sessionStorage).setItem(key, value);
+      (remember ? sessionStorage : localStorage).removeItem(key);
+    } catch (_) {
+      /* storage blocked */
+    }
+  },
+  forget: (key) => {
+    try {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    } catch (_) {
+      /* storage blocked */
+    }
+  },
+};
+// One fetch for the Worker: ?params, optional JSON body (POST), dashboard password or staff PIN.
+// Throws an Error with .status and the Worker's message when the answer is not OK.
+export async function apiRequest(params = {}, { body, key, pin } = {}) {
+  const url = new URL(API);
+  Object.entries(params).forEach(([k, v]) => v != null && v !== '' && url.searchParams.set(k, v));
+  const headers = { Accept: 'application/json' };
+  if (key) headers['X-Dashboard-Key'] = key;
+  if (pin) headers['X-Staff-Pin'] = pin;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(url, {
+    method: body !== undefined ? 'POST' : 'GET',
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.pinError || data.error || 'Eroare ' + res.status);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}

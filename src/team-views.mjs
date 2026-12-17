@@ -21,7 +21,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     homeError = '',
     homeTimer = null;
   const homeMoney = (v) =>
-    new Intl.NumberFormat('ro-MD', { maximumFractionDigits: 0 }).format(Math.round(Number(v) || 0)) + ' L';
+    new Intl.NumberFormat('ro-MD', { maximumFractionDigits: 0 }).format(Math.round(Number(v) || 0)) + ' lei';
   const homeNow = () => {
     const p = Object.fromEntries(
       new Intl.DateTimeFormat('en-CA', {

@@ -39,3 +39,14 @@ test('logging in again starts a new 30 days', () => {
 test('esc makes text safe for HTML', () => {
   assert.equal(esc(`<b>"Ion" & 'Ana'</b>`), '&lt;b&gt;&quot;Ion&quot; &amp; &#39;Ana&#39;&lt;/b&gt;');
 });
+
+test('shared helpers: lei, niceName, dates', async () => {
+  const c = await import('../assets/js/common.mjs');
+  assert.match(c.lei(1234.567), /^1\D?235 lei$/);
+  assert.equal(c.niceName('ALINA DIGORI'), 'Alina Digori');
+  assert.equal(c.niceName('ana-maria pop'), 'Ana-Maria Pop');
+  assert.equal(c.addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(c.addDays('2026-03-01', -1), '2026-02-28');
+  assert.equal(c.fmtDate('2026-12-17'), '17.12.2026');
+  assert.equal(c.todayLocal(new Date('2026-12-17T22:30:00Z')), '2026-12-18');
+});

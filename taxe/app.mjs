@@ -1,4 +1,4 @@
-import { API, teamUser } from '../assets/js/common.mjs?v=86c41418e6';
+import { API, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=2dfaa122f3';
 // ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
 const KEY = 'magnet-dashboard-key';
@@ -26,19 +26,10 @@ async function api(params = {}, body) {
   if (!r.ok) throw Error(d.error || 'Eroare ' + r.status);
   return d;
 }
-const lei = (n) => (Number(n) || 0).toLocaleString('ro-MD', { maximumFractionDigits: 2 }) + ' MDL';
-const localToday = () => {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Chisinau', year: 'numeric', month: '2-digit', day: '2-digit' })
-      .formatToParts(new Date())
-      .map((x) => [x.type, x.value])
-  );
-  return `${p.year}-${p.month}-${p.day}`;
-};
 let data = { obligations: [], people: [], telegram: { configured: false, chats: 0 } },
   period = 'month',
-  year = Number(localToday().slice(0, 4)),
-  month = Number(localToday().slice(5, 7)),
+  year = Number(todayLocal().slice(0, 4)),
+  month = Number(todayLocal().slice(5, 7)),
   status = 'all';
 const validLocalDate = (value) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
@@ -126,7 +117,7 @@ function render() {
   let rows = data.obligations.filter((x) => obligationInPeriod(x, from, to));
   if (status !== 'all')
     rows = rows.filter((x) =>
-      status === 'overdue' ? x.status !== 'paid' && x.due_date < localToday() : x.status === status
+      status === 'overdue' ? x.status !== 'paid' && x.due_date < todayLocal() : x.status === status
     );
   const unpaid = rows.filter((x) => x.status !== 'paid').reduce((s, x) => s + Number(x.amount || 0), 0),
     paid = rows.filter((x) => x.status === 'paid').reduce((s, x) => s + Number(x.amount || 0), 0),
@@ -148,7 +139,7 @@ function render() {
   const groupRows = groups
     .map((g) => {
       const items = rows.filter((x) => x.category === g);
-      return `<details class="section" ${g === 'Declarații fiscale' ? 'open' : ''}><summary>${g}<small>${items.length} înregistrări</small></summary><div class="section-body">${items.length ? items.map((x) => `<article class="item"><div class="item-head"><div><b>${esc(x.title)}</b><br><small>Depunere: ${esc(x.submit_due_date || '—')} · Achitare: ${esc(x.payment_due_date || x.due_date || '—')} · Perioada: ${esc(x.fiscal_period || '—')} · ${esc(x.store === 'all' ? 'Toate magazinele' : x.store)}${x.submitted_at ? ' · Depus: ' + esc(x.submitted_at) : ''}${x.paid_at ? ' · Achitat: ' + esc(x.paid_at) : ''} · ${{ once: 'o singură dată', monthly: 'lunar', quarterly: 'trimestrial', semiannual: 'semestrial' }[x.frequency] || 'o singură dată'}</small>${x.document_ref ? `<small>Document: ${esc(x.document_ref)}</small>` : ''}</div><span class="status ${x.status !== 'paid' && x.due_date < localToday() ? 'overdue' : x.status}">${x.status === 'paid' ? 'ACHITAT' : x.status === 'submitted' ? 'DEPUS' : x.due_date < localToday() ? 'RESTANT' : 'DE FĂCUT'}</span></div><b>${lei(x.amount)}</b><div class="actions">${x.status !== 'submitted' && x.status !== 'paid' ? `<button data-status="submitted" data-id="${esc(x.id)}">Marchează depus</button>` : ''}${x.status !== 'paid' ? `<button class="ok" data-status="paid" data-id="${esc(x.id)}">Confirmă plata</button>` : ''}${x.status !== 'todo' ? `<button data-status="todo" data-id="${esc(x.id)}">Revino la de făcut</button>` : ''}<button data-edit="${esc(x.id)}">Editează</button><button data-delete="${esc(x.id)}">Șterge</button></div></article>`).join('') : '<div class="empty-state"><b>Nu există înregistrări în această secțiune.</b><span>Nu există înregistrări pentru perioada selectată. Adaugă doar când apare o obligație nouă.</span><button type="button" class="empty-add" data-add-category="${g}">+ Adaugă înregistrare</button></div>'}</div></details>`;
+      return `<details class="section" ${g === 'Declarații fiscale' ? 'open' : ''}><summary>${g}<small>${items.length} înregistrări</small></summary><div class="section-body">${items.length ? items.map((x) => `<article class="item"><div class="item-head"><div><b>${esc(x.title)}</b><br><small>Depunere: ${esc(x.submit_due_date || '—')} · Achitare: ${esc(x.payment_due_date || x.due_date || '—')} · Perioada: ${esc(x.fiscal_period || '—')} · ${esc(x.store === 'all' ? 'Toate magazinele' : x.store)}${x.submitted_at ? ' · Depus: ' + esc(x.submitted_at) : ''}${x.paid_at ? ' · Achitat: ' + esc(x.paid_at) : ''} · ${{ once: 'o singură dată', monthly: 'lunar', quarterly: 'trimestrial', semiannual: 'semestrial' }[x.frequency] || 'o singură dată'}</small>${x.document_ref ? `<small>Document: ${esc(x.document_ref)}</small>` : ''}</div><span class="status ${x.status !== 'paid' && x.due_date < todayLocal() ? 'overdue' : x.status}">${x.status === 'paid' ? 'ACHITAT' : x.status === 'submitted' ? 'DEPUS' : x.due_date < todayLocal() ? 'RESTANT' : 'DE FĂCUT'}</span></div><b>${lei(x.amount)}</b><div class="actions">${x.status !== 'submitted' && x.status !== 'paid' ? `<button data-status="submitted" data-id="${esc(x.id)}">Marchează depus</button>` : ''}${x.status !== 'paid' ? `<button class="ok" data-status="paid" data-id="${esc(x.id)}">Confirmă plata</button>` : ''}${x.status !== 'todo' ? `<button data-status="todo" data-id="${esc(x.id)}">Revino la de făcut</button>` : ''}<button data-edit="${esc(x.id)}">Editează</button><button data-delete="${esc(x.id)}">Șterge</button></div></article>`).join('') : '<div class="empty-state"><b>Nu există înregistrări în această secțiune.</b><span>Nu există înregistrări pentru perioada selectată. Adaugă doar când apare o obligație nouă.</span><button type="button" class="empty-add" data-add-category="${g}">+ Adaugă înregistrare</button></div>'}</div></details>`;
     })
     .join('');
   $('#app').innerHTML =
@@ -417,8 +408,8 @@ document.addEventListener('click', async (e) => {
       }
       x.document_ref = documentRef;
       x.status = nextStatus;
-      x.paid_at = x.status === 'paid' ? localToday() : null;
-      x.submitted_at = x.status === 'submitted' ? localToday() : x.status === 'todo' ? null : x.submitted_at;
+      x.paid_at = x.status === 'paid' ? todayLocal() : null;
+      x.submitted_at = x.status === 'submitted' ? todayLocal() : x.status === 'todo' ? null : x.submitted_at;
       await api({ action: 'taxes' }, { action: 'save', ...x });
       await load();
     }

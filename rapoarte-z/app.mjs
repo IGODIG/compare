@@ -1,17 +1,22 @@
 // Raport Z: the consultant enters today's Z report (PIN); the admin sees and corrects everything (dashboard password).
-import { API, esc, teamUser } from '../assets/js/common.mjs?v=86c41418e6';
+import {
+  API,
+  esc,
+  teamUser,
+  lei,
+  niceName,
+  todayLocal,
+  addDays,
+  fmtDate,
+  secret,
+  apiRequest,
+} from '../assets/js/common.mjs?v=2dfaa122f3';
 import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
 const PIN_KEY = 'salary-pin'; // same personal PIN as Salariu
 const ADMIN_KEY = 'magnet-dashboard-key'; // same password as Vânzări
-const read = (k) => localStorage.getItem(k) || sessionStorage.getItem(k) || '';
-const forget = (k) => {
-  localStorage.removeItem(k);
-  sessionStorage.removeItem(k);
-};
-const keep = (k, v, remember) => (remember ? localStorage : sessionStorage).setItem(k, v);
 
 const state = {
   role: localStorage.getItem('z-role') || '',
@@ -30,15 +35,8 @@ const state = {
   showAll: false,
 };
 
-const lei = (n) => (Number(n) || 0).toLocaleString('ro-MD', { maximumFractionDigits: 2 }) + ' lei';
-const fmtDate = (d) => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '');
 const WEEK = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
 const weekday = (d) => WEEK[new Date(d + 'T12:00:00Z').getUTCDay()];
-const addDays = (date, n) => {
-  const d = new Date(date + 'T00:00:00Z');
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 const MONTHS = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 // Fiscal limits: 365-day ceiling for both stores and the daily Z plan per store.
 const CEILING = 1500000;
@@ -118,32 +116,7 @@ function monthChart(vals) {
   return `<svg class="zr-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Încasări pe luni">${g}${bars}</svg>`;
 }
 
-const nice = (name) =>
-  String(name || '')
-    .toLowerCase()
-    .replace(/(^|\s)\S/g, (c) => c.toUpperCase());
-
-async function api(params, { body, pin, key } = {}) {
-  const u = new URL(API);
-  Object.entries(params).forEach(([k, v]) => v != null && v !== '' && u.searchParams.set(k, v));
-  const headers = { Accept: 'application/json' };
-  if (pin) headers['X-Staff-Pin'] = pin;
-  if (key) headers['X-Dashboard-Key'] = key;
-  if (body) headers['Content-Type'] = 'application/json';
-  const r = await fetch(u, {
-    method: body ? 'POST' : 'GET',
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-    cache: 'no-store',
-  });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const e = new Error(d.pinError || d.error || 'Eroare ' + r.status);
-    e.status = r.status;
-    throw e;
-  }
-  return d;
-}
+const nice = niceName;
 
 // Header: greeting + logout button on the right.
 function header(name, onLogout) {
@@ -206,7 +179,7 @@ function renderPin() {
     formId: 'pin-form',
     rememberId: 'pin-remember',
     onComplete: (pin, remember) => {
-      keep(PIN_KEY, pin, remember);
+      secret.keep(PIN_KEY, pin, remember);
       loadConsultant();
     },
   });
@@ -214,15 +187,15 @@ function renderPin() {
   setTimeout(() => $('#pin')?.focus(), 200);
 }
 async function loadConsultant() {
-  const pin = read(PIN_KEY);
+  const pin = secret.read(PIN_KEY);
   if (!pin) return renderPin();
   try {
-    state.data = await api({ action: 'z', store: state.store }, { pin });
+    state.data = await apiRequest({ action: 'z', store: state.store }, { pin });
     state.error = '';
     renderConsultant();
   } catch (e) {
     if (e.status === 401 || e.status === 429) {
-      forget(PIN_KEY);
+      secret.forget(PIN_KEY);
       state.error = e.message || 'PIN greșit.';
       return renderPin();
     }
@@ -232,7 +205,7 @@ async function loadConsultant() {
 }
 function renderConsultant() {
   const d = state.data;
-  header(nice(d.me.name), () => (forget(PIN_KEY), backToRoles()));
+  header(nice(d.me.name), () => (secret.forget(PIN_KEY), backToRoles()));
   view.classList.add('narrow');
   const storeName = d.stores[state.store];
   const todayRows = d.reports.filter((r) => r.report_date === d.today);
@@ -245,7 +218,7 @@ function renderConsultant() {
     <span class="kicker">${esc(storeName)} · ${esc(weekday(d.today))} ${esc(fmtDate(d.today))}</span>
     ${
       todayRows.length
-        ? `<div class="zr-status ok"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><div><b>Raportul Z de azi e salvat</b><span>${todayRows.map((r) => 'Z ' + esc(r.report_number) + ' · ' + esc(lei(r.amount))).join(' · ')}</span></div></div>`
+        ? `<div class="zr-status ok"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><div><b>Raportul Z de azi e salvat</b><span>${todayRows.map((r) => 'Z ' + esc(r.report_number) + ' · ' + esc(lei(r.amount, 2))).join(' · ')}</span></div></div>`
         : `<div class="zr-status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Raportul Z de azi nu e încă introdus</b><span>Scoate raportul Z la închidere și scrie-l aici.</span></div></div>`
     }
     <form class="zr-form" id="zform" novalidate>
@@ -265,7 +238,7 @@ function renderConsultant() {
         ? `<ul class="zr-days">${d.reports
             .map(
               (r) =>
-                `<li><div class="zr-day"><b>${esc(r.report_date === d.today ? 'Azi' : r.report_date === addDays(d.today, -1) ? 'Ieri' : weekday(r.report_date))}</b><span>${esc(fmtDate(r.report_date).slice(0, 5))}</span></div><div class="zr-dayinfo"><span class="who">Z ${esc(r.report_number)} · ${esc(nice(r.consultant_name))}</span></div><b class="amt">${esc(lei(r.amount))}</b></li>`
+                `<li><div class="zr-day"><b>${esc(r.report_date === d.today ? 'Azi' : r.report_date === addDays(d.today, -1) ? 'Ieri' : weekday(r.report_date))}</b><span>${esc(fmtDate(r.report_date).slice(0, 5))}</span></div><div class="zr-dayinfo"><span class="who">Z ${esc(r.report_number)} · ${esc(nice(r.consultant_name))}</span></div><b class="amt">${esc(lei(r.amount, 2))}</b></li>`
             )
             .join('')}</ul>`
         : '<p class="muted">Nicio înregistrare în ultimele 3 zile.</p>'
@@ -293,7 +266,7 @@ async function saveConsultant(e) {
     return;
   $('#zsave').disabled = true;
   try {
-    await api({ action: 'z' }, { pin: read(PIN_KEY), body: { store: state.store, number, amount } });
+    await apiRequest({ action: 'z' }, { pin: secret.read(PIN_KEY), body: { store: state.store, number, amount } });
     state.msg = `Salvat: Z ${number} · ${amount} lei.`;
     state.error = '';
   } catch (ex) {
@@ -315,21 +288,21 @@ function renderPassword() {
   <button class="zr-link" id="back">← Alege alt rol</button></section>`;
   $('#loginForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    keep(ADMIN_KEY, $('#password').value, $('#remember').checked);
+    secret.keep(ADMIN_KEY, $('#password').value, $('#remember').checked);
     loadAdmin();
   });
   $('#back').addEventListener('click', backToRoles);
 }
 async function loadAdmin() {
-  const key = read(ADMIN_KEY);
+  const key = secret.read(ADMIN_KEY);
   if (!key) return renderPassword();
   try {
-    state.data = await api({ action: 'z-admin' }, { key });
+    state.data = await apiRequest({ action: 'z-admin' }, { key });
     state.error = '';
     renderAdmin();
   } catch (e) {
     if (e.status === 401 || e.status === 429) {
-      forget(ADMIN_KEY);
+      secret.forget(ADMIN_KEY);
       state.error = e.message;
       return renderPassword();
     }
@@ -372,7 +345,7 @@ function groupBy(rows, f) {
 function renderAdmin() {
   const d = state.data;
   view.classList.remove('narrow');
-  header('Administrator', () => (forget(ADMIN_KEY), backToRoles()));
+  header('Administrator', () => (secret.forget(ADMIN_KEY), backToRoles()));
   const [from, to] = periodRange(d.today);
   const rows = filtered();
   const people = [...new Set(d.reports.map((r) => r.consultant_name))].sort();
@@ -509,7 +482,7 @@ function renderAdmin() {
   <div class="zr-scroll"><table class="zr-table"><thead><tr><th>Data</th><th>Magazin</th><th>Nr. Z</th><th>Persoană</th><th class="n">Suma</th><th>Status</th><th>Sursă</th><th></th></tr></thead><tbody>${list
     .map(
       (r) =>
-        `<tr class="${r.verification_status === 'needs_review' ? 'rev' : ''}"><td>${esc(fmtDate(r.report_date))} <span class="muted">${esc(weekday(r.report_date))}</span></td><td>${esc(keyOf(r))}</td><td>${esc(r.report_number)}</td><td>${esc(nice(r.consultant_name))}</td><td class="n">${esc(lei(r.amount))}</td><td>${r.verification_status === 'needs_review' ? `<span class="zr-badge rev" title="${esc(r.note || '')}">de verificat</span>` : '<span class="zr-badge">verificat</span>'}</td><td class="muted">${esc(r.source_file || '')}${r.source_page ? ' · p.' + esc(r.source_page) : ''}${r.source_row ? ' r.' + esc(r.source_row) : ''}</td><td><button class="zr-btn ghost small" data-edit="${esc(r.report_id)}">Corectează</button></td></tr>${state.editing === r.report_id ? `<tr><td colspan="8">${editForm(r)}</td></tr>` : ''}`
+        `<tr class="${r.verification_status === 'needs_review' ? 'rev' : ''}"><td>${esc(fmtDate(r.report_date))} <span class="muted">${esc(weekday(r.report_date))}</span></td><td>${esc(keyOf(r))}</td><td>${esc(r.report_number)}</td><td>${esc(nice(r.consultant_name))}</td><td class="n">${esc(lei(r.amount, 2))}</td><td>${r.verification_status === 'needs_review' ? `<span class="zr-badge rev" title="${esc(r.note || '')}">de verificat</span>` : '<span class="zr-badge">verificat</span>'}</td><td class="muted">${esc(r.source_file || '')}${r.source_page ? ' · p.' + esc(r.source_page) : ''}${r.source_row ? ' r.' + esc(r.source_row) : ''}</td><td><button class="zr-btn ghost small" data-edit="${esc(r.report_id)}">Corectează</button></td></tr>${state.editing === r.report_id ? `<tr><td colspan="8">${editForm(r)}</td></tr>` : ''}`
     )
     .join('')}</tbody></table></div>
   ${more ? '<button class="zr-btn ghost small" id="showAll">Arată toate rapoartele</button>' : ''}
@@ -525,7 +498,7 @@ function renderAdmin() {
     const b = e.currentTarget;
     b.disabled = true;
     try {
-      const r = await api({ action: 'z-admin', telegram: 1 }, { key: read(ADMIN_KEY), body: {} });
+      const r = await apiRequest({ action: 'z-admin', telegram: 1 }, { key: secret.read(ADMIN_KEY), body: {} });
       b.lastChild.textContent = r.sent ? 'Trimis pe Telegram ✓' : r.error || 'Netrimis';
     } catch (ex) {
       b.lastChild.textContent = ex.message;
@@ -548,9 +521,9 @@ function renderAdmin() {
       renderAdmin();
       if (state.editing) {
         try {
-          const h = await api(
+          const h = await apiRequest(
             { action: 'z-admin', history: state.editing, from: d.today, to: d.today },
-            { key: read(ADMIN_KEY) }
+            { key: secret.read(ADMIN_KEY) }
           );
           state.history = h.history || [];
           const box = $('#zhist');
@@ -627,7 +600,7 @@ async function saveAdmin(e) {
   if (!String(body.consultant_name).trim()) return (err.textContent = 'Scrie persoana.');
   body.amount = String(body.amount).replace(/\s/g, '').replace(',', '.');
   try {
-    await api({ action: 'z-admin' }, { key: read(ADMIN_KEY), body });
+    await apiRequest({ action: 'z-admin' }, { key: secret.read(ADMIN_KEY), body });
     state.editing = '';
     state.adding = false;
     await loadAdmin();
@@ -682,8 +655,8 @@ function downloadCsv(rows) {
 
 // ---------- start ----------
 function start() {
-  if (state.role === 'consultant') return read(PIN_KEY) ? loadConsultant() : renderPin();
-  if (state.role === 'admin') return read(ADMIN_KEY) ? loadAdmin() : renderPassword();
+  if (state.role === 'consultant') return secret.read(PIN_KEY) ? loadConsultant() : renderPin();
+  if (state.role === 'admin') return secret.read(ADMIN_KEY) ? loadAdmin() : renderPassword();
   renderRoles();
 }
 start();
