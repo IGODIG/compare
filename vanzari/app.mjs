@@ -1,3 +1,4 @@
+import { passwordLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
 import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=e5d43688a7';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
@@ -1306,6 +1307,17 @@ function renderPlan() {
 }
 
 // ---------- auth & events ----------
+const loginBox = passwordLogin($('#login'), {
+  title: 'Vânzări',
+  what: 'Vânzările de azi pe fiecare magazin, rapoartele, angajații și planul lunii.',
+  chips: ['Azi, live', 'Rapoarte', 'Angajați', 'Plan lunar'],
+  button: 'Intră în Vânzări',
+  onSubmit: async (key, remember) => {
+    await api({ action: 'diagnostics' }, key);
+    setKey(key, remember);
+    await enter();
+  },
+});
 function showApp(on) {
   $('#login').hidden = on;
   $('#tabs').hidden = !on;
@@ -1328,7 +1340,7 @@ function logout(message = '') {
     error: '',
   });
   showApp(false);
-  $('#login-error').textContent = message;
+  loginBox.setError(message);
 }
 async function enter() {
   showApp(true);
@@ -1400,24 +1412,6 @@ document.addEventListener('submit', async (e) => {
       btn.disabled = false;
     }
     return;
-  }
-  if (e.target.id === 'login-form') {
-    e.preventDefault();
-    const key = $('#login-key').value.trim(),
-      btn = e.target.querySelector('button');
-    if (!key) return;
-    btn.disabled = true;
-    $('#login-error').textContent = '';
-    try {
-      await api({ action: 'diagnostics' }, key);
-      setKey(key, $('#remember').checked);
-      $('#login-key').value = '';
-      await enter();
-    } catch (err) {
-      $('#login-error').textContent = err.message;
-    } finally {
-      btn.disabled = false;
-    }
   }
   if (e.target.id === 'goal-form') {
     e.preventDefault();

@@ -1,4 +1,5 @@
-import { API, apiRequest, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=e5d43688a7';
+import { passwordLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
+import { apiRequest, secret, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=e5d43688a7';
 // ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
 const KEY = 'magnet-dashboard-key';
@@ -540,23 +541,16 @@ async function boot() {
     }
   }
 }
-$('#loginForm').addEventListener('submit', (e) => e.preventDefault());
-$('#loginBtn').addEventListener('click', async () => {
-  const k = $('#password').value;
-  try {
-    const r = await fetch(API + '?action=diagnostics', { headers: { 'X-Dashboard-Key': k } });
-    if (!r.ok) throw Error('Parolă incorectă');
-    if ($('#remember')?.checked !== false) {
-      localStorage.setItem(KEY, k);
-      sessionStorage.removeItem(KEY);
-    } else {
-      sessionStorage.setItem(KEY, k);
-      localStorage.removeItem(KEY);
-    }
+passwordLogin($('#login'), {
+  title: 'Taxe',
+  what: 'Termenele de depunere și plată a taxelor firmei, cu memento pe Telegram.',
+  chips: ['Termene', 'Plăți', 'Memento Telegram'],
+  button: 'Intră în Taxe',
+  onSubmit: async (k, remember) => {
+    await apiRequest({ action: 'diagnostics' }, { key: k });
+    secret.keep(KEY, k, remember);
     $('#login').hidden = true;
     await load();
-  } catch (e) {
-    $('#error').textContent = e.message;
-  }
+  },
 });
 boot();

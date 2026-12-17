@@ -1,4 +1,5 @@
 // Plan (?plan=1) and the sales dashboard (?dashboard, shown inside Vânzări).
+import { passwordLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
 import { teamUser } from '../assets/js/common.mjs?v=e5d43688a7';
 // app.js loads this only when one of the two opens, so visitors of the public catalogue never download it.
 // Its styles come with it; app.js waits for them before drawing, so nothing shows unstyled.
@@ -157,10 +158,15 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     homeStop();
     teamUser();
     main.className = 'home-main';
-    main.innerHTML =
-      '<section class="mg-login"><div class="mg-login-head"><img src="./assets/magnet-logo.jpg" alt="" width="48" height="48"><div><span class="mg-login-kicker">MAGNET · Plan</span><h1>Plan</h1></div></div><p class="mg-login-what">Situația vânzărilor de azi și planul lunii, pe fiecare magazin.</p><ul class="mg-login-chips"><li>Azi, live</li><li>Plan lunar</li><li>Pe magazine</li></ul><form id="home-pin-form"><input id="home-pin" name="pin" type="password" autocomplete="current-password" placeholder="Parola dashboard-ului" aria-label="Parola dashboard-ului" required><label class="mg-login-remember"><input type="checkbox" name="remember" checked> Ține-mă minte pe acest dispozitiv</label><button type="submit">Intră în Plan</button><p class="home-error mg-login-error" role="alert">' +
-      esc(error) +
-      '</p></form></section>';
+    passwordLogin(main, {
+      title: 'Plan',
+      what: 'Situația vânzărilor de azi și planul lunii, pe fiecare magazin.',
+      chips: ['Azi, live', 'Plan lunar', 'Pe magazine'],
+      button: 'Intră în Plan',
+      error,
+      logo: './assets/magnet-logo.jpg',
+      onSubmit: (pin, remember) => homeEnter(pin, remember),
+    });
   }
   function homeStoreCard(m) {
     const status = !m.goal

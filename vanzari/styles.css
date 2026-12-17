@@ -106,7 +106,6 @@ button{cursor:pointer}
 @keyframes flash{0%{background:rgba(255,212,0,.22)}100%{background:transparent}}
 
 /* login */
-#login-form{display:grid;gap:12px;text-align:left}
 input[type=password],input[type=number]{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--line-2);background:#111317;outline:none;font-size:16px}
 input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,212,0,.15)}
 .check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink)}

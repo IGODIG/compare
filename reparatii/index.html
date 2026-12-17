@@ -7,10 +7,10 @@
 <meta name="description" content="Preluare și urmărire reparații MAGNET.">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/css/base.css?v=203097449d">
-<link rel="stylesheet" href="./styles.css?v=6afa11837c">
-<link rel="stylesheet" href="../assets/css/team.css?v=573db3b022">
+<link rel="stylesheet" href="./styles.css?v=9bb038ae53">
+<link rel="stylesheet" href="../assets/css/team.css?v=53c406f668">
 <link rel="stylesheet" href="../assets/css/store-hours.css?v=97468b3c61">
-<link rel="stylesheet" href="../assets/css/pin.css?v=6dea491710">
+<link rel="stylesheet" href="../assets/css/pin.css?v=484c9a5c32">
 </head>
 <body class="repair-page team">
 <header class="team-top">
@@ -30,21 +30,7 @@
       <a class="tab" data-tab="guide" href="#panel-guide" role="tab" aria-selected="false">Ghid reparații</a>
     </div>
 
-    <div class="auth-card login-card" id="auth-card" data-only-tab="add" hidden>
-      <span class="kicker">Reparații</span>
-      <h2>Introdu PIN-ul tău</h2>
-      <p class="muted">PIN din 4 cifre. Intri imediat ce l-ai scris.</p>
-      <form id="auth-form" class="pin-form" autocomplete="off" novalidate>
-        <label class="pin-box" for="staff-pin">
-          <input id="staff-pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="PIN din 4 cifre" required>
-          <span class="pin-cells" id="staff-pin-cells" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <button type="button" class="pin-eye" id="pin-eye" aria-label="Arată PIN-ul">👁</button>
-        </label>
-        <label class="remember"><input type="checkbox" id="remember-login" checked> Ține-mă minte pe acest telefon</label>
-        <button class="primary" type="submit">Intră</button>
-        <p class="pin-error form-error" id="auth-error" role="alert"></p>
-      </form>
-    </div>
+    <div id="auth-card" data-only-tab="add" hidden></div>
     <section class="auth-card store-hours-card" id="repair-hours" hidden><h2>Magazinele MAGNET</h2><div id="repair-hours-body"></div></section>
 
 
@@ -103,6 +89,6 @@
   </section>
 </main>
 <footer class="site-footer"><span>GADGET POINT SRL</span><span aria-hidden="true">·</span><span>© 2026</span><span aria-hidden="true">·</span><a href="../">COMPARE</a></footer>
-<script type="module" src="./app.mjs?v=27514aa57f"></script>
+<script type="module" src="./app.mjs?v=3a238239ad"></script>
 </body>
 </html>

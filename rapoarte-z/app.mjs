@@ -11,7 +11,7 @@ import {
   secret,
   apiRequest,
 } from '../assets/js/common.mjs?v=e5d43688a7';
-import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
+import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -173,34 +173,16 @@ function backToRoles() {
 function renderPin() {
   header();
   view.classList.add('narrow');
-  view.innerHTML = `<section class="zr-card zr-in login-card">
-    <span class="kicker">Raport Z · consultant</span>
-    <h2>Introdu PIN-ul tău</h2>
-    <p class="muted">PIN din 4 cifre, același ca la Salariu. Intri imediat ce l-ai scris.</p>
-    <form id="pin-form" class="pin-form" autocomplete="off">
-      <label class="pin-box${state.error ? ' shake' : ''}" for="pin">
-        <input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="PIN din 4 cifre" required>
-        <span class="pin-cells" id="pin-cells" aria-hidden="true"></span>
-        <button type="button" class="pin-eye" id="pin-eye" aria-label="Arată PIN-ul">👁</button>
-      </label>
-      <label class="remember"><input type="checkbox" id="pin-remember" checked> Ține-mă minte pe acest telefon</label>
-      <button type="submit">Intră</button>
-      <p class="pin-error" role="alert">${esc(state.error)}</p>
-    </form>
-  </section>`;
-  setupPinInput({
-    inputId: 'pin',
-    cellsId: 'pin-cells',
-    eyeId: 'pin-eye',
-    formId: 'pin-form',
-    rememberId: 'pin-remember',
+  pinLogin(view, {
+    kicker: 'Raport Z · consultant',
+    note: 'PIN din 4 cifre, același ca la Salariu. Intri imediat ce l-ai scris.',
+    error: state.error,
     onComplete: (pin, remember) => {
       secret.keep(PIN_KEY, pin, remember);
       loadConsultant();
     },
   });
   backGoesTo('roles');
-  setTimeout(() => $('#pin')?.focus(), 200);
 }
 async function loadConsultant() {
   const pin = secret.read(PIN_KEY);
@@ -297,15 +279,15 @@ async function saveConsultant(e) {
 function renderPassword() {
   header();
   view.classList.add('narrow');
-  view.innerHTML = `<section class="mg-login"><div class="mg-login-head"><img src="../assets/magnet-logo.jpg" alt="" width="48" height="48"><div><span class="mg-login-kicker">MAGNET · Raport Z</span><h1>Administrator</h1></div></div>
-  <p class="mg-login-what">Toate rapoartele Z din ambele magazine, pe ultimele 365 de zile, cu corecturi și istoric.</p>
-  <form id="loginForm"><input id="password" type="password" placeholder="Parola dashboard-ului" aria-label="Parola dashboard-ului" autocomplete="current-password" required>
-  <label class="mg-login-remember"><input type="checkbox" id="remember" checked> Ține-mă minte pe acest dispozitiv</label>
-  <button type="submit">Intră</button><p class="mg-login-error" role="alert">${esc(state.error)}</p></form></section>`;
-  $('#loginForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    secret.keep(ADMIN_KEY, $('#password').value, $('#remember').checked);
-    loadAdmin();
+  passwordLogin(view, {
+    title: 'Administrator',
+    kicker: 'MAGNET · Raport Z',
+    what: 'Toate rapoartele Z din ambele magazine, pe ultimele 365 de zile, cu corecturi și istoric.',
+    error: state.error,
+    onSubmit: (password, remember) => {
+      secret.keep(ADMIN_KEY, password, remember);
+      loadAdmin();
+    },
   });
   backGoesTo('roles');
 }

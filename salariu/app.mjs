@@ -1,5 +1,5 @@
 import { API as BASE_API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=e5d43688a7';
-import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
+import { pinLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
 import { storeHours } from '../assets/js/store-hours.mjs?v=4d55dcc8aa';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
@@ -132,32 +132,14 @@ function nextMonthCard(d, person) {
 function renderLogin(d) {
   $('#store-tabs').innerHTML = '';
   $('#updated').textContent = '';
-  $('#view').innerHTML = `
-  <section class="card login-card">
-    <span class="kicker">Salariul tău</span>
-    <h2>Introdu PIN-ul tău</h2>
-    <p class="muted">PIN din 4 cifre. Intri imediat ce l-ai scris.</p>
-    <form id="pin-form" class="pin-form" autocomplete="off">
-      <label class="pin-box${d.pinError ? ' shake' : ''}" for="pin">
-        <input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="PIN din 4 cifre" required>
-        <span class="pin-cells" id="pin-cells" aria-hidden="true"></span>
-        <button type="button" class="pin-eye" id="pin-eye" aria-label="Arată PIN-ul">👁</button>
-      </label>
-      <label class="remember"><input type="checkbox" id="pin-remember" checked> Ține-mă minte pe acest telefon</label>
-      <button type="submit">Intră</button>
-      <p class="pin-error">${d.pinError ? esc(typeof d.pinError === 'string' ? d.pinError : 'PIN greșit. Încearcă din nou.') : ''}</p>
-    </form>
-  </section>
+  $('#view').innerHTML = `<div id="login-slot"></div>
   <section class="card"><div class="row-head"><h2>Magazinele MAGNET</h2></div>${teamLegend(d, '', false)}</section>`;
-  setupPinInput({
-    inputId: 'pin',
-    cellsId: 'pin-cells',
-    eyeId: 'pin-eye',
-    formId: 'pin-form',
-    rememberId: 'pin-remember',
+  pinLogin($('#login-slot'), {
+    kicker: 'Salariul tău',
+    error: d.pinError ? (typeof d.pinError === 'string' ? d.pinError : 'PIN greșit. Încearcă din nou.') : '',
+    focus: Boolean(d.pinError),
     onComplete: salaryPinComplete,
   });
-  if (d.pinError) setTimeout(() => document.getElementById('pin')?.focus(), 450);
 }
 
 // Hours worked = the store's program for each worked shift; today only up to now.

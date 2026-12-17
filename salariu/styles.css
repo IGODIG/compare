@@ -104,14 +104,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .today-card{scroll-margin-top:130px}
 .top-row .updated{margin-left:auto}
 .embed .team-back{display:none}
-.login-card h2{font-size:22px;margin:6px 0 4px}
-.pin-form{display:grid;gap:10px;margin-top:12px}
-.pin-form input[type=password]{min-height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:18px;font-weight:700}
-.pin-form input[type=password]:focus{outline:2px solid var(--yellow);outline-offset:1px}
-.pin-form button{min-height:52px;border:0;border-radius:14px;background:var(--yellow);color:#111;font-weight:800;font-size:16px}
-.pin-form button:disabled{opacity:.6}
-.remember{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
-.pin-error{margin:0;min-height:1.2em;color:#f87171;font-weight:700;font-size:14px}
 .store-tabs .logout{padding:0 18px;background:var(--panel);color:var(--muted)}
 .legend-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .lg-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);font-size:13px;font-weight:700;animation:chipIn .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*70ms)}

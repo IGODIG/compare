@@ -11,9 +11,7 @@
 .zr-role svg{flex:0 0 auto;color:var(--mg-yellow)}
 .zr-role b{display:block;font-size:18px}
 .zr-role span{color:var(--mg-muted);font-size:13px}
-.zr-login{max-width:440px;margin:6vh auto 0}
-.zr-login .pin-form{display:grid;gap:12px}
-.zr-login button[type=submit],.zr-btn{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--mg-yellow);color:#111;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.zr-btn{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--mg-yellow);color:#111;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .zr-btn.ghost{background:var(--mg-panel-2);color:var(--mg-ink);border:1px solid var(--mg-line-2)}
 .zr-btn.small{min-height:34px;padding:0 12px;font-size:13px}
 .zr-btn:disabled{opacity:.6}
@@ -68,16 +66,7 @@
 .zr-hist{font-size:12px;color:var(--mg-muted);margin:8px 0 0;padding-left:18px}
 @media (max-width:760px){.zr-grid2{grid-template-columns:minmax(0,1fr)}.zr-two{grid-template-columns:1fr}}
 .zr.narrow{max-width:640px}
-/* PIN screen: same as Salariu */
-.zr .login-card{padding:18px;border-radius:20px}
-.zr .login-card h2{font-size:22px;margin:6px 0 4px}
 .zr .kicker{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mg-yellow)}
-.zr .pin-form{display:grid;gap:10px;margin-top:12px}
-.zr .pin-form button[type=submit]{min-height:52px;border:0;border-radius:14px;background:var(--mg-yellow);color:#111;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
-.zr .remember{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mg-muted)}
-.zr .remember input{width:auto;min-height:0}
-.zr .pin-error{margin:0;min-height:1.2em;color:var(--mg-down);font-weight:700;font-size:14px}
-.zr .pin-error:empty{display:none}
 @keyframes zrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .zr-in{animation:zrIn .4s ease-out backwards}
 /* header: greeting + logout */
@@ -176,5 +165,5 @@ body:has(.zr.narrow) .team-top-row,body:has(.zr.narrow) .team-greet{max-width:64
 /* checkboxes must not inherit the big input style */
 .zr input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:var(--mg-yellow);border-radius:4px}
 .zr .mg-login-remember{justify-content:flex-start}
-.zr .mg-login{width:100%;margin:4vh 0 0;box-sizing:border-box}
+.zr .mg-login,.zr .pin-card{width:100%;margin:4vh 0 0;box-sizing:border-box}
 .zr-link{background:none;border:0;color:var(--mg-muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 0}

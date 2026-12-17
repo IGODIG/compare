@@ -55,13 +55,13 @@ body.repair-page{background:var(--repair-bg);color:var(--repair-ink);font-family
 .section-intro p:not(.kicker){color:var(--repair-mut);font-size:14px;line-height:1.55;margin:0 0 24px}
 .section-intro p span{color:#b42318}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.form-grid label,.auth-form label{display:grid;gap:7px;font-size:12px;font-weight:800}
+.form-grid label{display:grid;gap:7px;font-size:12px;font-weight:800}
 .form-grid label>span{color:inherit}
 .form-grid .field-label b{color:#b42318;font-weight:800}
 .form-grid label.wide{grid-column:1/-1}
-.form-grid input,.form-grid textarea,.auth-form input,.searchline input,.filters select{width:100%;border:1px solid var(--repair-line);border-radius:14px;background:var(--repair-card2);color:var(--repair-ink);padding:12px 13px;outline:none;font:inherit;font-size:14px}
+.form-grid input,.form-grid textarea,.searchline input,.filters select{width:100%;border:1px solid var(--repair-line);border-radius:14px;background:var(--repair-card2);color:var(--repair-ink);padding:12px 13px;outline:none;font:inherit;font-size:14px}
 .form-grid textarea{min-height:106px;resize:vertical}
-.form-grid input:focus,.form-grid textarea:focus,.auth-form input:focus,.searchline input:focus{border-color:var(--repair-yellow);box-shadow:0 0 0 3px #ffd40033}
+.form-grid input:focus,.form-grid textarea:focus,.searchline input:focus{border-color:var(--repair-yellow);box-shadow:0 0 0 3px #ffd40033}
 .form-actions,.searchline,.filters,.share-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:20px}
 .primary,.secondary,.share-actions button{border-radius:999px;padding:12px 17px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .primary{border:1px solid var(--repair-dark);background:var(--repair-dark);color:#fff}
@@ -79,8 +79,6 @@ body.repair-page{background:var(--repair-bg);color:var(--repair-ink);font-family
 .auth-card{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:25px;margin-bottom:20px;border:1px solid var(--repair-yellow);background:var(--repair-card);border-radius:24px;color:var(--repair-ink)}
 .auth-card h2{margin:0 0 8px;font-size:28px;letter-spacing:-.05em}
 .auth-card p{font-size:13px;line-height:1.5}
-.auth-form{display:grid;gap:11px}
-.auth-form input{background:#fff;color:#171717;border-color:#d5bb00}
 .remember{display:flex;grid-template-columns:auto 1fr;align-items:center;font-weight:600}
 .remember input{width:auto}
 .form-error{color:#b42318;min-height:18px;margin:0}
@@ -147,14 +145,11 @@ body.repair-page{background:var(--repair-bg);color:var(--repair-ink);font-family
 .auth-card .kicker{margin-bottom:10px}
 .auth-card h2{font-size:32px}
 .auth-card>div:first-child>p:not(.kicker){color:var(--repair-mut);margin:0}
-.auth-form{max-width:420px;margin:20px auto 0}
-.auth-form .primary{width:100%}
 /* Responsive PIN sizing, matching Salary */
 .auth-card{width:min(100%,620px);box-sizing:border-box}
-.auth-form{width:100%}
 @media (max-width:620px){.auth-card{width:100%;padding:22px 16px}
 .auth-card h2{font-size:clamp(25px,7vw,32px)}
-.auth-form{max-width:none}}
+}
 /* Final alignment with Salary page and horizontal overflow guard */
 html,body{max-width:100%;overflow-x:hidden}
 .repair-main{box-sizing:border-box;max-width:1180px}
@@ -162,7 +157,6 @@ html,body{max-width:100%;overflow-x:hidden}
 .repair-hero>div{min-width:0}
 .repair-hero h1{overflow-wrap:anywhere}
 .auth-card{width:min(calc(100% - 32px),736px);max-width:736px;padding:24px 18px;margin:20px auto 24px;box-sizing:border-box}
-.auth-form{max-width:none;width:100%}
 .auth-card h2{font-size:clamp(28px,4vw,34px)}
 @media (max-width:620px){.auth-card{width:100%;padding:22px 16px;margin-top:16px}
 .auth-card h2{font-size:clamp(25px,7vw,32px)}
@@ -174,10 +168,6 @@ html,body{max-width:100%;overflow-x:hidden}
 .auth-card .kicker{color:var(--repair-yellow);margin:0 0 10px}
 .auth-card h2{margin:0 0 16px;font-size:24px;line-height:1.2;letter-spacing:-.035em}
 .auth-card>.muted{color:var(--repair-mut);font-size:16px;line-height:1.5;margin:0 0 16px}
-.auth-form{margin:0;gap:12px}
-.auth-form .primary{width:100%;border:0;background:var(--repair-yellow);color:#111;border-radius:12px;padding:14px;font-size:16px}
-.auth-form .remember{font-weight:500;color:var(--repair-ink)}
-.auth-form .pin-error{margin:0}
 .repair-page [hidden]{display:none}
 /* Device list columns */
 .ticket-table{display:grid;gap:8px;margin-top:20px;min-width:0}
@@ -198,16 +188,6 @@ html,body{max-width:100%;overflow-x:hidden}
 /* Shared Salary PIN states */
 @keyframes repairPopIn{from{transform:scale(.6);opacity:.3}to{transform:none;opacity:1}}
 @keyframes repairBlink{50%{opacity:0}}
-/* Salary visual match for consultant login */
-.repair-page .auth-card.login-card{display:block;width:100%;max-width:736px;margin:14px auto 24px;padding:18px;border:1px solid var(--repair-line);border-radius:20px;background:var(--repair-card);box-shadow:none;text-align:left}
-.repair-page .login-card .kicker{color:var(--repair-yellow);margin:0 0 6px}
-.repair-page .login-card h2{font-size:22px;line-height:1.2;margin:6px 0 4px;letter-spacing:-.035em}
-.repair-page .login-card>.muted{color:var(--repair-mut);font-size:16px;line-height:1.5;margin:0}
-.repair-page .login-card .pin-form{display:grid;gap:10px;margin-top:12px}
-.repair-page .login-card .pin-form .primary{min-height:52px;border:0;border-radius:14px;background:var(--repair-yellow);color:#111;font-weight:800;font-size:16px}
-.repair-page .login-card .remember{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--repair-ink);font-weight:500}
-.repair-page .login-card .form-error{margin:0;min-height:1.2em;color:#f87171;font-weight:700;font-size:14px}
-/* Same wide PIN cells as Salary on desktop */
 /* Centered public repair presentation */
 .repair-hero-centered{display:flex;justify-content:center;text-align:center;min-height:330px;align-items:center}
 .repair-hero-centered .repair-hero-copy{width:min(100%,860px)}

@@ -20,3 +20,7 @@
 .mg-login .mg-login-error:empty{display:none}
 .mg-login input[type=password]{letter-spacing:normal;text-transform:none}
 .mg-login label.mg-login-label,.mg-login .mg-login-remember{letter-spacing:normal;text-transform:none}
+/* The same on every page, also on the public site (Plan), whose own styles space inputs out. */
+.mg-login input[type=password]{letter-spacing:normal}
+.mg-login input[type=password]::placeholder{letter-spacing:normal;color:var(--mg-muted)}
+.mg-login input[type=checkbox]{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--mg-yellow)}

@@ -1,6 +1,6 @@
 import { API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=e5d43688a7';
 import { storeHours } from '../assets/js/store-hours.mjs?v=4d55dcc8aa';
-import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
+import { pinLogin } from '../assets/js/login.mjs?v=a8f6e91afb';
 const KEY_STORAGE = 'magnet-dashboard-key';
 const PIN_STORAGE = 'magnet-repair-pin';
 const TAB_STORAGE = 'magnet-repair-active-tab';
@@ -88,12 +88,8 @@ const showAuth = (message = '') => {
   setAccess(false);
   switchTab('add');
   authCard.hidden = false;
-  document.querySelector('#auth-error').textContent = message;
-  const input = document.querySelector('#staff-pin');
-  if (input) {
-    input.value = '';
-    input.focus();
-  }
+  pinBox.setError(message);
+  pinBox.reset();
 };
 const api = async (params, options = {}) => {
   const url = new URL(API);
@@ -227,6 +223,7 @@ const repairPinComplete = (pin, remember) => {
       state.checking = false;
     });
 };
+const pinBox = pinLogin(authCard, { kicker: 'Reparații', focus: false, onComplete: repairPinComplete });
 const statusFilter = document.querySelector('#status-filter');
 const showGreeting = (me, count) => {
   if (!me) return teamUser();
@@ -673,14 +670,6 @@ document.querySelector('#search-query').addEventListener('keydown', (event) => {
 statusFilter.addEventListener('change', loadTickets);
 const publicQuery = new URLSearchParams(location.search);
 if (publicQuery.get('public') === '1') switchTab('status');
-setupPinInput({
-  inputId: 'staff-pin',
-  cellsId: 'staff-pin-cells',
-  eyeId: 'pin-eye',
-  formId: 'auth-form',
-  rememberId: 'remember-login',
-  onComplete: repairPinComplete,
-});
 if (/^#(add|devices|status|guide)$/.test(location.hash)) sessionStorage.setItem(TAB_STORAGE, location.hash.slice(1));
 if (state.pin) {
   loadTickets()

@@ -1538,7 +1538,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   let TV = null;
   const loadTeamViews = async () => {
     if (TV) return TV;
-    const views = await import('./team-views.mjs?v=348ea69989');
+    const views = await import('./team-views.mjs?v=16314ed2a0');
     await views.styles;
     return (TV ??= views.install({ main, esc, currentSection: () => section, dashboardRestoreScroll }));
   };
@@ -1630,13 +1630,6 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   document.querySelector('.product-nav').addEventListener('click', (event) => {
     const button = event.target.closest('[data-section]');
     if (button) setSection(button.dataset.section);
-  });
-  main.addEventListener('submit', (e) => {
-    if (e.target.id === 'home-pin-form') {
-      e.preventDefault();
-      const pin = e.target.pin.value.trim();
-      if (pin) TV?.homeEnter(pin, e.target.remember.checked);
-    }
   });
   main.addEventListener('click', (e) => {
     if (e.target.closest('#home-refresh')) TV?.homeLoad(TV.homeKey());
