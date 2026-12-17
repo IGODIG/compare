@@ -1,0 +1,594 @@
+// Raport Z: the consultant enters today's Z report (PIN); the admin sees and corrects everything (dashboard password).
+import { API, esc } from '../assets/js/common.mjs?v=22e0baaf00';
+import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
+
+const $ = (s) => document.querySelector(s);
+const view = $('#view');
+const PIN_KEY = 'salary-pin'; // same personal PIN as Salariu
+const ADMIN_KEY = 'magnet-dashboard-key'; // same password as Vânzări
+const read = (k) => localStorage.getItem(k) || sessionStorage.getItem(k) || '';
+const forget = (k) => {
+  localStorage.removeItem(k);
+  sessionStorage.removeItem(k);
+};
+const keep = (k, v, remember) => (remember ? localStorage : sessionStorage).setItem(k, v);
+
+const state = {
+  role: localStorage.getItem('z-role') || '',
+  store: localStorage.getItem('z-store') || 'M1',
+  data: null,
+  error: '',
+  msg: '',
+  // admin filters
+  fStore: '',
+  fPeriod: '365',
+  fPerson: '',
+  day: '',
+  editing: '',
+  history: null,
+  adding: false,
+  showAll: false,
+};
+
+const lei = (n) => (Number(n) || 0).toLocaleString('ro-MD', { maximumFractionDigits: 2 }) + ' lei';
+const fmtDate = (d) => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '');
+const WEEK = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
+const weekday = (d) => WEEK[new Date(d + 'T12:00:00Z').getUTCDay()];
+const addDays = (date, n) => {
+  const d = new Date(date + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const MONTHS = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const nice = (name) =>
+  String(name || '')
+    .toLowerCase()
+    .replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+
+async function api(params, { body, pin, key } = {}) {
+  const u = new URL(API);
+  Object.entries(params).forEach(([k, v]) => v != null && v !== '' && u.searchParams.set(k, v));
+  const headers = { Accept: 'application/json' };
+  if (pin) headers['X-Staff-Pin'] = pin;
+  if (key) headers['X-Dashboard-Key'] = key;
+  if (body) headers['Content-Type'] = 'application/json';
+  const r = await fetch(u, {
+    method: body ? 'POST' : 'GET',
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const e = new Error(d.pinError || d.error || 'Eroare ' + r.status);
+    e.status = r.status;
+    throw e;
+  }
+  return d;
+}
+
+// ---------- role choice ----------
+const ICON_USER =
+  '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+const ICON_ADMIN =
+  '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9a2 2 0 0 1 4 0v2"/></svg>';
+function renderRoles() {
+  $('#who').textContent = '';
+  view.innerHTML = `<div class="zr-roles">
+    <div><h1>Raport Z</h1><p class="muted">Alege cum intri.</p></div>
+    <button class="zr-role" data-role="consultant">${ICON_USER}<div><b>Consultant</b><span>Acces cu PIN · introduci raportul Z de azi</span></div></button>
+    <button class="zr-role" data-role="admin">${ICON_ADMIN}<div><b>Administrator</b><span>Acces cu parola dashboard-ului · vezi și corectezi tot</span></div></button>
+  </div>`;
+  view.querySelectorAll('[data-role]').forEach((b) =>
+    b.addEventListener('click', () => {
+      state.role = b.dataset.role;
+      localStorage.setItem('z-role', state.role);
+      state.error = '';
+      start();
+    })
+  );
+}
+function backToRoles() {
+  state.role = '';
+  state.data = null;
+  localStorage.removeItem('z-role');
+  renderRoles();
+}
+
+// ---------- consultant ----------
+function renderPin() {
+  $('#who').textContent = '';
+  view.innerHTML = `<section class="zr-card zr-login">
+    <span class="muted">Consultant</span>
+    <h1>Introdu PIN-ul tău</h1>
+    <p class="muted">Același PIN ca la Salariu. Intri imediat ce l-ai scris.</p>
+    <form id="pin-form" class="pin-form" autocomplete="off">
+      <label class="pin-box${state.error ? ' shake' : ''}" for="pin">
+        <input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="PIN din 4 cifre" required>
+        <span class="pin-cells" id="pin-cells" aria-hidden="true"></span>
+        <button type="button" class="pin-eye" id="pin-eye" aria-label="Arată PIN-ul">👁</button>
+      </label>
+      <label class="muted"><input type="checkbox" id="pin-remember" checked style="width:auto;min-height:0"> Ține-mă minte pe acest telefon</label>
+      <button type="submit">Intră</button>
+      <p class="zr-error" role="alert">${esc(state.error)}</p>
+    </form>
+    <button class="zr-link" id="back">Alege alt rol</button>
+  </section>`;
+  setupPinInput({
+    inputId: 'pin',
+    cellsId: 'pin-cells',
+    eyeId: 'pin-eye',
+    formId: 'pin-form',
+    rememberId: 'pin-remember',
+    onComplete: (pin, remember) => {
+      keep(PIN_KEY, pin, remember);
+      loadConsultant();
+    },
+  });
+  $('#back').addEventListener('click', backToRoles);
+  setTimeout(() => $('#pin')?.focus(), 200);
+}
+async function loadConsultant() {
+  const pin = read(PIN_KEY);
+  if (!pin) return renderPin();
+  try {
+    state.data = await api({ action: 'z', store: state.store }, { pin });
+    state.error = '';
+    renderConsultant();
+  } catch (e) {
+    if (e.status === 401 || e.status === 429) {
+      forget(PIN_KEY);
+      state.error = e.message || 'PIN greșit.';
+      return renderPin();
+    }
+    view.innerHTML = `<section class="zr-card"><p class="zr-error">${esc(e.message)}</p><button class="zr-btn ghost" id="retry">Încearcă din nou</button></section>`;
+    $('#retry').addEventListener('click', loadConsultant);
+  }
+}
+function renderConsultant() {
+  const d = state.data;
+  $('#who').innerHTML = `<span>Salut, ${esc(nice(d.me.name))}!</span>`;
+  const total = d.reports.reduce((s, r) => s + Number(r.amount || 0), 0);
+  view.innerHTML = `
+  <div class="zr-tabs" role="group" aria-label="Magazin">${Object.entries(d.stores)
+    .map(([k, n]) => `<button class="zr-tab" data-store="${k}" aria-pressed="${k === state.store}">${esc(n)}</button>`)
+    .join('')}</div>
+  <section class="zr-card">
+    <h2>Raportul Z de azi · ${esc(fmtDate(d.today))}</h2>
+    <form class="zr-form" id="zform" novalidate>
+      <div class="zr-two">
+        <label>Numărul raportului Z<input id="znum" inputmode="numeric" pattern="[0-9]*" placeholder="727" autocomplete="off"></label>
+        <label>Suma din raport (lei)<input id="zsum" inputmode="decimal" placeholder="1 850" autocomplete="off"></label>
+      </div>
+      <button class="zr-btn" type="submit" id="zsave">Salvează pentru ${esc(d.stores[state.store])}</button>
+      <p class="zr-error" id="zerr" role="alert">${esc(state.error)}</p>
+      ${state.msg ? `<p class="zr-ok">${esc(state.msg)}</p>` : ''}
+    </form>
+  </section>
+  <section class="zr-card">
+    <h2>Ultimele 3 zile · ${esc(d.stores[state.store])}</h2>
+    ${
+      d.reports.length
+        ? `<ul class="zr-list">${d.reports
+            .map(
+              (r) =>
+                `<li><span><b>${esc(fmtDate(r.report_date))}</b> <span class="muted">${esc(weekday(r.report_date))} · Z ${esc(r.report_number)} · ${esc(nice(r.consultant_name))}</span></span><span class="amt">${esc(lei(r.amount))}</span></li>`
+            )
+            .join('')}</ul><p class="muted" style="margin:10px 0 0">Total: <b>${esc(lei(total))}</b></p>`
+        : '<p class="muted">Niciun raport Z în ultimele 3 zile pentru acest magazin.</p>'
+    }
+  </section>
+  <button class="zr-link" id="logout">Ieși</button>`;
+  view.querySelectorAll('[data-store]').forEach((b) =>
+    b.addEventListener('click', () => {
+      state.store = b.dataset.store;
+      localStorage.setItem('z-store', state.store);
+      state.msg = state.error = '';
+      loadConsultant();
+    })
+  );
+  $('#zform').addEventListener('submit', saveConsultant);
+  ['#znum', '#zsum'].forEach((s) => $(s).addEventListener('input', () => ($('#zerr').textContent = '')));
+  $('#logout').addEventListener('click', () => {
+    forget(PIN_KEY);
+    backToRoles();
+  });
+}
+async function saveConsultant(e) {
+  e.preventDefault();
+  const number = $('#znum').value.trim(),
+    amount = $('#zsum').value.replace(/\s/g, '').trim();
+  const err = $('#zerr');
+  if (!/^\d+$/.test(number)) return (err.textContent = 'Scrie numărul raportului Z (doar cifre).');
+  if (!/^\d+([.,]\d{1,2})?$/.test(amount)) return (err.textContent = 'Scrie suma din raport, de ex. 1850 sau 1850,50.');
+  if (!confirm(`Salvezi raportul Z nr. ${number} cu suma ${amount} lei pentru ${state.data.stores[state.store]}?`))
+    return;
+  $('#zsave').disabled = true;
+  try {
+    await api({ action: 'z' }, { pin: read(PIN_KEY), body: { store: state.store, number, amount } });
+    state.msg = `Salvat: Z ${number} · ${amount} lei.`;
+    state.error = '';
+  } catch (ex) {
+    state.msg = '';
+    state.error = ex.message;
+  }
+  loadConsultant();
+}
+
+// ---------- admin ----------
+function renderPassword() {
+  $('#who').textContent = '';
+  view.innerHTML = `<section class="mg-login"><div class="mg-login-head"><img src="../assets/magnet-logo.jpg" alt="" width="48" height="48"><div><span class="mg-login-kicker">MAGNET · Raport Z</span><h1>Administrator</h1></div></div>
+  <p class="mg-login-what">Toate rapoartele Z din ambele magazine, pe ultimele 365 de zile, cu corecturi și istoric.</p>
+  <form id="loginForm"><input id="password" type="password" placeholder="Parola dashboard-ului" aria-label="Parola dashboard-ului" autocomplete="current-password" required>
+  <label class="mg-login-remember"><input type="checkbox" id="remember" checked> Ține-mă minte pe acest dispozitiv</label>
+  <button type="submit">Intră</button><p class="mg-login-error" role="alert">${esc(state.error)}</p></form>
+  <button class="zr-link" id="back">Alege alt rol</button></section>`;
+  $('#loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    keep(ADMIN_KEY, $('#password').value, $('#remember').checked);
+    loadAdmin();
+  });
+  $('#back').addEventListener('click', backToRoles);
+}
+async function loadAdmin() {
+  const key = read(ADMIN_KEY);
+  if (!key) return renderPassword();
+  try {
+    state.data = await api({ action: 'z-admin' }, { key });
+    state.error = '';
+    renderAdmin();
+  } catch (e) {
+    if (e.status === 401 || e.status === 429) {
+      forget(ADMIN_KEY);
+      state.error = e.message;
+      return renderPassword();
+    }
+    view.innerHTML = `<section class="zr-card"><p class="zr-error">${esc(e.message)}</p><button class="zr-btn ghost" id="retry">Încearcă din nou</button></section>`;
+    $('#retry').addEventListener('click', loadAdmin);
+  }
+}
+function periodRange(today) {
+  const p = state.fPeriod;
+  if (p === 'today') return [today, today];
+  if (p === 'month') return [today.slice(0, 8) + '01', today];
+  if (p === 'prev') {
+    const end = addDays(today.slice(0, 8) + '01', -1);
+    return [end.slice(0, 8) + '01', end];
+  }
+  return [addDays(today, -364), today];
+}
+const keyOf = (r) => state.data.storeKeys[r.store_id] || '';
+function filtered() {
+  const d = state.data;
+  const [from, to] = periodRange(d.today);
+  return d.reports.filter(
+    (r) =>
+      r.report_date >= from &&
+      r.report_date <= to &&
+      (!state.fStore || keyOf(r) === state.fStore) &&
+      (!state.fPerson || r.consultant_name === state.fPerson)
+  );
+}
+const sum = (rows) => rows.reduce((s, r) => s + Number(r.amount || 0), 0);
+function groupBy(rows, f) {
+  const m = new Map();
+  for (const r of rows) {
+    const k = f(r);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(r);
+  }
+  return m;
+}
+function renderAdmin() {
+  const d = state.data;
+  $('#who').innerHTML = '<span class="zr-badge admin">Administrator</span>';
+  const [from, to] = periodRange(d.today);
+  const rows = filtered();
+  const people = [...new Set(d.reports.map((r) => r.consultant_name))].sort();
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+  const total = sum(rows);
+  const review = rows.filter((r) => r.verification_status === 'needs_review');
+  const todayRows = d.reports.filter((r) => r.report_date === d.today);
+  const lastDate = d.reports.length ? d.reports[d.reports.length - 1].report_date : '';
+
+  // today per store
+  const todayHtml = Object.entries(d.stores)
+    .map(([k, name]) => {
+      const t = todayRows.filter((r) => keyOf(r) === k);
+      return `<div class="zr-kpi"><span>Azi · ${esc(name)}</span>${
+        t.length
+          ? `<b>${esc(lei(sum(t)))}</b><small>${t.length} raport${t.length > 1 ? 'e' : ''} Z · ${esc([...new Set(t.map((r) => nice(r.consultant_name)))].join(', '))}</small>`
+          : `<b style="color:var(--mg-muted)">—</b><small>Raportul Z de azi nu e încă introdus</small>`
+      }</div>`;
+    })
+    .join('');
+
+  // months
+  const byMonth = groupBy(rows, (r) => r.report_date.slice(0, 7));
+  const months = [];
+  for (let m = from.slice(0, 7); m <= to.slice(0, 7);) {
+    months.push(m);
+    const [y, mo] = m.split('-').map(Number);
+    m = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
+  }
+  const mVals = months.map((m) => {
+    const r = byMonth.get(m) || [];
+    return { m, m1: sum(r.filter((x) => keyOf(x) === 'M1')), m2: sum(r.filter((x) => keyOf(x) === 'M2')) };
+  });
+  const mMax = Math.max(1, ...mVals.flatMap((v) => [v.m1, v.m2]));
+  const barsHtml =
+    months.length > 1
+      ? `<section class="zr-card"><h2>Pe luni</h2><div class="zr-bars">${mVals
+          .map(
+            (v) =>
+              `<div class="zr-bar" title="${esc(v.m)}: M1 ${esc(lei(v.m1))} · M2 ${esc(lei(v.m2))}"><div class="cols"><i style="height:${Math.round((v.m1 / mMax) * 120)}px"></i><i class="m2" style="height:${Math.round((v.m2 / mMax) * 120)}px"></i></div><span>${MONTHS[Number(v.m.slice(5)) - 1]}</span></div>`
+          )
+          .join(
+            ''
+          )}</div><div class="zr-legend"><span><i style="background:var(--mg-yellow)"></i>MAGNET 1</span><span><i style="background:var(--mg-cyan)"></i>MAGNET 2</span></div></section>`
+      : '';
+
+  // calendar
+  const byDay = groupBy(rows, (r) => r.report_date);
+  const dayVals = [...byDay.values()].map(sum);
+  const dMax = Math.max(1, ...dayVals);
+  let cal = '';
+  const first = addDays(from, -((new Date(from + 'T12:00:00Z').getUTCDay() + 6) % 7)); // weeks start on Monday
+  for (let x = first; x <= to; x = addDays(x, 1)) {
+    if (x < from) {
+      cal += '<span></span>';
+      continue;
+    }
+    const r = byDay.get(x) || [];
+    const v = sum(r);
+    const lvl = r.length ? Math.min(4, Math.ceil((v / dMax) * 4)) : 0;
+    const rev = r.some((q) => q.verification_status === 'needs_review');
+    cal += `<button data-day="${x}" class="${lvl ? 'l' + lvl : ''}${rev ? ' rev' : ''}${state.day === x ? ' sel' : ''}" title="${fmtDate(x)} · ${r.length ? lei(v) + ' · ' + r.length + ' Z' : 'fără raport'}" aria-label="${fmtDate(x)}"></button>`;
+  }
+
+  // people and stores
+  const storeTotals = Object.fromEntries(
+    Object.keys(d.stores).map((k) => [k, sum(rows.filter((r) => keyOf(r) === k))])
+  );
+  const byPerson = groupBy(rows, (r) => r.consultant_name + '|' + keyOf(r));
+  const personRows = [...byPerson.entries()]
+    .map(([k, r]) => ({ name: k.split('|')[0], store: k.split('|')[1], role: r[0].role, n: r.length, total: sum(r) }))
+    .sort((a, b) => b.total - a.total);
+  const storeDays = (k) => new Set(rows.filter((r) => keyOf(r) === k).map((r) => r.report_date)).size;
+
+  // best / worst days
+  const dayList = [...byDay.entries()].map(([x, r]) => ({ x, v: sum(r) })).sort((a, b) => b.v - a.v);
+
+  // report table
+  let list = state.day ? rows.filter((r) => r.report_date === state.day) : rows.slice().reverse();
+  const more = !state.day && !state.showAll && list.length > 40;
+  if (more) list = list.slice(0, 40);
+
+  view.innerHTML = `
+  <div class="zr-filters">
+    <select id="fStore" aria-label="Magazin"><option value="">Ambele magazine</option>${Object.entries(d.stores)
+      .map(([k, n]) => `<option value="${k}"${state.fStore === k ? ' selected' : ''}>${esc(n)}</option>`)
+      .join('')}</select>
+    <select id="fPeriod" aria-label="Perioadă">${[
+      ['365', 'Ultimele 365 de zile'],
+      ['month', 'Luna aceasta'],
+      ['prev', 'Luna trecută'],
+      ['today', 'Azi'],
+    ]
+      .map(([v, t]) => `<option value="${v}"${state.fPeriod === v ? ' selected' : ''}>${t}</option>`)
+      .join('')}</select>
+    <select id="fPerson" aria-label="Persoană"><option value="">Toate persoanele</option>${people
+      .map((p) => `<option value="${esc(p)}"${state.fPerson === p ? ' selected' : ''}>${esc(nice(p))}</option>`)
+      .join('')}</select>
+    <button class="zr-btn ghost small" id="add">+ Adaugă raport</button>
+    <button class="zr-btn small" id="csv">Descarcă Excel</button>
+  </div>
+  ${state.adding ? editForm(null) : ''}
+  <div class="zr-today">${todayHtml}</div>
+  <div class="zr-kpis">
+    <div class="zr-kpi"><span>Total încasat</span><b>${esc(lei(total))}</b><small>${esc(fmtDate(from))} – ${esc(fmtDate(to))}</small></div>
+    <div class="zr-kpi"><span>Rapoarte Z</span><b>${rows.length}</b><small>${byDay.size} zile cu raport din ${days}</small></div>
+    <div class="zr-kpi"><span>Media pe zi</span><b>${esc(lei(Math.round(total / days)))}</b><small>pe zile calendaristice</small></div>
+    <div class="zr-kpi"><span>Media pe raport</span><b>${esc(lei(rows.length ? Math.round(total / rows.length) : 0))}</b></div>
+    <div class="zr-kpi${review.length ? ' warn' : ''}"><span>De verificat</span><b>${review.length}</b><small>${lastDate ? 'ultimul raport: ' + esc(fmtDate(lastDate)) : ''}</small></div>
+  </div>
+  ${barsHtml}
+  <section class="zr-card"><h2>Calendar · clic pe o zi</h2><div class="zr-cal" style="grid-auto-columns:minmax(9px,1fr)">${cal}</div>
+  <div class="zr-legend"><span><i style="background:var(--mg-panel-2)"></i>fără raport (nu înseamnă neapărat închis)</span><span><i style="background:#ffd40040"></i>puțin</span><span><i style="background:var(--mg-yellow)"></i>mult</span><span><i style="outline:2px solid var(--mg-down);outline-offset:-2px"></i>de verificat</span></div></section>
+  <div class="zr-grid2">
+    <section class="zr-card"><h2>Pe persoane</h2><div class="zr-scroll"><table class="zr-table"><thead><tr><th>Persoană</th><th>Magazin</th><th class="n">Rapoarte</th><th class="n">Total</th><th class="n">Medie</th><th class="n">% magazin</th></tr></thead><tbody>${personRows
+      .map(
+        (p) =>
+          `<tr><td>${esc(nice(p.name))} ${p.role === 'ADMIN' ? '<span class="zr-badge admin">admin</span>' : p.role === 'REVIEW' ? '<span class="zr-badge rev">de verificat</span>' : ''}</td><td>${esc(p.store)}</td><td class="n">${p.n}</td><td class="n">${esc(lei(p.total))}</td><td class="n">${esc(lei(Math.round(p.total / p.n)))}</td><td class="n">${storeTotals[p.store] ? Math.round((p.total / storeTotals[p.store]) * 100) : 0}%</td></tr>`
+      )
+      .join('')}</tbody></table></div></section>
+    <section class="zr-card"><h2>Magazine</h2><table class="zr-table"><thead><tr><th>Magazin</th><th class="n">Total</th><th class="n">Rapoarte</th><th class="n">Media/zi cu raport</th></tr></thead><tbody>${Object.entries(
+      d.stores
+    )
+      .map(([k, n]) => {
+        const r = rows.filter((x) => keyOf(x) === k);
+        return `<tr><td>${esc(n)}</td><td class="n">${esc(lei(storeTotals[k]))}</td><td class="n">${r.length}</td><td class="n">${esc(lei(storeDays(k) ? Math.round(storeTotals[k] / storeDays(k)) : 0))}</td></tr>`;
+      })
+      .join('')}</tbody></table>
+      <h2 style="margin-top:16px">Cele mai bune / slabe zile</h2><table class="zr-table"><tbody>${dayList
+        .slice(0, 3)
+        .concat(dayList.length > 3 ? dayList.slice(-3) : [])
+        .map(
+          (x, i) =>
+            `<tr><td>${i < 3 ? '▲' : '▼'} ${esc(fmtDate(x.x))} <span class="muted">${esc(weekday(x.x))}</span></td><td class="n">${esc(lei(x.v))}</td></tr>`
+        )
+        .join('')}</tbody></table></section>
+  </div>
+  <section class="zr-card"><h2>${state.day ? 'Rapoartele din ' + esc(fmtDate(state.day)) + ' <button class="zr-link" id="clearDay">arată toate</button>' : 'Rapoarte Z (cele mai noi întâi)'}</h2>
+  <div class="zr-scroll"><table class="zr-table"><thead><tr><th>Data</th><th>Magazin</th><th>Nr. Z</th><th>Persoană</th><th class="n">Suma</th><th>Status</th><th>Sursă</th><th></th></tr></thead><tbody>${list
+    .map(
+      (r) =>
+        `<tr class="${r.verification_status === 'needs_review' ? 'rev' : ''}"><td>${esc(fmtDate(r.report_date))} <span class="muted">${esc(weekday(r.report_date))}</span></td><td>${esc(keyOf(r))}</td><td>${esc(r.report_number)}</td><td>${esc(nice(r.consultant_name))}</td><td class="n">${esc(lei(r.amount))}</td><td>${r.verification_status === 'needs_review' ? `<span class="zr-badge rev" title="${esc(r.note || '')}">de verificat</span>` : '<span class="zr-badge">verificat</span>'}</td><td class="muted">${esc(r.source_file || '')}${r.source_page ? ' · p.' + esc(r.source_page) : ''}${r.source_row ? ' r.' + esc(r.source_row) : ''}</td><td><button class="zr-btn ghost small" data-edit="${esc(r.report_id)}">Corectează</button></td></tr>${state.editing === r.report_id ? `<tr><td colspan="8">${editForm(r)}</td></tr>` : ''}`
+    )
+    .join('')}</tbody></table></div>
+  ${more ? '<button class="zr-btn ghost small" id="showAll">Arată toate rapoartele</button>' : ''}
+  </section>
+  <button class="zr-link" id="logout">Ieși</button>`;
+
+  const on = (sel, ev, fn) => $(sel)?.addEventListener(ev, fn);
+  on('#fStore', 'change', (e) => ((state.fStore = e.target.value), renderAdmin()));
+  on('#fPeriod', 'change', (e) => ((state.fPeriod = e.target.value), (state.day = ''), renderAdmin()));
+  on('#fPerson', 'change', (e) => ((state.fPerson = e.target.value), renderAdmin()));
+  on('#csv', 'click', () => downloadCsv(rows));
+  on('#add', 'click', () => ((state.adding = !state.adding), (state.editing = ''), renderAdmin()));
+  on('#clearDay', 'click', () => ((state.day = ''), renderAdmin()));
+  on('#showAll', 'click', () => ((state.showAll = true), renderAdmin()));
+  on('#logout', 'click', () => (forget(ADMIN_KEY), backToRoles()));
+  view
+    .querySelectorAll('[data-day]')
+    .forEach((b) =>
+      b.addEventListener('click', () => ((state.day = state.day === b.dataset.day ? '' : b.dataset.day), renderAdmin()))
+    );
+  view.querySelectorAll('[data-edit]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      state.adding = false;
+      state.editing = state.editing === b.dataset.edit ? '' : b.dataset.edit;
+      state.history = null;
+      renderAdmin();
+      if (state.editing) {
+        try {
+          const h = await api(
+            { action: 'z-admin', history: state.editing, from: d.today, to: d.today },
+            { key: read(ADMIN_KEY) }
+          );
+          state.history = h.history || [];
+          const box = $('#zhist');
+          if (box) box.innerHTML = histHtml(state.history);
+        } catch (_) {
+          /* history is optional */
+        }
+      }
+    })
+  );
+  on('#zedit', 'submit', saveAdmin);
+  on('#zcancel', 'click', () => ((state.editing = ''), (state.adding = false), renderAdmin()));
+}
+function histHtml(h) {
+  if (!h.length) return '<li>Nicio modificare până acum.</li>';
+  return h
+    .map((x) => {
+      const o = x.old_json ? JSON.parse(x.old_json) : null,
+        n = x.new_json ? JSON.parse(x.new_json) : {};
+      const what = o
+        ? Object.keys(n)
+            .filter((k) => String(o[k] ?? '') !== String(n[k] ?? ''))
+            .map((k) => `${k}: ${o[k] ?? '—'} → ${n[k] ?? '—'}`)
+            .join('; ') || 'fără schimbări'
+        : 'creat';
+      return `<li>${esc(x.changed_at)} · ${esc(x.changed_by || '')} · ${esc(what)}</li>`;
+    })
+    .join('');
+}
+function editForm(r) {
+  const d = state.data;
+  const people = [...new Set(d.reports.map((x) => x.consultant_name))].sort();
+  const v = r || {
+    report_date: d.today,
+    report_number: '',
+    amount: '',
+    consultant_name: '',
+    role: 'CONSULTANT',
+    verification_status: 'verified',
+    note: '',
+  };
+  return `<form class="zr-edit zr-form" id="zedit" data-id="${esc(r?.report_id || '')}">
+    <b>${r ? 'Corectează raportul Z ' + esc(r.report_number) + ' · ' + esc(keyOf(r)) : 'Raport Z nou'}</b>
+    <div class="zr-two">
+      ${
+        r
+          ? ''
+          : `<label>Magazin<select name="store">${Object.entries(d.stores)
+              .map(([k, n]) => `<option value="${k}">${esc(n)}</option>`)
+              .join('')}</select></label>`
+      }
+      <label>Data<input type="date" name="report_date" value="${esc(v.report_date)}" required></label>
+      <label>Nr. raport Z<input name="report_number" inputmode="numeric" value="${esc(v.report_number)}" required></label>
+      <label>Suma (lei)<input name="amount" inputmode="decimal" value="${esc(v.amount)}" required></label>
+      <label>Persoană<input name="consultant_name" list="zpeople" value="${esc(v.consultant_name)}" required><datalist id="zpeople">${people.map((p) => `<option value="${esc(p)}">`).join('')}</datalist></label>
+      <label>Rol<select name="role">${['CONSULTANT', 'ADMIN', 'REVIEW'].map((x) => `<option${v.role === x ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label>Status<select name="verification_status"><option value="verified"${v.verification_status === 'verified' ? ' selected' : ''}>Verificat</option><option value="needs_review"${v.verification_status === 'needs_review' ? ' selected' : ''}>De verificat</option></select></label>
+    </div>
+    <label>Notă<textarea name="note">${esc(v.note || '')}</textarea></label>
+    <div style="display:flex;gap:8px"><button class="zr-btn small" type="submit">Salvează</button><button class="zr-btn ghost small" type="button" id="zcancel">Renunță</button></div>
+    <p class="zr-error" id="zeditErr" role="alert"></p>
+    ${r ? `<div class="muted">Istoric</div><ul class="zr-hist" id="zhist">${state.history ? histHtml(state.history) : '<li>Se încarcă…</li>'}</ul>` : ''}
+  </form>`;
+}
+async function saveAdmin(e) {
+  e.preventDefault();
+  const f = e.target;
+  const body = Object.fromEntries(new FormData(f).entries());
+  body.report_id = f.dataset.id || '';
+  const err = $('#zeditErr');
+  if (!/^\d+$/.test(String(body.report_number).trim())) return (err.textContent = 'Numărul Z: doar cifre.');
+  if (!/^\d+([.,]\d{1,2})?$/.test(String(body.amount).replace(/\s/g, '')))
+    return (err.textContent = 'Suma: de ex. 1850 sau 1850,50.');
+  if (!String(body.consultant_name).trim()) return (err.textContent = 'Scrie persoana.');
+  body.amount = String(body.amount).replace(/\s/g, '').replace(',', '.');
+  try {
+    await api({ action: 'z-admin' }, { key: read(ADMIN_KEY), body });
+    state.editing = '';
+    state.adding = false;
+    await loadAdmin();
+  } catch (ex) {
+    err.textContent = ex.message;
+  }
+}
+function downloadCsv(rows) {
+  const d = state.data;
+  const head = [
+    'Data',
+    'Ziua',
+    'Magazin',
+    'Nr. Z',
+    'Persoană',
+    'Rol',
+    'Suma (lei)',
+    'Status',
+    'Document sursă',
+    'Pagina',
+    'Rând',
+    'Notă',
+  ];
+  const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = rows.map((r) =>
+    [
+      fmtDate(r.report_date),
+      weekday(r.report_date),
+      d.stores[keyOf(r)] || '',
+      r.report_number,
+      nice(r.consultant_name),
+      r.role,
+      String(r.amount).replace('.', ','),
+      r.verification_status === 'needs_review' ? 'NEEDS_REVIEW' : 'VERIFIED',
+      r.source_file,
+      r.source_page ?? '',
+      r.source_row ?? '',
+      r.note ?? '',
+    ]
+      .map(cell)
+      .join(';')
+  );
+  const blob = new Blob(['\ufeff' + [head.map(cell).join(';'), ...lines].join('\r\n')], {
+    type: 'text/csv;charset=utf-8',
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `MAGNET_Rapoarte_Z_${d.today}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// ---------- start ----------
+function start() {
+  if (state.role === 'consultant') return read(PIN_KEY) ? loadConsultant() : renderPin();
+  if (state.role === 'admin') return read(ADMIN_KEY) ? loadAdmin() : renderPassword();
+  renderRoles();
+}
+start();
