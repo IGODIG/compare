@@ -93,3 +93,5 @@ body.team.repair-page #auth-card{margin-top:22px}
 
 /* A team page shown inside Vânzări keeps only its content. */
 .embed .team-top{display:none}
+/* PC: all tools on one screen, 4 per row, no scrolling */
+@media (min-width:1000px){.hub{max-width:1180px}.hub .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.hub .tile{min-height:150px}}
