@@ -130,6 +130,7 @@ function nextMonthCard(d, person) {
   return `<section class="card"><div class="row-head"><h2>Graficul pentru ${esc(dayLabel(d.nextMonth + '-15', { month: 'long' }))}</h2>${n != null ? `<span class="muted">${n} ${n === 1 ? 'tură' : 'ture'} ale tale</span>` : ''}</div>${teamTable(d, d.nextMonth, d.nextSchedule, person)}</section>`;
 }
 function renderLogin(d) {
+  teamUser();
   $('#store-tabs').innerHTML = '';
   $('#updated').textContent = '';
   $('#view').innerHTML = `<div id="login-slot"></div>
@@ -448,6 +449,7 @@ function celebrate() {
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-logout]')) {
     state.pin = '';
+    teamUser(); // the greeting card goes away at once, not after the server answers
     localStorage.removeItem('salary-pin');
     sessionStorage.removeItem('salary-pin');
     state.data = null;
