@@ -1,0 +1,20 @@
+name: Raport Z checks
+on:
+  push:
+    branches: [feature/raport-z]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --check worker/worker.js
+      - run: node --check raport-z/app.js
+      - run: npm test
+      - run: npm run lint
