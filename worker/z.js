@@ -270,6 +270,26 @@ export async function zSummaryText(env) {
   ].join('\n');
 }
 
+// Short Z block for the 20:00 message: 365-day total against the fiscal ceiling, and the stores
+// whose Z report for today is still missing.
+export const Z_CEILING = 1500000;
+export async function zShortText(env) {
+  await ensureZTables(env.DB);
+  const today = dateInZone(Date.now());
+  const from = addDays(today, -364);
+  const total = await env.DB.prepare(
+    'SELECT SUM(amount) AS t FROM z_reports WHERE report_date >= ? AND report_date <= ?'
+  )
+    .bind(from, today)
+    .first()
+    .then((r) => Number(r?.t || 0));
+  const missing = await zMissingStores(env, today);
+  return [
+    `🧾 Z pe 365 zile: <b>${money(total)}</b> din ${money(Z_CEILING)} (${Math.round((total / Z_CEILING) * 100)}%)`,
+    missing.length ? '⚠️ Lipsește Z azi: ' + missing.map(escHtml).join(', ') : '✅ Z introdus azi la toate magazinele',
+  ].join('\n');
+}
+
 export async function sendZSummary(env) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.DB) return { sent: 0, error: 'Telegram nu este configurat.' };
   const chats = await getSetting(env.DB, 'telegram_chats', []);

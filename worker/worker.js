@@ -25,7 +25,7 @@ import {
   telegram,
   validDate,
 } from './core.js';
-import { checkZMilestone, handleZAdmin, handleZConsultant, sendZReminder, sendZSummary, zSummaryText } from './z.js';
+import { checkZMilestone, handleZAdmin, handleZConsultant, sendZReminder, sendZSummary, zShortText } from './z.js';
 import {
   ensureRepairTables,
   handlePayroll,
@@ -563,15 +563,6 @@ async function sendDailySummary(env) {
     )
     .bind(today)
     .all();
-  const top = await db
-    .prepare(
-      'SELECT l.product_name AS name, SUM(l.quantity) AS qty FROM sales_lines l JOIN sales_documents d ON d.document_id = l.document_id ' +
-        'WHERE d.document_date = ? AND d.is_return = 0 ' +
-        NON_PRODUCT_SQL +
-        'GROUP BY l.product_name ORDER BY qty DESC, l.product_name LIMIT 3'
-    )
-    .bind(today)
-    .all();
   const month = await dayTotals(today.slice(0, 8) + '01', today);
   const goals = await db
     .prepare('SELECT period, amount FROM sales_goals')
@@ -579,47 +570,40 @@ async function sendDailySummary(env) {
     .catch(() => ({ results: [] }));
   const goal = monthGoal(goals.results || [], today.slice(0, 7));
   const pct = (a, b) => (b ? (a >= b ? '+' : '−') + Math.abs(Math.round((a / b - 1) * 100)) + '%' : '—');
-  const dateLabel = new Intl.DateTimeFormat('ro-RO', {
-    timeZone: TIME_ZONE,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  }).format(new Date(today + 'T12:00:00Z'));
+  const dateLabel = new Intl.DateTimeFormat('ro-RO', { timeZone: TIME_ZONE, weekday: 'long' }).format(
+    new Date(today + 'T12:00:00Z')
+  );
+  const weekdays = ['duminicile', 'lunile', 'marțile', 'miercurile', 'joile', 'vinerile', 'sâmbetele'];
+  const shortStore = (name) => String(name).replace(/^MAGNET\s*/i, 'M');
+  const firstName = (name) => {
+    const w = String(name || '—')
+      .trim()
+      .split(/\s+/)[0];
+    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  };
+  // Short on purpose: today, the same day last year, stores, people, month goal. Z follows in two lines.
   const lines = [
-    '📊 <b>MAGNET · ' + escHtml(dateLabel) + '</b>',
+    '📊 <b>MAGNET · ' + escHtml(dateLabel) + ', ' + today.slice(8, 10) + '.' + today.slice(5, 7) + '</b>',
     '',
     '💰 Azi: <b>' +
       money(net) +
       '</b> · ' +
       receipts +
       ' bonuri' +
-      (receipts ? ' · bon mediu ' + money(Number(t.gross || 0) / receipts) : ''),
-    avg != null
-      ? '📈 Față de media ultimelor ' +
-        (n > 1 ? n + ' ' : '') +
-        ['duminici', 'zile de luni', 'zile de marți', 'zile de miercuri', 'zile de joi', 'zile de vineri', 'sâmbete'][
-          new Date(today + 'T12:00:00Z').getUTCDay()
-        ] +
-        ': <b>' +
-        pct(net, avg) +
-        '</b> (' +
-        money(avg) +
-        ')'
-      : null,
-    ly && ly.receipts ? '📅 Aceeași dată anul trecut: ' + money(ly.net) + ' (' + pct(net, Number(ly.net)) + ')' : null,
-    '',
-    (stores.results || []).length > 1
-      ? '🏪 ' + stores.results.map((s) => escHtml(s.name) + ': ' + money(s.net)).join(' · ')
+      (avg != null
+        ? ' · ' + pct(net, avg) + ' față de ' + weekdays[new Date(today + 'T12:00:00Z').getUTCDay()] + ' trecute'
+        : ''),
+    ly && ly.receipts ? '📅 Anul trecut: ' + money(ly.net) + ' (' + pct(net, Number(ly.net)) + ')' : null,
+    (stores.results || []).length
+      ? '🏪 ' +
+        [...stores.results]
+          .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+          .map((x) => escHtml(shortStore(x.name)) + ': ' + money(x.net))
+          .join(' · ')
       : null,
     (people.results || []).length
-      ? '👤 ' +
-        people.results.map((p) => escHtml(p.name) + ': ' + money(p.net) + ' (' + p.receipts + ' bonuri)').join(' · ')
+      ? '👤 ' + people.results.map((p) => escHtml(firstName(p.name)) + ': ' + money(p.net)).join(' · ')
       : null,
-    (top.results || []).length
-      ? '\n🏆 Top azi:\n' +
-        top.results.map((p, i) => i + 1 + '. ' + escHtml(p.name) + ' — ' + p.qty + ' buc').join('\n')
-      : null,
-    '',
     '🎯 Luna: <b>' +
       money(month?.net) +
       '</b>' +
@@ -629,7 +613,7 @@ async function sendDailySummary(env) {
     .join('\n');
   // Z reports: total of the last 365 days for both stores, in the same 20:00 message.
   await checkZMilestone(env).catch(() => {});
-  const zBlock = await zSummaryText(env).catch(() => '');
+  const zBlock = await zShortText(env).catch(() => '');
   const text = zBlock ? lines + '\n\n' + zBlock : lines;
   for (const c of chats) {
     await telegram(env, 'sendMessage', {
