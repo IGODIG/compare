@@ -586,6 +586,10 @@ async function sendDailySummary(env) {
   const storeRows = [...(stores.results || [])].sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const maxStore = Math.max(1, ...storeRows.map((x) => Number(x.net || 0)));
   const monthNet = Number(month?.net || 0);
+  // "Decembrie", not "Luna"
+  const monthName = new Intl.DateTimeFormat('ro-RO', { timeZone: TIME_ZONE, month: 'long' })
+    .format(new Date(today + 'T12:00:00Z'))
+    .replace(/^./, (c) => c.toUpperCase());
   const lines = [
     '📊 <b>MAGNET · ' + escHtml(dateLabel) + ', ' + today.slice(8, 10) + '.' + today.slice(5, 7) + '</b>',
     '',
@@ -611,8 +615,8 @@ async function sendDailySummary(env) {
       : null,
     '',
     goal
-      ? '🎯 <b>Luna</b> · ' + Math.round((monthNet / goal) * 100) + '% din plan'
-      : '🎯 <b>Luna</b>: ' + money(monthNet),
+      ? '🎯 <b>' + monthName + '</b> · ' + Math.round((monthNet / goal) * 100) + '% din plan'
+      : '🎯 <b>' + monthName + '</b>: ' + money(monthNet),
     goal ? bar(monthNet, goal, '🟩') : null,
     goal ? money(monthNet) + ' din ' + money(goal) : null,
   ]
