@@ -1,5 +1,5 @@
 // Plan (?plan=1) and the sales dashboard (?dashboard, shown inside Vânzări).
-import { passwordLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
 import { notify, teamUser } from '../assets/js/common.mjs?v=417c1e8e54';
 // app.js loads this only when one of the two opens, so visitors of the public catalogue never download it.
 // Its styles come with it; app.js waits for them before drawing, so nothing shows unstyled.

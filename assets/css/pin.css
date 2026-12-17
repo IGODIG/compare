@@ -17,15 +17,6 @@
 @keyframes pinShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @keyframes pinPulse{50%{opacity:.35}}
 @media (max-width:340px){.pin-cells i{height:50px}}
-/* The PIN card (pinLogin in assets/js/login.mjs): same box as the password card (.mg-login). */
-.pin-card{box-sizing:border-box;display:block;width:min(440px,calc(100% - 24px));margin:7vh auto 40px;padding:26px 22px 22px;border:1px solid var(--mg-line);border-radius:22px;background:var(--mg-panel);color:var(--mg-ink);font-family:Manrope,system-ui,sans-serif;text-align:left;box-shadow:0 18px 60px #0005}
-html .pin-card .kicker{display:block;margin:0;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mg-yellow)}
-html .pin-card h2{margin:4px 0 6px;font-size:24px;line-height:1.15;letter-spacing:-.02em;color:var(--mg-ink)}
-html .pin-card .muted{margin:0;font-size:15px;line-height:1.5;color:var(--mg-soft)}
-.pin-card .pin-form{display:grid;gap:10px;margin:16px 0 0}
-.pin-card .remember{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:500;color:var(--mg-muted)}
-.pin-card .pin-form button[type=submit]{min-height:52px;width:100%;border:0;border-radius:14px;background:var(--mg-yellow);color:#111;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
-.pin-card .pin-error{margin:0;min-height:1.2em;color:var(--mg-down);font-size:14px;font-weight:700}
-.pin-card .pin-error:empty{display:none}
-@media (max-width:420px){.pin-card{margin-top:4vh;padding:22px 18px 18px}}
-.pin-card input[type=checkbox]{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--mg-yellow)}
+
+/* PIN form inside the shared login card (.mg-login, assets/css/login.css). */
+.mg-login .pin-form{display:grid;gap:10px;margin:0}

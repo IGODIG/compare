@@ -13,7 +13,7 @@ import {
   ask,
   notify,
 } from '../assets/js/common.mjs?v=417c1e8e54';
-import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -176,8 +176,7 @@ function renderPin() {
   header();
   view.classList.add('narrow');
   pinLogin(view, {
-    kicker: 'Raport Z · consultant',
-    note: 'PIN din 4 cifre, același ca la Salariu. Intri imediat ce l-ai scris.',
+    page: 'Raport Z',
     error: state.error,
     onComplete: (pin, remember) => {
       secret.keep(PIN_KEY, pin, remember);

@@ -1,6 +1,6 @@
 import { API, apiRequest, esc, notify, teamUser, lei, niceName } from '../assets/js/common.mjs?v=417c1e8e54';
 import { storeHours } from '../assets/js/store-hours.mjs?v=06e3315213';
-import { pinLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { pinLogin } from '../assets/js/login.mjs?v=16fc15f09b';
 const KEY_STORAGE = 'magnet-dashboard-key';
 const PIN_STORAGE = 'magnet-repair-pin';
 const TAB_STORAGE = 'magnet-repair-active-tab';
@@ -217,7 +217,7 @@ const repairPinComplete = (pin, remember) => {
       state.checking = false;
     });
 };
-const pinBox = pinLogin(authCard, { kicker: 'Reparații', focus: false, onComplete: repairPinComplete });
+const pinBox = pinLogin(authCard, { page: 'Reparații', focus: false, onComplete: repairPinComplete });
 const statusFilter = document.querySelector('#status-filter');
 const showGreeting = (me, count) => {
   if (!me) return teamUser();

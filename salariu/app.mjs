@@ -1,5 +1,5 @@
 import { API as BASE_API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=417c1e8e54';
-import { pinLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { pinLogin } from '../assets/js/login.mjs?v=16fc15f09b';
 import { storeHours } from '../assets/js/store-hours.mjs?v=06e3315213';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
@@ -136,7 +136,7 @@ function renderLogin(d) {
   $('#view').innerHTML = `<div id="login-slot"></div>
   <section class="card"><div class="row-head"><h2>Magazinele MAGNET</h2></div>${teamLegend(d, '', false)}</section>`;
   pinLogin($('#login-slot'), {
-    kicker: 'Salariul tău',
+    page: 'Salariu',
     error: d.pinError ? (typeof d.pinError === 'string' ? d.pinError : 'PIN greșit. Încearcă din nou.') : '',
     focus: Boolean(d.pinError),
     onComplete: salaryPinComplete,

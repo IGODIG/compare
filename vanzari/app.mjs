@@ -1,4 +1,4 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
 import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=417c1e8e54';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
@@ -405,7 +405,7 @@ async function mountSales(view) {
   view.replaceChildren(salesHost);
   if (!salesViews) {
     salesHost.innerHTML = '<p class="muted">Se încarcă dashboardul…</p>';
-    const views = await import('../src/team-views.mjs?v=845472ef24');
+    const views = await import('../src/team-views.mjs?v=ad7ef65a05');
     await views.styles;
     salesViews = views.install({
       main: salesHost,

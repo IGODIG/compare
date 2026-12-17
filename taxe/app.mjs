@@ -1,4 +1,4 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=dbc01bfe33';
+import { passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
 import { apiRequest, ask, notify, secret, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=417c1e8e54';
 // ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
