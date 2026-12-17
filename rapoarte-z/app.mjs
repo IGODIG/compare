@@ -149,6 +149,7 @@ function renderConsultant() {
   const d = state.data;
   $('#who').innerHTML = `<span>Salut, ${esc(nice(d.me.name))}!</span>`;
   const total = d.reports.reduce((s, r) => s + Number(r.amount || 0), 0);
+  view.classList.add('narrow');
   view.innerHTML = `
   <div class="zr-tabs" role="group" aria-label="Magazin">${Object.entries(d.stores)
     .map(([k, n]) => `<button class="zr-tab" data-store="${k}" aria-pressed="${k === state.store}">${esc(n)}</button>`)
@@ -157,7 +158,7 @@ function renderConsultant() {
     <h2>Raportul Z de azi · ${esc(fmtDate(d.today))}</h2>
     <form class="zr-form" id="zform" novalidate>
       <div class="zr-two">
-        <label>Numărul raportului Z<input id="znum" inputmode="numeric" pattern="[0-9]*" placeholder="727" autocomplete="off"></label>
+        <label>Numărul raportului Z<input id="znum" inputmode="numeric" pattern="[0-9]*" placeholder="${esc(d.reports.length ? Number(d.reports[0].report_number) + 1 : '')}" autocomplete="off"></label>
         <label>Suma din raport (lei)<input id="zsum" inputmode="decimal" placeholder="1 850" autocomplete="off"></label>
       </div>
       <button class="zr-btn" type="submit" id="zsave">Salvează pentru ${esc(d.stores[state.store])}</button>
@@ -282,6 +283,7 @@ function groupBy(rows, f) {
 }
 function renderAdmin() {
   const d = state.data;
+  view.classList.remove('narrow');
   $('#who').innerHTML = '<span class="zr-badge admin">Administrator</span>';
   const [from, to] = periodRange(d.today);
   const rows = filtered();

@@ -68,3 +68,4 @@
 .zr-edit{border:1px solid var(--mg-yellow);border-radius:16px;padding:14px;margin:10px 0;background:var(--mg-panel-2)}
 .zr-hist{font-size:12px;color:var(--mg-muted);margin:8px 0 0;padding-left:18px}
 @media (max-width:760px){.zr-grid2{grid-template-columns:1fr}.zr-two{grid-template-columns:1fr}.zr-filters .zr-btn{margin-left:0}}
+.zr.narrow{max-width:640px}
