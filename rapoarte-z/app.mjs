@@ -398,8 +398,8 @@ function renderAdmin() {
     <select id="fPerson" aria-label="Persoană" data-on="${state.fPerson ? 1 : 0}"><option value="">Toate persoanele</option>${people
       .map((p) => `<option value="${esc(p)}"${state.fPerson === p ? ' selected' : ''}>${esc(nice(p))}</option>`)
       .join('')}</select>
-    <button class="zr-btn ghost small" id="add">+ Adaugă raport</button>
-    <button class="zr-btn small" id="csv">Descarcă Excel</button>
+    <div class="zr-actions"><button class="zr-btn ghost small" id="add" aria-expanded="${state.adding}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="${state.adding ? 'M6 6l12 12M18 6 6 18' : 'M12 5v14M5 12h14'}"/></svg>${state.adding ? 'Închide' : 'Adaugă raport'}</button>
+    <button class="zr-btn small" id="csv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>Descarcă Excel</button></div>
   </div>
   ${state.adding ? editForm(null) : ''}
   <div class="zr-today">${todayHtml}</div>
@@ -513,9 +513,9 @@ function editForm(r) {
     verification_status: 'verified',
     note: '',
   };
-  return `<form class="zr-edit zr-form" id="zedit" data-id="${esc(r?.report_id || '')}">
+  return `<form class="zr-edit zr-form zr-in" id="zedit" data-id="${esc(r?.report_id || '')}">
     <b>${r ? 'Corectează raportul Z ' + esc(r.report_number) + ' · ' + esc(keyOf(r)) : 'Raport Z nou'}</b>
-    <div class="zr-two">
+    <div class="zr-three">
       ${
         r
           ? ''
@@ -531,7 +531,7 @@ function editForm(r) {
       <label>Status<select name="verification_status"><option value="verified"${v.verification_status === 'verified' ? ' selected' : ''}>Verificat</option><option value="needs_review"${v.verification_status === 'needs_review' ? ' selected' : ''}>De verificat</option></select></label>
     </div>
     <label>Notă<textarea name="note">${esc(v.note || '')}</textarea></label>
-    <div style="display:flex;gap:8px"><button class="zr-btn small" type="submit">Salvează</button><button class="zr-btn ghost small" type="button" id="zcancel">Renunță</button></div>
+    <div class="zr-edit-actions"><button class="zr-btn" type="submit">Salvează raportul</button><button class="zr-btn ghost" type="button" id="zcancel">Renunță</button></div>
     <p class="zr-error" id="zeditErr" role="alert"></p>
     ${r ? `<div class="muted">Istoric</div><ul class="zr-hist" id="zhist">${state.history ? histHtml(state.history) : '<li>Se încarcă…</li>'}</ul>` : ''}
   </form>`;

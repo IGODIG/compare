@@ -40,7 +40,7 @@
 .zr-kpi.warn b{color:var(--mg-yellow)}
 .zr-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
 .zr-filters select{width:auto;min-height:40px;font-size:14px}
-.zr-filters .zr-btn{margin-left:auto}
+
 .zr-bars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:8px}
 .zr-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
 .zr-bar .cols{display:flex;align-items:flex-end;gap:2px;height:120px}
@@ -67,7 +67,7 @@
 .zr-today{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px}
 .zr-edit{border:1px solid var(--mg-yellow);border-radius:16px;padding:14px;margin:10px 0;background:var(--mg-panel-2)}
 .zr-hist{font-size:12px;color:var(--mg-muted);margin:8px 0 0;padding-left:18px}
-@media (max-width:760px){.zr-grid2{grid-template-columns:1fr}.zr-two{grid-template-columns:1fr}.zr-filters .zr-btn{margin-left:0}}
+@media (max-width:760px){.zr-grid2{grid-template-columns:minmax(0,1fr)}.zr-two{grid-template-columns:1fr}}
 .zr.narrow{max-width:640px}
 /* PIN screen: same as Salariu */
 .zr .login-card{padding:18px;border-radius:20px}
@@ -120,3 +120,19 @@
 .zr select option{background:var(--mg-panel);color:var(--mg-ink)}
 .zr-filters select{min-height:42px;font-size:14px;border-radius:999px}
 .zr-filters select[data-on="1"]{border-color:var(--mg-yellow);background-color:#ffd4001a}
+.zr-actions{display:flex;gap:8px;margin-left:auto}
+.zr-actions .zr-btn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 16px;border-radius:999px;font-size:14px}
+.zr-actions .zr-btn.ghost:hover,.zr-actions .zr-btn.ghost[aria-expanded=true]{border-color:var(--mg-yellow);color:var(--mg-yellow)}
+@media (max-width:760px){.zr-actions{margin-left:0;width:100%}.zr-actions .zr-btn{flex:1;justify-content:center}}
+.zr-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.zr-edit{padding:18px;border-radius:18px;background:linear-gradient(160deg,#ffd4000d,transparent 50%),var(--mg-panel)}
+.zr-edit>b{font-size:17px}
+.zr-edit input,.zr-edit select{font-size:15px;min-height:44px}
+.zr-edit-actions{display:flex;gap:8px;flex-wrap:wrap}
+.zr-edit-actions .zr-btn{min-height:44px}
+@media (max-width:900px){.zr-three{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.zr-three{grid-template-columns:1fr}.zr-filters select{flex:1 1 100%}}
+/* header and page share the same width and left edge */
+.zr{box-sizing:content-box}
+body:has(.zr.narrow) .team-top-row{max-width:640px}
+@media (max-width:620px){.zr{padding-left:12px;padding-right:12px}}
