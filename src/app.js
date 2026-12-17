@@ -1,4 +1,4 @@
-import '../assets/js/common.mjs?v=2dfaa122f3';
+import '../assets/js/common.mjs?v=e5d43688a7';
 import {
   brandRank,
   modelDistance,
@@ -1538,7 +1538,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   let TV = null;
   const loadTeamViews = async () => {
     if (TV) return TV;
-    const views = await import('./team-views.mjs?v=a73e8b9b0c');
+    const views = await import('./team-views.mjs?v=ac07068d3e');
     await views.styles;
     return (TV ??= views.install({ main, esc, currentSection: () => section, dashboardRestoreScroll }));
   };
@@ -1648,7 +1648,6 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
       panel.hidden = !open;
       toggle.querySelector('span').textContent = open ? '−' : '＋';
     }
-    if (e.target.closest('#home-exit')) TV?.exitHome();
   });
   document.querySelector('.site-footer').addEventListener('click', (event) => {
     const button = event.target.closest('[data-section]');

@@ -1,4 +1,4 @@
-import { API, esc } from '../../assets/js/common.mjs?v=2dfaa122f3';
+import { API, esc } from '../../assets/js/common.mjs?v=e5d43688a7';
 // Public repair status: the client enters the ticket number and phone number.
 const FLOW = ['Primit', 'În diagnosticare', 'În așteptarea aprobării', 'În reparație', 'Gata', 'Predat'];
 const LABELS = {

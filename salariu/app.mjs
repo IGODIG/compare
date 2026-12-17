@@ -1,6 +1,6 @@
-import { API as BASE_API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=2dfaa122f3';
+import { API as BASE_API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=e5d43688a7';
 import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
-import { storeHours } from '../assets/js/store-hours.mjs?v=2c5440d7ea';
+import { storeHours } from '../assets/js/store-hours.mjs?v=4d55dcc8aa';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = BASE_API + '?action=salary';
@@ -80,7 +80,7 @@ function renderTabs() {
     me = d?.me;
   $('#store-tabs').innerHTML = '';
   $('#store-tabs').hidden = true;
-  teamUser(me ? niceName(d.staff[me] || me) : '');
+  teamUser(me ? niceName(d.staff[me] || me) : '', null, 'Turele și salariul tău pe luna aceasta.');
 }
 
 // Pay for one shift comes ready from the Worker.

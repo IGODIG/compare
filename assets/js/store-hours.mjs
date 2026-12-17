@@ -1,4 +1,4 @@
-import { esc } from './common.mjs?v=2dfaa122f3';
+import { esc } from './common.mjs?v=e5d43688a7';
 // Store opening hours cards (MAGNET 1 / MAGNET 2): open now, today's hours, timeline, week.
 // Used by salariu/ and reparatii/. `d` is the public ?action=salary response (today, schedule, nextSchedule).
 const dayLabel = (iso, opts) =>

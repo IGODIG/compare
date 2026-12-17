@@ -5,3 +5,14 @@
   --mg-bg:#0f1012;--mg-panel:#17191d;--mg-panel-2:#1d2025;--mg-line:#2a2d33;--mg-line-2:#373b43;
   --mg-ink:#f7f7f4;--mg-muted:#a4a9b2;--mg-soft:#c9ccd2;--mg-yellow:#ffd400;--mg-cyan:#22e6df;--mg-up:#34d399;--mg-down:#f87171;
 }
+
+/* Greeting card with logout (teamUser in common.mjs), the same on every team page. */
+.team-greet{display:flex;align-items:center;gap:12px;max-width:1180px;margin:14px auto 0;padding:14px 16px;box-sizing:border-box;background:var(--mg-panel);border:1px solid var(--mg-line);border-radius:18px;color:var(--mg-ink);font-family:Manrope,system-ui,sans-serif}
+.team-greet .wave{font-size:26px;line-height:1}
+.team-greet-text{flex:1;min-width:0}
+.team-greet-text b{display:block;font-size:18px;line-height:1.25}
+.team-greet-text span{display:block;color:var(--mg-muted);font-size:13px;margin-top:2px}
+.team-out{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel-2);color:var(--mg-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.team-out:hover,.team-out:focus-visible{border-color:var(--mg-down);color:var(--mg-down)}
+@media (max-width:1212px){.team-greet{margin-left:16px;margin-right:16px}}
+@media (max-width:620px){.team-greet{margin:12px 12px 0;padding:12px 14px}.team-greet .wave{font-size:22px}.team-greet-text b{font-size:16px}}

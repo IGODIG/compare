@@ -1,4 +1,4 @@
-import { API, esc, teamUser, addDays } from '../assets/js/common.mjs?v=2dfaa122f3';
+import { API, esc, teamUser, addDays } from '../assets/js/common.mjs?v=e5d43688a7';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)
@@ -1317,8 +1317,7 @@ function showApp(on) {
   $('#login').hidden = on;
   $('#tabs').hidden = !on;
   $('#filterbar').hidden = !on;
-  $('#logout-btn').hidden = true; // logout lives in the header (teamUser)
-  teamUser(on ? 'Administrator' : '', () => logout());
+  teamUser(on ? 'Administrator' : '', () => logout(), 'Vânzările, angajații și planul lunii.');
   if (!on) {
     $('#view').innerHTML = '';
     $('#live-pill').hidden = true;
@@ -1654,7 +1653,6 @@ document.addEventListener('click', (e) => {
     refresh();
     return;
   }
-  if (e.target.closest('#logout-btn')) logout();
 });
 
 document.addEventListener('input', (e) => {

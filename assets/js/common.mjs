@@ -32,28 +32,28 @@ export function forgetOldLogins(now = Date.now()) {
 }
 forgetOldLogins();
 
-// One greeting + logout for every team page header: "Salut, Masha!  [Ieși]".
-// teamUser(name, onLogout) shows it, teamUser() removes it. The button also carries data-logout.
+// One greeting card for every team page after login: "👋 Salut, Masha! · <sub>   [Ieși]".
+// It sits right under the page header, outside the page's own content, so re-renders do not remove it.
+// teamUser(name, onLogout, sub) shows or updates it, teamUser() removes it. The button also carries data-logout.
 const OUT_ICON =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>';
-export function teamUser(name, onLogout) {
-  const row = document.querySelector('.team-top-row');
-  if (!row) return;
-  let end = row.querySelector('.team-top-end');
-  if (!end) {
-    end = document.createElement('span');
-    end.className = 'team-top-end';
-    row.appendChild(end);
+export function teamUser(name, onLogout, sub = 'Bine ai venit!') {
+  let card = document.querySelector('.team-greet');
+  if (!name) return card?.remove();
+  if (!card) {
+    const anchor = document.querySelector('.team-top, header.hero');
+    if (!anchor) return;
+    card = document.createElement('section');
+    card.className = 'team-greet';
+    card.innerHTML =
+      '<span class="wave" aria-hidden="true">👋</span><div class="team-greet-text"><b></b><span></span></div>' +
+      `<button type="button" class="team-out" data-logout>${OUT_ICON}Ieși</button>`;
+    anchor.after(card);
   }
-  let box = end.querySelector('.team-user');
-  if (!name) return box?.remove();
-  if (!box) {
-    box = document.createElement('span');
-    box.className = 'team-user';
-    end.appendChild(box);
-  }
-  box.innerHTML = `<span class="team-hello">Salut, <b>${esc(name)}</b>!</span><button type="button" class="team-out" data-logout>${OUT_ICON}Ieși</button>`;
-  if (onLogout) box.querySelector('.team-out').addEventListener('click', onLogout);
+  card.querySelector('b').textContent = `Salut, ${name}!`;
+  card.querySelector('.team-greet-text span').textContent = sub;
+  const out = card.querySelector('.team-out');
+  out.onclick = onLogout || null;
 }
 
 // ---------- shared helpers for the team pages ----------

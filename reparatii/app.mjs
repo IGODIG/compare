@@ -1,5 +1,5 @@
-import { API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=2dfaa122f3';
-import { storeHours } from '../assets/js/store-hours.mjs?v=2c5440d7ea';
+import { API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=e5d43688a7';
+import { storeHours } from '../assets/js/store-hours.mjs?v=4d55dcc8aa';
 import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
 const KEY_STORAGE = 'magnet-dashboard-key';
 const PIN_STORAGE = 'magnet-repair-pin';
@@ -9,7 +9,6 @@ const panels = [...document.querySelectorAll('.panel')];
 const authCard = document.querySelector('#auth-card');
 const repairTabs = document.querySelector('#repair-tabs');
 const repairWorkspace = document.querySelector('#repair-workspace');
-const logoutButton = document.querySelector('#repair-logout');
 const state = {
   key: sessionStorage.getItem(KEY_STORAGE) || localStorage.getItem(KEY_STORAGE) || '',
   pin: sessionStorage.getItem(PIN_STORAGE) || localStorage.getItem(PIN_STORAGE) || '',
@@ -55,7 +54,6 @@ const setAccess = (allowed) => {
   if (hoursBox && allowed) hoursBox.hidden = true;
   if (repairWorkspace) repairWorkspace.classList.toggle('is-authorized', allowed);
   if (repairTabs) repairTabs.hidden = !allowed;
-  if (logoutButton) logoutButton.hidden = true; // logout lives in the header (teamUser)
   panels.forEach((panel) => {
     if (!allowed) {
       panel.hidden = true;
@@ -82,7 +80,7 @@ const showAuth = (message = '') => {
   loadStoreHours();
   const hoursBox = document.querySelector('#repair-hours');
   if (hoursBox && hoursBox.dataset.loaded) hoursBox.hidden = false;
-  document.querySelector('#repair-greet')?.setAttribute('hidden', '');
+  teamUser();
   state.pin = '';
   sessionStorage.removeItem(PIN_STORAGE);
   localStorage.removeItem(PIN_STORAGE);
@@ -97,11 +95,6 @@ const showAuth = (message = '') => {
     input.focus();
   }
 };
-logoutButton?.addEventListener('click', (event) => {
-  event.preventDefault();
-  showAuth('');
-  window.location.reload();
-});
 const api = async (params, options = {}) => {
   const url = new URL(API);
   Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
@@ -236,26 +229,21 @@ const repairPinComplete = (pin, remember) => {
 };
 const statusFilter = document.querySelector('#status-filter');
 const showGreeting = (me, count) => {
-  const box = document.querySelector('#repair-greet');
-  if (!box) return;
-  if (!me) {
-    box.hidden = true;
-    teamUser();
-    return;
-  }
-  const name = niceName(me.name);
-  teamUser(name || 'echipa', () => {
-    showAuth('');
-    window.location.reload();
-  });
-  document.querySelector('#repair-greet-name').textContent = name ? 'Salut, ' + name + '!' : 'Salut!';
-  document.querySelector('#repair-greet-sub').textContent =
+  if (!me) return teamUser();
+  const sub =
     count === 1
       ? 'Avem un dispozitiv în listă.'
       : count
         ? 'Avem ' + count + ' dispozitive în listă.'
         : 'Nu avem dispozitive în listă acum.';
-  box.hidden = false;
+  teamUser(
+    niceName(me.name) || 'echipa',
+    () => {
+      showAuth('');
+      window.location.reload();
+    },
+    sub
+  );
 };
 const loadTickets = async () => {
   if (!state.pin) {

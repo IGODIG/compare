@@ -1,4 +1,4 @@
-import { API, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=2dfaa122f3';
+import { API, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=e5d43688a7';
 // ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
 const KEY = 'magnet-dashboard-key';
@@ -318,11 +318,15 @@ async function load() {
   $('#tg').classList.toggle('ok', !!(data.telegram.configured && data.telegram.chats));
   $('#app').hidden = false;
   if (!document.documentElement.classList.contains('embed'))
-    teamUser('Administrator', () => {
-      localStorage.removeItem(KEY);
-      sessionStorage.removeItem(KEY);
-      location.reload();
-    });
+    teamUser(
+      'Administrator',
+      () => {
+        localStorage.removeItem(KEY);
+        sessionStorage.removeItem(KEY);
+        location.reload();
+      },
+      'Termenele și plățile firmei.'
+    );
   render();
 }
 function shareTextFor(id) {

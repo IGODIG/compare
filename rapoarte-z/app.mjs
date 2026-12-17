@@ -10,7 +10,7 @@ import {
   fmtDate,
   secret,
   apiRequest,
-} from '../assets/js/common.mjs?v=2dfaa122f3';
+} from '../assets/js/common.mjs?v=e5d43688a7';
 import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
 
 const $ = (s) => document.querySelector(s);
@@ -118,9 +118,9 @@ function monthChart(vals) {
 
 const nice = niceName;
 
-// Header: greeting + logout button on the right.
-function header(name, onLogout) {
-  teamUser(name, onLogout);
+// Greeting card with the logout button (shared teamUser).
+function header(name, onLogout, sub) {
+  teamUser(name, onLogout, sub);
 }
 
 // ---------- role choice ----------
@@ -205,7 +205,7 @@ async function loadConsultant() {
 }
 function renderConsultant() {
   const d = state.data;
-  header(nice(d.me.name), () => (secret.forget(PIN_KEY), backToRoles()));
+  header(nice(d.me.name), () => (secret.forget(PIN_KEY), backToRoles()), 'Introdu raportul Z de azi.');
   view.classList.add('narrow');
   const storeName = d.stores[state.store];
   const todayRows = d.reports.filter((r) => r.report_date === d.today);
@@ -345,7 +345,7 @@ function groupBy(rows, f) {
 function renderAdmin() {
   const d = state.data;
   view.classList.remove('narrow');
-  header('Administrator', () => (secret.forget(ADMIN_KEY), backToRoles()));
+  header('Administrator', () => (secret.forget(ADMIN_KEY), backToRoles()), 'Rapoartele Z din ultimele 365 de zile.');
   const [from, to] = periodRange(d.today);
   const rows = filtered();
   const people = [...new Set(d.reports.map((r) => r.consultant_name))].sort();

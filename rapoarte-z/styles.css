@@ -134,7 +134,7 @@
 @media (max-width:520px){.zr-three{grid-template-columns:1fr}.zr-filters select{flex:1 1 100%}}
 /* header and page share the same width and left edge */
 .zr{box-sizing:content-box}
-body:has(.zr.narrow) .team-top-row{max-width:640px}
+body:has(.zr.narrow) .team-top-row,body:has(.zr.narrow) .team-greet{max-width:640px}
 @media (max-width:620px){.zr{padding-left:12px;padding-right:12px}}
 /* calendar: fixed small squares, never stretched (month view stays compact) */
 .zr-cal{grid-auto-columns:minmax(10px,18px);justify-content:start}

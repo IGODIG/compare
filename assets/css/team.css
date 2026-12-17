@@ -26,10 +26,6 @@ body.team{color-scheme:dark;margin:0;min-height:100dvh;background:radial-gradien
 .team-primary{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--mg-yellow);color:#111;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .team-primary:disabled{opacity:.6}
 .team-error{min-height:1.2em;margin:0;color:var(--mg-down);font-size:14px;font-weight:700;text-align:center}
-.team-greet{display:flex;align-items:center;gap:12px;max-width:1180px;margin:14px auto 0;padding:14px 16px;box-sizing:border-box;background:var(--mg-panel);border:1px solid var(--mg-line);border-radius:18px}
-.team-greet b{display:block;font-size:18px}
-.team-greet span{color:var(--mg-muted);font-size:13px}
-.team-greet .wave{font-size:26px}
 @media (max-width:620px){.team-top-row{padding:8px 12px}
 .team-login{margin-top:6vh}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -103,12 +99,6 @@ body.team.repair-page #auth-card{margin-top:22px}
 .hub .tile span.tile-ico{color:var(--c)}
 @media (prefers-reduced-motion:reduce){.hub .tile{transition:none}.hub .tile:hover{transform:none}}
 /* header greeting + logout, same on every team page (common.mjs teamUser) */
-.team-user{display:inline-flex;align-items:center;gap:10px}
-.team-hello{font-size:14px;color:var(--mg-soft);white-space:nowrap}
-.team-hello b{color:var(--mg-ink)}
-.team-out{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.team-out:hover,.team-out:focus-visible{border-color:var(--mg-down);color:var(--mg-down)}
-@media (max-width:420px){.team-hello{display:none}}
 /* shared form controls on every team page: one dropdown arrow, one checkbox look */
 html select:not([multiple]){-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffd400' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;cursor:pointer}
 html select:not([multiple]):hover{border-color:var(--mg-yellow)}
