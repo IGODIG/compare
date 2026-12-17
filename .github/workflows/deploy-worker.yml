@@ -41,9 +41,12 @@ jobs:
             echo "::warning::CLOUDFLARE_API_TOKEN is not set; the Worker was not published."
             exit 0
           fi
+          # every module in worker/ (worker.js is the entry, the others are imported by it)
+          parts=()
+          for f in worker/*.js; do parts+=(-F "$(basename "$f")=@$f;type=application/javascript+module"); done
           response=$(curl -sS -X PUT \
             "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/scripts/$SCRIPT/content" \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             -F 'metadata={"main_module":"worker.js"};type=application/json' \
-            -F "worker.js=@worker/worker.js;type=application/javascript+module")
+            "${parts[@]}")
           echo "$response" | python3 -c "import json,sys; r=json.load(sys.stdin); print('success' if r.get('success') else r.get('errors')); sys.exit(0 if r.get('success') else 1)"

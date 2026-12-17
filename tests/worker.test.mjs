@@ -159,11 +159,11 @@ test('old plain-text unlock codes are encrypted on the next request', async () =
   const { env, call } = await makeEnv();
   const created = (await (await post(call, { action: 'create', ...ticket })).json()).ticket;
   env.DB.raw.prepare("UPDATE repair_tickets SET unlock_code = '7777' WHERE id = ?").run(created.id);
-  // a fresh isolate would run the sealing again; simulate by reloading the module state
+  // a fresh isolate would run the sealing again; simulate it with a new handle on the same database
   const mod = await import('../worker/worker.js?fresh=' + Date.now());
   const r = await mod.default.fetch(
     new Request(API + '?action=repairs', { headers: { 'X-Staff-Pin': '1234', 'CF-Connecting-IP': '3.3.3.3' } }),
-    env
+    { ...env, DB: { ...env.DB } }
   );
   const list = (await r.json()).tickets;
   assert.equal(list[0].unlockCode, '7777');
@@ -338,8 +338,10 @@ test('rapoarte Z: consultant saves today with PIN, sees the month; admin correct
 });
 
 test('Z milestones: 1.000.000 lei, then every 50.000 lei', async () => {
-  const src = (await import('node:fs')).readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8');
-  const code = src.slice(src.indexOf('const Z_FIRST_MILESTONE'), src.indexOf('async function checkZMilestone'));
+  const src = (await import('node:fs')).readFileSync(new URL('../worker/z.js', import.meta.url), 'utf8');
+  const code = src
+    .slice(src.indexOf('export const Z_FIRST_MILESTONE'), src.indexOf('export async function checkZMilestone'))
+    .replace(/export /g, '');
   const m = new Function(code + 'return zMilestone;')();
   assert.equal(m(841536), 0);
   assert.equal(m(1000000), 1000000);
