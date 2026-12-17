@@ -1120,6 +1120,10 @@ async function handle(request, env) {
 //    on Telegram within about a minute
 //  - nightly ("0 1 * * *"): the whole current month; in the first 3 days of a
 //    month also the previous month, so late corrections are picked up.
+// Every-minute CloudShop sync only between these local hours (stores' working day, with margin).
+const LIVE_FROM_HOUR = 8;
+const LIVE_TO_HOUR = 22;
+
 async function syncRecent(env, mode = 'hourly') {
   let to = dateInZone(new Date().toISOString());
   let from = addDays(to, -1);
@@ -1145,7 +1149,9 @@ async function syncRecent(env, mode = 'hourly') {
   );
   const body = await response.json().catch(() => ({}));
   const status = response.ok ? 'ok' : 'error';
-  if (env.DB) {
+  // The minute run records its state only on errors and once an hour (saves ~1.400 D1 writes a day).
+  const quietMinute = mode === 'live' && response.ok && timeInZone(new Date().toISOString()).slice(3, 5) !== '00';
+  if (env.DB && !quietMinute) {
     await env.DB.prepare(
       'INSERT INTO sync_state (sync_key, last_completed_date, status, last_error, updated_at) ' +
         'VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP) ' +
@@ -1191,6 +1197,9 @@ export default {
           .catch(() => {})
       );
     const mode = event.cron === '0 1 * * *' ? 'month' : event.cron === '* * * * *' ? 'live' : 'hourly';
+    // The stores are closed at night: the every-minute sync runs only in working hours.
+    // The hourly run still re-checks yesterday, so a late receipt is never lost.
+    if (mode === 'live' && (localHour < LIVE_FROM_HOUR || localHour >= LIVE_TO_HOUR)) return;
     ctx.waitUntil(syncRecent(env, mode));
   },
 };
