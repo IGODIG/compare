@@ -8,6 +8,7 @@ import {
   json,
   lockedMessage,
   money,
+  bar,
   number,
   setSetting,
   staffConfig,
@@ -284,9 +285,16 @@ export async function zShortText(env) {
     .first()
     .then((r) => Number(r?.t || 0));
   const missing = await zMissingStores(env, today);
+  const pctZ = Math.round((total / Z_CEILING) * 100);
+  // green while far from the ceiling, yellow from 70%, red from 90%
+  const tone = pctZ >= 90 ? '🟥' : pctZ >= 70 ? '🟨' : '🟩';
   return [
-    `🧾 Z pe 365 zile: <b>${money(total)}</b> din ${money(Z_CEILING)} (${Math.round((total / Z_CEILING) * 100)}%)`,
-    missing.length ? '⚠️ Lipsește Z azi: ' + missing.map(escHtml).join(', ') : '✅ Z introdus azi la toate magazinele',
+    `🧾 <b>Z pe 365 zile</b> · ${pctZ}% din plafon`,
+    `${bar(total, Z_CEILING, tone)}`,
+    `${money(total)} din ${money(Z_CEILING)}`,
+    missing.length
+      ? '⚠️ Lipsește Z azi: <b>' + missing.map(escHtml).join(', ') + '</b>'
+      : '✅ Z introdus azi la toate magazinele',
   ].join('\n');
 }
 

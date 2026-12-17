@@ -105,6 +105,12 @@ export const money = (v) =>
     .toLocaleString('ro-RO')
     .replace(/,/g, '.') + ' L';
 
+// A 10-square progress bar for Telegram, e.g. 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜. `tone` picks the colour square.
+export const bar = (part, whole, tone = '🟨') => {
+  const n = whole > 0 ? Math.max(0, Math.min(10, Math.round((part / whole) * 10))) : 0;
+  return tone.repeat(n) + '⬜'.repeat(10 - n);
+};
+
 // ---------- Public salary page ----------
 // Pay per store: fixed amount for every day worked + a share of the month's
 // sales. A day counts as worked when the store has at least one sale that

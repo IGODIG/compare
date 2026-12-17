@@ -16,6 +16,7 @@ import {
   loginLockedMinutes,
   loginSucceeded,
   money,
+  bar,
   normName,
   number,
   readSchedule,
@@ -581,33 +582,39 @@ async function sendDailySummary(env) {
       .split(/\s+/)[0];
     return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
   };
-  // Short on purpose: today, the same day last year, stores, people, month goal. Z follows in two lines.
+  // Short and visual: today vs the past, stores as bars, people, month goal and Z as progress bars.
+  const storeRows = [...(stores.results || [])].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const maxStore = Math.max(1, ...storeRows.map((x) => Number(x.net || 0)));
+  const monthNet = Number(month?.net || 0);
   const lines = [
     '📊 <b>MAGNET · ' + escHtml(dateLabel) + ', ' + today.slice(8, 10) + '.' + today.slice(5, 7) + '</b>',
     '',
-    '💰 Azi: <b>' +
-      money(net) +
-      '</b> · ' +
-      receipts +
-      ' bonuri' +
-      (avg != null
-        ? ' · ' + pct(net, avg) + ' față de ' + weekdays[new Date(today + 'T12:00:00Z').getUTCDay()] + ' trecute'
-        : ''),
-    ly && ly.receipts ? '📅 Anul trecut: ' + money(ly.net) + ' (' + pct(net, Number(ly.net)) + ')' : null,
-    (stores.results || []).length
-      ? '🏪 ' +
-        [...stores.results]
-          .sort((a, b) => String(a.name).localeCompare(String(b.name)))
-          .map((x) => escHtml(shortStore(x.name)) + ': ' + money(x.net))
-          .join(' · ')
-      : null,
+    '💰 Azi: <b>' + money(net) + '</b> · ' + receipts + ' bonuri',
+    [
+      avg != null
+        ? (net >= avg ? '📈 ' : '📉 ') +
+          pct(net, avg) +
+          ' vs ' +
+          weekdays[new Date(today + 'T12:00:00Z').getUTCDay()] +
+          ' trecute'
+        : null,
+      ly && ly.receipts ? '📅 ' + pct(net, Number(ly.net)) + ' vs anul trecut' : null,
+    ]
+      .filter(Boolean)
+      .join('  ·  ') || null,
+    '',
+    ...storeRows.map(
+      (x) => '🏪 <b>' + escHtml(shortStore(x.name)) + '</b>  ' + bar(Number(x.net || 0), maxStore) + '  ' + money(x.net)
+    ),
     (people.results || []).length
-      ? '👤 ' + people.results.map((p) => escHtml(firstName(p.name)) + ': ' + money(p.net)).join(' · ')
+      ? '👤 ' + people.results.map((p) => escHtml(firstName(p.name)) + ' ' + money(p.net)).join(' · ')
       : null,
-    '🎯 Luna: <b>' +
-      money(month?.net) +
-      '</b>' +
-      (goal ? ' din ' + money(goal) + ' (' + Math.round((Number(month?.net || 0) / goal) * 100) + '%)' : ''),
+    '',
+    goal
+      ? '🎯 <b>Luna</b> · ' + Math.round((monthNet / goal) * 100) + '% din plan'
+      : '🎯 <b>Luna</b>: ' + money(monthNet),
+    goal ? bar(monthNet, goal, '🟩') : null,
+    goal ? money(monthNet) + ' din ' + money(goal) : null,
   ]
     .filter((x) => x !== null)
     .join('\n');
