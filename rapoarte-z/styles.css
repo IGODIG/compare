@@ -17,7 +17,6 @@
 .zr-btn.ghost{background:var(--mg-panel-2);color:var(--mg-ink);border:1px solid var(--mg-line-2)}
 .zr-btn.small{min-height:34px;padding:0 12px;font-size:13px}
 .zr-btn:disabled{opacity:.6}
-.zr-link{background:none;border:0;color:var(--mg-muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 0}
 .zr-error{color:var(--mg-down);font-weight:700;font-size:14px;min-height:1.2em;margin:0}
 .zr-ok{color:var(--mg-up);font-weight:700;font-size:14px;margin:0}
 .zr-tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
@@ -178,3 +177,4 @@ body:has(.zr.narrow) .team-top-row,body:has(.zr.narrow) .team-greet{max-width:64
 .zr input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:var(--mg-yellow);border-radius:4px}
 .zr .mg-login-remember{justify-content:flex-start}
 .zr .mg-login{width:100%;margin:4vh 0 0;box-sizing:border-box}
+.zr-link{background:none;border:0;color:var(--mg-muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 0}

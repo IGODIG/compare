@@ -130,6 +130,7 @@ const ICON_ADMIN =
   '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9a2 2 0 0 1 4 0v2"/></svg>';
 function renderRoles() {
   header();
+  backGoesTo('team');
   view.classList.add('narrow');
   view.innerHTML = `<div class="zr-roles">
     <div><h1>Raport Z</h1><p class="muted">Alege cum intri.</p></div>
@@ -145,6 +146,22 @@ function renderRoles() {
     })
   );
 }
+// The header arrow (←) leads one step back: from a login screen to the role choice,
+// from the role choice or a logged-in view to Echipă.
+const backLink = document.querySelector('.team-back');
+let backTarget = 'team';
+function backGoesTo(target) {
+  backTarget = target;
+  backLink?.setAttribute(
+    'aria-label',
+    target === 'roles' ? 'Înapoi la alegerea rolului' : 'Înapoi la instrumentele echipei'
+  );
+}
+backLink?.addEventListener('click', (e) => {
+  if (backTarget !== 'roles') return;
+  e.preventDefault();
+  backToRoles();
+});
 function backToRoles() {
   state.role = '';
   state.data = null;
@@ -170,8 +187,7 @@ function renderPin() {
       <button type="submit">Intră</button>
       <p class="pin-error" role="alert">${esc(state.error)}</p>
     </form>
-  </section>
-  <button class="zr-link" id="back">← Alege alt rol</button>`;
+  </section>`;
   setupPinInput({
     inputId: 'pin',
     cellsId: 'pin-cells',
@@ -183,7 +199,7 @@ function renderPin() {
       loadConsultant();
     },
   });
-  $('#back').addEventListener('click', backToRoles);
+  backGoesTo('roles');
   setTimeout(() => $('#pin')?.focus(), 200);
 }
 async function loadConsultant() {
@@ -205,6 +221,7 @@ async function loadConsultant() {
 }
 function renderConsultant() {
   const d = state.data;
+  backGoesTo('team');
   header(nice(d.me.name), () => (secret.forget(PIN_KEY), backToRoles()), 'Introdu raportul Z de azi.');
   view.classList.add('narrow');
   const storeName = d.stores[state.store];
@@ -284,14 +301,13 @@ function renderPassword() {
   <p class="mg-login-what">Toate rapoartele Z din ambele magazine, pe ultimele 365 de zile, cu corecturi și istoric.</p>
   <form id="loginForm"><input id="password" type="password" placeholder="Parola dashboard-ului" aria-label="Parola dashboard-ului" autocomplete="current-password" required>
   <label class="mg-login-remember"><input type="checkbox" id="remember" checked> Ține-mă minte pe acest dispozitiv</label>
-  <button type="submit">Intră</button><p class="mg-login-error" role="alert">${esc(state.error)}</p></form>
-  <button class="zr-link" id="back">← Alege alt rol</button></section>`;
+  <button type="submit">Intră</button><p class="mg-login-error" role="alert">${esc(state.error)}</p></form></section>`;
   $('#loginForm').addEventListener('submit', (e) => {
     e.preventDefault();
     secret.keep(ADMIN_KEY, $('#password').value, $('#remember').checked);
     loadAdmin();
   });
-  $('#back').addEventListener('click', backToRoles);
+  backGoesTo('roles');
 }
 async function loadAdmin() {
   const key = secret.read(ADMIN_KEY);
@@ -345,6 +361,7 @@ function groupBy(rows, f) {
 function renderAdmin() {
   const d = state.data;
   view.classList.remove('narrow');
+  backGoesTo('team');
   header('Administrator', () => (secret.forget(ADMIN_KEY), backToRoles()), 'Rapoartele Z din ultimele 365 de zile.');
   const [from, to] = periodRange(d.today);
   const rows = filtered();
