@@ -1271,23 +1271,27 @@ async function zSummaryText(env) {
   const today = dateInZone(Date.now());
   const from = addDays(today, -364);
   const rows = await env.DB.prepare(
-    "SELECT COALESCE(s.name, '—') AS store, SUM(z.amount) AS total FROM z_reports z LEFT JOIN stores s ON s.store_id = z.store_id " +
-      'WHERE z.report_date >= ? AND z.report_date <= ? GROUP BY s.name ORDER BY s.name'
+    "SELECT COALESCE(s.name, '—') AS store, COUNT(*) AS n, SUM(z.amount) AS total, COUNT(DISTINCT z.report_date) AS days, " +
+      'SUM(CASE WHEN z.report_date = ? THEN z.amount ELSE 0 END) AS today_total, SUM(CASE WHEN z.report_date = ? THEN 1 ELSE 0 END) AS today_n ' +
+      'FROM z_reports z LEFT JOIN stores s ON s.store_id = z.store_id WHERE z.report_date >= ? AND z.report_date <= ? GROUP BY s.name ORDER BY s.name'
   )
-    .bind(from, today)
+    .bind(today, today, from, today)
     .all()
     .then((r) => r.results || []);
-  const lei = (v) =>
-    Math.round(Number(v) || 0)
-      .toLocaleString('ro-RO')
-      .replace(/,/g, '.') + ' lei';
+  const total = rows.reduce((a, r) => a + Number(r.total || 0), 0);
+  const n = rows.reduce((a, r) => a + Number(r.n || 0), 0);
   const fmt = (d) => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
-  const total = rows.reduce((t, r) => t + Number(r.total || 0), 0);
   return [
-    '🧾 <b>Total încasat după rapoarte Z</b>',
-    `ULTIMELE 365 ZILE - ${fmt(from)} – ${fmt(today)}`,
-    ...rows.map((r) => `${escHtml(r.store)} - ${lei(r.total)}`),
-    `<b>TOTAL - ${lei(total)}</b>`,
+    '🧾 <b>Rapoarte Z · ultimele 365 de zile</b>',
+    `<i>${fmt(from)} – ${fmt(today)}</i>`,
+    '',
+    ...rows.map(
+      (r) =>
+        `🏬 <b>${escHtml(r.store)}</b>: ${money(r.total)} · ${r.n} rapoarte · media ${money(Number(r.total) / Math.max(1, Number(r.days)))}/zi` +
+        (Number(r.today_n) ? `\n   azi: ${money(r.today_total)}` : '\n   azi: raportul Z nu e încă introdus')
+    ),
+    '',
+    `💰 <b>Total ambele magazine: ${money(total)}</b> (${n} rapoarte Z)`,
   ].join('\n');
 }
 async function sendZSummary(env) {
