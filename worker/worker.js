@@ -683,10 +683,13 @@ async function sendDailySummary(env) {
   ]
     .filter((x) => x !== null)
     .join('\n');
+  // Z reports: total of the last 365 days for both stores, in the same 20:00 message.
+  const zBlock = await zSummaryText(env).catch(() => '');
+  const text = zBlock ? lines + '\n\n' + zBlock : lines;
   for (const c of chats) {
     await telegram(env, 'sendMessage', {
       chat_id: c.id,
-      text: lines,
+      text,
       parse_mode: 'HTML',
       disable_web_page_preview: true,
     }).catch(() => {});
@@ -1167,10 +1170,6 @@ async function handleZConsultant(request, url, env) {
       .bind(row.report_id, storeId, number, today, me.name, role, amount, 'consultant:' + me.code)
       .run();
     await zHistoryRow(env.DB, row.report_id, 'consultant:' + me.code, null, row);
-    await sendZSummary(
-      env,
-      `✅ <b>Raport Z nou</b> · ${escHtml(Z_STORES[key])} · Z ${number} · ${money(amount)} · ${escHtml(me.name)}`
-    ).catch(() => {});
     return json({ ok: true, report: row });
   }
   const key = store in Z_STORES ? store : '';
@@ -1265,43 +1264,37 @@ async function handleZAdmin(request, url, env) {
 }
 
 // Rapoarte Z in Telegram: last 365 days for both stores (+ today's reports).
-// Sent after every Z saved by a consultant, on demand from the admin page,
+// Added to the 20:00 daily summary; also sent on demand from the admin page
 // and once by the minute cron when app_settings "z_telegram_now" is true.
-async function zSummaryText(env, extra) {
+async function zSummaryText(env) {
   await ensureZTables(env.DB);
   const today = dateInZone(Date.now());
   const from = addDays(today, -364);
   const rows = await env.DB.prepare(
-    "SELECT COALESCE(s.name, '—') AS store, COUNT(*) AS n, SUM(z.amount) AS total, COUNT(DISTINCT z.report_date) AS days, " +
-      'SUM(CASE WHEN z.report_date = ? THEN z.amount ELSE 0 END) AS today_total, SUM(CASE WHEN z.report_date = ? THEN 1 ELSE 0 END) AS today_n ' +
-      'FROM z_reports z LEFT JOIN stores s ON s.store_id = z.store_id WHERE z.report_date >= ? AND z.report_date <= ? GROUP BY s.name ORDER BY s.name'
+    "SELECT COALESCE(s.name, '—') AS store, SUM(z.amount) AS total FROM z_reports z LEFT JOIN stores s ON s.store_id = z.store_id " +
+      'WHERE z.report_date >= ? AND z.report_date <= ? GROUP BY s.name ORDER BY s.name'
   )
-    .bind(today, today, from, today)
+    .bind(from, today)
     .all()
     .then((r) => r.results || []);
-  const total = rows.reduce((a, r) => a + Number(r.total || 0), 0);
-  const n = rows.reduce((a, r) => a + Number(r.n || 0), 0);
+  const lei = (v) =>
+    Math.round(Number(v) || 0)
+      .toLocaleString('ro-RO')
+      .replace(/,/g, '.') + ' lei';
   const fmt = (d) => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
-  const lines = [
-    '🧾 <b>Rapoarte Z · ultimele 365 de zile</b>',
-    `<i>${fmt(from)} – ${fmt(today)}</i>`,
-    '',
-    ...rows.map(
-      (r) =>
-        `🏬 <b>${escHtml(r.store)}</b>: ${money(r.total)} · ${r.n} rapoarte · media ${money(Number(r.total) / Math.max(1, Number(r.days)))}/zi` +
-        (Number(r.today_n) ? `\n   azi: ${money(r.today_total)}` : '\n   azi: raportul Z nu e încă introdus')
-    ),
-    '',
-    `💰 <b>Total ambele magazine: ${money(total)}</b> (${n} rapoarte Z)`,
-  ];
-  if (extra) lines.unshift(extra, '');
-  return lines.join('\n');
+  const total = rows.reduce((t, r) => t + Number(r.total || 0), 0);
+  return [
+    '🧾 <b>Total încasat după rapoarte Z</b>',
+    `ULTIMELE 365 ZILE - ${fmt(from)} – ${fmt(today)}`,
+    ...rows.map((r) => `${escHtml(r.store)} - ${lei(r.total)}`),
+    `<b>TOTAL - ${lei(total)}</b>`,
+  ].join('\n');
 }
-async function sendZSummary(env, extra) {
+async function sendZSummary(env) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.DB) return { sent: 0, error: 'Telegram nu este configurat.' };
   const chats = await getSetting(env.DB, 'telegram_chats', []);
   if (!chats.length) return { sent: 0, error: 'Niciun chat Telegram legat.' };
-  const text = await zSummaryText(env, extra);
+  const text = await zSummaryText(env);
   let sent = 0;
   for (const c of chats) {
     try {
