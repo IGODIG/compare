@@ -1167,6 +1167,10 @@ async function handleZConsultant(request, url, env) {
       .bind(row.report_id, storeId, number, today, me.name, role, amount, 'consultant:' + me.code)
       .run();
     await zHistoryRow(env.DB, row.report_id, 'consultant:' + me.code, null, row);
+    await sendZSummary(
+      env,
+      `✅ <b>Raport Z nou</b> · ${escHtml(Z_STORES[key])} · Z ${number} · ${money(amount)} · ${escHtml(me.name)}`
+    ).catch(() => {});
     return json({ ok: true, report: row });
   }
   const key = store in Z_STORES ? store : '';
@@ -1186,6 +1190,7 @@ async function handleZAdmin(request, url, env) {
   if (!env.DB) return json({ error: 'Baza D1 nu este conectată la Worker.' }, 503);
   await ensureZTables(env.DB);
   const ids = await zStoreIds(env.DB);
+  if (request.method === 'POST' && url.searchParams.get('telegram') === '1') return json(await sendZSummary(env));
   if (request.method === 'POST') {
     const b = await request.json().catch(() => ({}));
     const id = zText(b.report_id, 40);
@@ -1257,6 +1262,56 @@ async function handleZAdmin(request, url, env) {
     : undefined;
   const storeKeys = Object.fromEntries(Object.entries(ids).map(([k, v]) => [v, k]));
   return json({ today, from, to, stores: Z_STORES, storeKeys, reports, history });
+}
+
+// Rapoarte Z in Telegram: last 365 days for both stores (+ today's reports).
+// Sent after every Z saved by a consultant, on demand from the admin page,
+// and once by the minute cron when app_settings "z_telegram_now" is true.
+async function zSummaryText(env, extra) {
+  await ensureZTables(env.DB);
+  const today = dateInZone(Date.now());
+  const from = addDays(today, -364);
+  const rows = await env.DB.prepare(
+    "SELECT COALESCE(s.name, '—') AS store, COUNT(*) AS n, SUM(z.amount) AS total, COUNT(DISTINCT z.report_date) AS days, " +
+      'SUM(CASE WHEN z.report_date = ? THEN z.amount ELSE 0 END) AS today_total, SUM(CASE WHEN z.report_date = ? THEN 1 ELSE 0 END) AS today_n ' +
+      'FROM z_reports z LEFT JOIN stores s ON s.store_id = z.store_id WHERE z.report_date >= ? AND z.report_date <= ? GROUP BY s.name ORDER BY s.name'
+  )
+    .bind(today, today, from, today)
+    .all()
+    .then((r) => r.results || []);
+  const total = rows.reduce((a, r) => a + Number(r.total || 0), 0);
+  const n = rows.reduce((a, r) => a + Number(r.n || 0), 0);
+  const fmt = (d) => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
+  const lines = [
+    '🧾 <b>Rapoarte Z · ultimele 365 de zile</b>',
+    `<i>${fmt(from)} – ${fmt(today)}</i>`,
+    '',
+    ...rows.map(
+      (r) =>
+        `🏬 <b>${escHtml(r.store)}</b>: ${money(r.total)} · ${r.n} rapoarte · media ${money(Number(r.total) / Math.max(1, Number(r.days)))}/zi` +
+        (Number(r.today_n) ? `\n   azi: ${money(r.today_total)}` : '\n   azi: raportul Z nu e încă introdus')
+    ),
+    '',
+    `💰 <b>Total ambele magazine: ${money(total)}</b> (${n} rapoarte Z)`,
+  ];
+  if (extra) lines.unshift(extra, '');
+  return lines.join('\n');
+}
+async function sendZSummary(env, extra) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.DB) return { sent: 0, error: 'Telegram nu este configurat.' };
+  const chats = await getSetting(env.DB, 'telegram_chats', []);
+  if (!chats.length) return { sent: 0, error: 'Niciun chat Telegram legat.' };
+  const text = await zSummaryText(env, extra);
+  let sent = 0;
+  for (const c of chats) {
+    try {
+      await telegram(env, 'sendMessage', { chat_id: c.id, text, parse_mode: 'HTML', disable_web_page_preview: true });
+      sent++;
+    } catch (_) {
+      /* one chat failing must not stop the others */
+    }
+  }
+  return { sent };
 }
 
 // Client unlock codes (phone passwords) are stored encrypted with AES-GCM.
@@ -2595,6 +2650,16 @@ export default {
     const local = timeInZone(new Date().toISOString());
     const localHour = Number(local.slice(0, 2));
     if (local.slice(3, 5) === '00' && localHour >= 9 && localHour <= 17) ctx.waitUntil(sendTaxReminders(env));
+    if (event.cron === '* * * * *' && env.DB)
+      ctx.waitUntil(
+        getSetting(env.DB, 'z_telegram_now', false)
+          .then(async (now) => {
+            if (now !== true) return;
+            await setSetting(env.DB, 'z_telegram_now', false);
+            await sendZSummary(env);
+          })
+          .catch(() => {})
+      );
     const mode = event.cron === '0 1 * * *' ? 'month' : event.cron === '* * * * *' ? 'live' : 'hourly';
     ctx.waitUntil(syncRecent(env, mode));
   },

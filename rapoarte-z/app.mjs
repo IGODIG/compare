@@ -399,7 +399,7 @@ function renderAdmin() {
       .map((p) => `<option value="${esc(p)}"${state.fPerson === p ? ' selected' : ''}>${esc(nice(p))}</option>`)
       .join('')}</select>
     <div class="zr-actions"><button class="zr-btn ghost small" id="add" aria-expanded="${state.adding}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="${state.adding ? 'M6 6l12 12M18 6 6 18' : 'M12 5v14M5 12h14'}"/></svg>${state.adding ? 'Închide' : 'Adaugă raport'}</button>
-    <button class="zr-btn small" id="csv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>Descarcă Excel</button></div>
+    <button class="zr-btn ghost small" id="tg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Trimite pe Telegram</button><button class="zr-btn small" id="csv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>Descarcă Excel</button></div>
   </div>
   ${state.adding ? editForm(null) : ''}
   <div class="zr-today">${todayHtml}</div>
@@ -453,6 +453,17 @@ function renderAdmin() {
   on('#fPeriod', 'change', (e) => ((state.fPeriod = e.target.value), (state.day = ''), renderAdmin()));
   on('#fPerson', 'change', (e) => ((state.fPerson = e.target.value), renderAdmin()));
   on('#csv', 'click', () => downloadCsv(rows));
+  on('#tg', 'click', async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try {
+      const r = await api({ action: 'z-admin', telegram: 1 }, { key: read(ADMIN_KEY), body: {} });
+      b.lastChild.textContent = r.sent ? 'Trimis pe Telegram ✓' : r.error || 'Netrimis';
+    } catch (ex) {
+      b.lastChild.textContent = ex.message;
+    }
+    setTimeout(() => ((b.disabled = false), (b.lastChild.textContent = 'Trimite pe Telegram')), 4000);
+  });
   on('#add', 'click', () => ((state.adding = !state.adding), (state.editing = ''), renderAdmin()));
   on('#clearDay', 'click', () => ((state.day = ''), renderAdmin()));
   on('#showAll', 'click', () => ((state.showAll = true), renderAdmin()));
