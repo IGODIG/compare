@@ -161,10 +161,7 @@ function renderConsultant() {
   view.classList.add('narrow');
   const storeName = d.stores[state.store];
   const todayRows = d.reports.filter((r) => r.report_date === d.today);
-  const max = Math.max(1, ...d.reports.map((r) => Number(r.amount) || 0));
   const next = d.reports.length ? Number(d.reports[0].report_number) + 1 : '';
-  const byDay = groupBy(d.reports, (r) => r.report_date);
-  const days = [0, 1, 2].map((i) => addDays(d.today, -i));
   view.innerHTML = `
   <div class="zr-seg" role="group" aria-label="Magazin">${Object.entries(d.stores)
     .map(([k, n]) => `<button data-store="${k}" aria-pressed="${k === state.store}">${esc(n)}</button>`)
@@ -187,19 +184,17 @@ function renderConsultant() {
     </form>
   </section>
   <section class="zr-card zr-in" style="animation-delay:.08s">
-    <div class="zr-head"><h2>Ultimele 3 zile</h2><span class="muted">${esc(storeName)}</span></div>
-    <ul class="zr-days">${days
-      .map((x) => {
-        const r = byDay.get(x) || [];
-        const v = sum(r);
-        return `<li class="${r.length ? '' : 'empty'}"><div class="zr-day"><b>${esc(x === d.today ? 'Azi' : x === addDays(d.today, -1) ? 'Ieri' : weekday(x))}</b><span>${esc(fmtDate(x).slice(0, 5))}</span></div><div class="zr-dayinfo">${
-          r.length
-            ? `<span class="who">${r.map((q) => 'Z ' + esc(q.report_number) + ' · ' + esc(nice(q.consultant_name))).join('<br>')}</span><i style="width:${Math.round((v / max) * 100)}%"></i>`
-            : '<span class="who">fără raport</span>'
-        }</div><b class="amt">${r.length ? esc(lei(v)) : '—'}</b></li>`;
-      })
-      .join('')}</ul>
-    <div class="zr-total"><span>Total 3 zile</span><b>${esc(lei(sum(d.reports)))}</b></div>
+    <div class="zr-head"><h2>Ultimele înregistrări</h2><span class="muted">${esc(storeName)}</span></div>
+    ${
+      d.reports.length
+        ? `<ul class="zr-days">${d.reports
+            .map(
+              (r) =>
+                `<li><div class="zr-day"><b>${esc(r.report_date === d.today ? 'Azi' : r.report_date === addDays(d.today, -1) ? 'Ieri' : weekday(r.report_date))}</b><span>${esc(fmtDate(r.report_date).slice(0, 5))}</span></div><div class="zr-dayinfo"><span class="who">Z ${esc(r.report_number)} · ${esc(nice(r.consultant_name))}</span></div><b class="amt">${esc(lei(r.amount))}</b></li>`
+            )
+            .join('')}</ul>`
+        : '<p class="muted">Nicio înregistrare în ultimele 3 zile.</p>'
+    }
   </section>`;
   view.querySelectorAll('[data-store]').forEach((b) =>
     b.addEventListener('click', () => {
