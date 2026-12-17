@@ -442,3 +442,6 @@ body.section-plan .plan-back{box-sizing:border-box;flex:0 0 auto;display:grid;pl
 body.section-plan .plan-back:hover,body.section-plan .plan-back:focus-visible{color:#fff;border-color:#777}
 body.section-plan .product-nav-inner{justify-content:flex-start;gap:10px}
 body.section-plan .product-nav{display:none}
+/* Phones and small tablets: the search box keeps the full width (it shrank to its text in the column layout),
+   and the section tabs stay a centred pill that scrolls sideways only when it does not fit. */
+@media(max-width:720px){.search-row .search{flex:none;width:100%}nav.tabs{width:max-content;max-width:100%;border-radius:999px}}
