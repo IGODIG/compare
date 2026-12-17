@@ -102,3 +102,10 @@ body.team.repair-page #auth-card{margin-top:22px}
 .hub .tile .tile-ico svg{width:30px;height:30px;color:var(--c)}
 .hub .tile span.tile-ico{color:var(--c)}
 @media (prefers-reduced-motion:reduce){.hub .tile{transition:none}.hub .tile:hover{transform:none}}
+/* header greeting + logout, same on every team page (common.mjs teamUser) */
+.team-user{display:inline-flex;align-items:center;gap:10px}
+.team-hello{font-size:14px;color:var(--mg-soft);white-space:nowrap}
+.team-hello b{color:var(--mg-ink)}
+.team-out{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.team-out:hover,.team-out:focus-visible{border-color:var(--mg-down);color:var(--mg-down)}
+@media (max-width:420px){.team-hello{display:none}}

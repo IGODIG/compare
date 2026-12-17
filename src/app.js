@@ -1,4 +1,4 @@
-import '../assets/js/common.mjs?v=22e0baaf00';
+import '../assets/js/common.mjs?v=86c41418e6';
 import {
   brandRank,
   modelDistance,

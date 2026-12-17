@@ -1,5 +1,5 @@
 // Raport Z: the consultant enters today's Z report (PIN); the admin sees and corrects everything (dashboard password).
-import { API, esc } from '../assets/js/common.mjs?v=22e0baaf00';
+import { API, esc, teamUser } from '../assets/js/common.mjs?v=86c41418e6';
 import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
 
 const $ = (s) => document.querySelector(s);
@@ -147,10 +147,7 @@ async function api(params, { body, pin, key } = {}) {
 
 // Header: greeting + logout button on the right.
 function header(name, onLogout) {
-  const who = $('#who');
-  if (!name) return (who.innerHTML = '');
-  who.innerHTML = `<span class="zr-hello">Salut, <b>${esc(name)}</b>!</span><button class="zr-out" id="logout" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Ieși</button>`;
-  $('#logout').addEventListener('click', onLogout);
+  teamUser(name, onLogout);
 }
 
 // ---------- role choice ----------

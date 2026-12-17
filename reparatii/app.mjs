@@ -1,5 +1,5 @@
-import { API, esc } from '../assets/js/common.mjs?v=22e0baaf00';
-import { storeHours } from '../assets/js/store-hours.mjs?v=f50bd2475f';
+import { API, esc, teamUser } from '../assets/js/common.mjs?v=86c41418e6';
+import { storeHours } from '../assets/js/store-hours.mjs?v=cda8132d51';
 import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
 const KEY_STORAGE = 'magnet-dashboard-key';
 const PIN_STORAGE = 'magnet-repair-pin';
@@ -55,7 +55,7 @@ const setAccess = (allowed) => {
   if (hoursBox && allowed) hoursBox.hidden = true;
   if (repairWorkspace) repairWorkspace.classList.toggle('is-authorized', allowed);
   if (repairTabs) repairTabs.hidden = !allowed;
-  if (logoutButton) logoutButton.hidden = !allowed;
+  if (logoutButton) logoutButton.hidden = true; // logout lives in the header (teamUser)
   panels.forEach((panel) => {
     if (!allowed) {
       panel.hidden = true;
@@ -245,9 +245,14 @@ const showGreeting = (me, count) => {
   if (!box) return;
   if (!me) {
     box.hidden = true;
+    teamUser();
     return;
   }
   const name = niceName(me.name);
+  teamUser(name || 'echipa', () => {
+    showAuth('');
+    window.location.reload();
+  });
   document.querySelector('#repair-greet-name').textContent = name ? 'Salut, ' + name + '!' : 'Salut!';
   document.querySelector('#repair-greet-sub').textContent =
     count === 1

@@ -1,4 +1,4 @@
-import { API } from '../assets/js/common.mjs?v=22e0baaf00';
+import { API, teamUser } from '../assets/js/common.mjs?v=86c41418e6';
 // ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
 const KEY = 'magnet-dashboard-key';
@@ -326,6 +326,12 @@ async function load() {
   $('#tg').textContent = data.telegram.configured && data.telegram.chats ? 'Telegram conectat' : 'Telegram neconfirmat';
   $('#tg').classList.toggle('ok', !!(data.telegram.configured && data.telegram.chats));
   $('#app').hidden = false;
+  if (!document.documentElement.classList.contains('embed'))
+    teamUser('Administrator', () => {
+      localStorage.removeItem(KEY);
+      sessionStorage.removeItem(KEY);
+      location.reload();
+    });
   render();
 }
 function shareTextFor(id) {

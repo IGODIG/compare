@@ -1,6 +1,6 @@
-import { API as BASE_API, esc } from '../assets/js/common.mjs?v=22e0baaf00';
+import { API as BASE_API, esc, teamUser } from '../assets/js/common.mjs?v=86c41418e6';
 import { setupPinInput } from '../assets/js/pin-input.mjs?v=f681a0020c';
-import { storeHours } from '../assets/js/store-hours.mjs?v=f50bd2475f';
+import { storeHours } from '../assets/js/store-hours.mjs?v=cda8132d51';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = BASE_API + '?action=salary';
@@ -79,10 +79,9 @@ function people() {
 function renderTabs() {
   const d = state.data,
     me = d?.me;
-  $('#store-tabs').style.gridTemplateColumns = me ? '1fr auto' : '1fr';
-  $('#store-tabs').innerHTML = me
-    ? `<button type="button" aria-pressed="true">${esc(d.staff[me] || me)}</button><button type="button" class="logout" data-logout>Ieși</button>`
-    : '';
+  $('#store-tabs').innerHTML = '';
+  $('#store-tabs').hidden = true;
+  teamUser(me ? niceName(d.staff[me] || me) : '');
 }
 
 // Pay for one shift comes ready from the Worker.
