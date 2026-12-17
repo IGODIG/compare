@@ -40,6 +40,46 @@ const addDays = (date, n) => {
   return d.toISOString().slice(0, 10);
 };
 const MONTHS = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// Fiscal limits: 365-day ceiling for both stores and the daily Z plan per store.
+const CEILING = 1500000;
+const DAILY_PLAN = { M1: 2000, M2: 1500 };
+function fiscalHtml(d) {
+  const from365 = addDays(d.today, -364);
+  const inYear = d.reports.filter((r) => r.report_date >= from365 && r.report_date <= d.today);
+  const cur = sum(inYear);
+  const pct = Math.min(100, (cur / CEILING) * 100);
+  const left = CEILING - cur;
+  const ceil = `<section class="zr-card zr-ceiling${cur >= CEILING ? ' over' : ''}">
+    <div class="zr-head"><h2>Plafon fiscal · ultimele 365 de zile</h2><span class="muted">${esc(fmtDate(from365))} – ${esc(fmtDate(d.today))} · ambele magazine</span></div>
+    <div class="zr-ceil-nums"><div><span>Curent</span><b>${esc(lei(cur))}</b></div><div><span>Plafon</span><b>${esc(lei(CEILING))}</b></div><div><span>${left >= 0 ? 'Mai rămân' : 'Depășit cu'}</span><b>${esc(lei(Math.abs(left)))}</b></div></div>
+    <div class="zr-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><i style="width:${pct.toFixed(1)}%"></i><em>${pct.toFixed(1)}%</em></div>
+    <p class="muted" style="margin:8px 0 0">Plan fiscal: M1 ${esc(lei(DAILY_PLAN.M1))}/zi + M2 ${esc(lei(DAILY_PLAN.M2))}/zi = ${esc(lei((DAILY_PLAN.M1 + DAILY_PLAN.M2) * 365))} pe an.</p>
+  </section>`;
+  const monthStart = d.today.slice(0, 8) + '01';
+  const dayN = Number(d.today.slice(8, 10));
+  const last30 = addDays(d.today, -29);
+  const plan = Object.entries(d.stores)
+    .map(([k, name]) => {
+      const p = DAILY_PLAN[k] || 0;
+      const rs = d.reports.filter((r) => keyOf(r) === k);
+      const today = sum(rs.filter((r) => r.report_date === d.today));
+      const last = rs.filter((r) => r.report_date < d.today).slice(-1)[0];
+      const lastDay = last ? sum(rs.filter((r) => r.report_date === last.report_date)) : 0;
+      const mtd = sum(rs.filter((r) => r.report_date >= monthStart));
+      const avg30 = sum(rs.filter((r) => r.report_date >= last30)) / 30;
+      const cell = (v, target) => {
+        const ok = v <= target;
+        return `<td class="n ${ok ? 'ok' : 'bad'}">${esc(lei(Math.round(v)))}<small>${ok ? '' : ' +' + esc(lei(Math.round(v - target)))}</small></td>`;
+      };
+      return `<tr><td><b>${esc(name)}</b></td><td class="n">${esc(lei(p))}</td><td class="n">${today ? esc(lei(today)) : '<span class="muted">nu e introdus</span>'}</td>${last ? cell(lastDay, p).replace('<td class="n', `<td title="${esc(fmtDate(last.report_date))}" class="n`) : '<td class="n">—</td>'}${cell(avg30, p)}${cell(mtd, p * dayN)}</tr>`;
+    })
+    .join('');
+  return (
+    ceil +
+    `<section class="zr-card"><div class="zr-head"><h2>Plan fiscal pe zi</h2><span class="muted">roșu = peste plan</span></div><div class="zr-scroll"><table class="zr-table zr-plan"><thead><tr><th>Magazin</th><th class="n">Plan / zi</th><th class="n">Azi</th><th class="n">Ultima zi</th><th class="n">Media 30 zile</th><th class="n">Luna (plan ${dayN} zile)</th></tr></thead><tbody>${plan}</tbody></table></div></section>`
+  );
+}
+
 // Monthly chart: stacked bars (MAGNET 1 + MAGNET 2), total above each bar, light grid with k labels.
 const kLei = (v) => (v >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v)));
 function monthChart(vals) {
@@ -432,6 +472,7 @@ function renderAdmin() {
     <button class="zr-btn ghost small" id="tg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Trimite pe Telegram</button><button class="zr-btn small" id="csv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>Descarcă Excel</button></div>
   </div>
   ${state.adding ? editForm(null) : ''}
+  ${fiscalHtml(d)}
   <div class="zr-today">${todayHtml}</div>
   <div class="zr-kpis">
     <div class="zr-kpi"><span>Total încasat</span><b>${esc(lei(total))}</b><small>${esc(fmtDate(from))} – ${esc(fmtDate(to))}</small></div>

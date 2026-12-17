@@ -151,3 +151,18 @@ body:has(.zr.narrow) .team-top-row{max-width:640px}
 .zr-chart .mbar:hover .hit{fill:#ffffff0a}
 .zr-chart .mbar:hover .val{fill:var(--mg-ink)}
 @media (max-width:700px){.zr-chart{min-width:640px}}
+/* fiscal ceiling + daily plan */
+.zr-ceiling{border:1px solid #f8717199;background:linear-gradient(160deg,#f871711f,transparent 60%),var(--mg-panel)}
+.zr-ceiling h2{color:var(--mg-down)}
+.zr-ceil-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.zr-ceil-nums span{display:block;color:var(--mg-muted);font-size:12px;font-weight:700}
+.zr-ceil-nums b{font-size:24px;white-space:nowrap}
+.zr-ceil-nums div:first-child b{color:var(--mg-down)}
+.zr-progress{position:relative;height:16px;border-radius:999px;background:var(--mg-panel-2);border:1px solid var(--mg-line);overflow:hidden}
+.zr-progress i{display:block;height:100%;background:linear-gradient(90deg,#f8717199,var(--mg-down));border-radius:999px}
+.zr-progress em{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;font-weight:800;color:var(--mg-ink)}
+.zr-plan td.ok{color:var(--mg-up)}
+.zr-plan td.bad{color:var(--mg-down);font-weight:800}
+.zr-plan td small{display:block;font-size:11px;font-weight:700}
+@media (max-width:620px){.zr-ceil-nums{grid-template-columns:1fr}.zr-ceil-nums b{font-size:20px}}
+@media (max-width:760px){.zr-actions{flex-wrap:wrap}.zr-actions .zr-btn{flex:1 1 45%;white-space:nowrap}}
