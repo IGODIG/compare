@@ -275,3 +275,64 @@ test('service part costs are given only with the dashboard password', async () =
   assert.equal(r.status, 200);
   assert.deepEqual((await r.json()).costs, { 235: 148.4, 28310: 1889.6 });
 });
+
+test('rapoarte Z: consultant saves today with PIN, sees the month; admin corrects with history', async () => {
+  const { env, call } = await makeEnv();
+  env.DB.raw.exec("INSERT OR IGNORE INTO stores (store_id, name) VALUES ('s1','MAGNET 1'),('s2','MAGNET 2')");
+  const pin = { 'X-Staff-Pin': '1234', 'Content-Type': 'application/json' };
+  const admin = { 'X-Dashboard-Key': 'parola-test', 'Content-Type': 'application/json' };
+  // no PIN: locked
+  assert.equal((await call({ action: 'z', store: 'M2' })).status, 401);
+  // save
+  let r = await call(
+    { action: 'z' },
+    { method: 'POST', headers: pin, body: JSON.stringify({ store: 'M2', number: 57, amount: '1250,5' }) }
+  );
+  assert.equal(r.status, 200, await r.clone().text());
+  const saved = (await r.json()).report;
+  assert.match(saved.consultant_name, /masha/i);
+  assert.equal(saved.amount, 1250.5);
+  // same Z number again: refused
+  r = await call(
+    { action: 'z' },
+    { method: 'POST', headers: pin, body: JSON.stringify({ store: 'M2', number: 57, amount: 10 }) }
+  );
+  assert.equal(r.status, 409);
+  // bad input
+  r = await call(
+    { action: 'z' },
+    { method: 'POST', headers: pin, body: JSON.stringify({ store: 'M2', number: 'x', amount: 10 }) }
+  );
+  assert.equal(r.status, 400);
+  // the month of the chosen store
+  const list = await (await call({ action: 'z', store: 'M2' }, { headers: pin })).json();
+  assert.equal(list.reports.length, 1);
+  assert.match(list.me.name, /masha/i);
+  assert.equal((await (await call({ action: 'z', store: 'M1' }, { headers: pin })).json()).reports.length, 0);
+  // admin needs the dashboard password
+  assert.equal((await call({ action: 'z-admin' }, { headers: pin })).status, 401);
+  const all = await (await call({ action: 'z-admin' }, { headers: admin })).json();
+  assert.equal(all.reports.length, 1);
+  r = await call(
+    { action: 'z-admin' },
+    {
+      method: 'POST',
+      headers: admin,
+      body: JSON.stringify({
+        report_id: saved.report_id,
+        report_date: saved.report_date,
+        report_number: 57,
+        amount: 1300,
+        consultant_name: 'Masha',
+        role: 'CONSULTANT',
+        verification_status: 'verified',
+        note: 'corectat după bon',
+      }),
+    }
+  );
+  assert.equal(r.status, 200, await r.clone().text());
+  const h = await (await call({ action: 'z-admin', history: saved.report_id }, { headers: admin })).json();
+  assert.equal(h.history.length, 2);
+  assert.match(h.history[0].old_json, /1250\.5/);
+  assert.match(h.history[0].new_json, /1300/);
+});
