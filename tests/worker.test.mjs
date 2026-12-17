@@ -336,3 +336,14 @@ test('rapoarte Z: consultant saves today with PIN, sees the month; admin correct
   assert.match(h.history[0].old_json, /1250\.5/);
   assert.match(h.history[0].new_json, /1300/);
 });
+
+test('Z milestones: 1.000.000 lei, then every 50.000 lei', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8');
+  const code = src.slice(src.indexOf('const Z_FIRST_MILESTONE'), src.indexOf('async function checkZMilestone'));
+  const m = new Function(code + 'return zMilestone;')();
+  assert.equal(m(841536), 0);
+  assert.equal(m(1000000), 1000000);
+  assert.equal(m(1049999), 1000000);
+  assert.equal(m(1050000), 1050000);
+  assert.equal(m(1234567), 1200000);
+});

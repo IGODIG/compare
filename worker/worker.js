@@ -684,6 +684,7 @@ async function sendDailySummary(env) {
     .filter((x) => x !== null)
     .join('\n');
   // Z reports: total of the last 365 days for both stores, in the same 20:00 message.
+  await checkZMilestone(env).catch(() => {});
   const zBlock = await zSummaryText(env).catch(() => '');
   const text = zBlock ? lines + '\n\n' + zBlock : lines;
   for (const c of chats) {
@@ -1170,6 +1171,7 @@ async function handleZConsultant(request, url, env) {
       .bind(row.report_id, storeId, number, today, me.name, role, amount, 'consultant:' + me.code)
       .run();
     await zHistoryRow(env.DB, row.report_id, 'consultant:' + me.code, null, row);
+    await checkZMilestone(env).catch(() => {});
     return json({ ok: true, report: row });
   }
   const key = store in Z_STORES ? store : '';
@@ -1216,6 +1218,7 @@ async function handleZAdmin(request, url, env) {
       )
         .bind(date, number, amount, name, role, status, note, id)
         .run();
+      await checkZMilestone(env).catch(() => {});
       return json({ ok: true });
     }
     const key = b.store in Z_STORES ? b.store : '';
@@ -1239,6 +1242,7 @@ async function handleZAdmin(request, url, env) {
       verification_status: status,
       note,
     });
+    await checkZMilestone(env).catch(() => {});
     return json({ ok: true });
   }
   const today = dateInZone(Date.now());
@@ -1309,6 +1313,41 @@ async function sendZSummary(env) {
     }
   }
   return { sent };
+}
+
+// Milestone alerts: the 365-day Z total of both stores crossing 1.000.000 lei, then every +50.000 lei.
+// The highest level already announced is kept in app_settings "z_alert_level"; if the rolling total
+// drops below it, the level drops too (silently), so crossing it again sends a new alert.
+const Z_FIRST_MILESTONE = 1000000;
+const Z_STEP = 50000;
+const zMilestone = (total) =>
+  total < Z_FIRST_MILESTONE ? 0 : Z_FIRST_MILESTONE + Math.floor((total - Z_FIRST_MILESTONE) / Z_STEP) * Z_STEP;
+async function checkZMilestone(env) {
+  if (!env.DB) return null;
+  await ensureZTables(env.DB);
+  const today = dateInZone(Date.now());
+  const from = addDays(today, -364);
+  const row = await env.DB.prepare(
+    'SELECT SUM(amount) AS total FROM z_reports WHERE report_date >= ? AND report_date <= ?'
+  )
+    .bind(from, today)
+    .first();
+  const total = Number(row?.total || 0);
+  const level = zMilestone(total);
+  const saved = Number(await getSetting(env.DB, 'z_alert_level', 0)) || 0;
+  if (level === saved) return null;
+  await setSetting(env.DB, 'z_alert_level', level);
+  if (level < saved || !level || !env.TELEGRAM_BOT_TOKEN) return null;
+  const chats = await getSetting(env.DB, 'telegram_chats', []);
+  const fmt = (d) => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
+  const text = [
+    `🚀 <b>Prag atins: ${money(level)}</b>`,
+    `Încasări după rapoarte Z, ambele magazine, ultimele 365 de zile (${fmt(from)} – ${fmt(today)}): <b>${money(total)}</b>.`,
+    `Următorul prag: ${money(level + Z_STEP)}.`,
+  ].join('\n');
+  for (const c of chats)
+    await telegram(env, 'sendMessage', { chat_id: c.id, text, parse_mode: 'HTML' }).catch(() => {});
+  return level;
 }
 
 // Client unlock codes (phone passwords) are stored encrypted with AES-GCM.
