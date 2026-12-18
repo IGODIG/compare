@@ -445,3 +445,9 @@ body.section-plan .product-nav{display:none}
 /* Phones and small tablets: the search box keeps the full width (it shrank to its text in the column layout),
    and the section tabs stay a centred pill that scrolls sideways only when it does not fit. */
 @media(max-width:720px){.search-row .search{flex:none;width:100%}nav.tabs{width:max-content;max-width:100%;border-radius:999px}}
+
+/* Install MAGNET directly from the landing page hero. */
+.install-app{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:12px;padding:13px 18px;border:1px solid #ffd400;border-radius:14px;background:transparent;color:#ffd400;font:inherit;font-weight:800;cursor:pointer;transition:background .18s,color .18s,transform .18s}
+.install-app:hover{background:#ffd400;color:#111;transform:translateY(-1px)}
+.install-app:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.install-app[hidden]{display:none}
