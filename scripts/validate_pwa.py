@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import json
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 
+
 def fail(message: str) -> None:
     raise SystemExit(f"PWA validation failed: {message}")
+
 
 def main() -> None:
     manifest_path = ROOT / "manifest.webmanifest"
@@ -27,7 +28,29 @@ def main() -> None:
     if manifest.get("display") != "standalone":
         fail("display must be standalone")
 
-    expected_icons = {\n        "icon-192.png": (192, 192),\n        "icon-512.png": (512, 512),\n        "icon-512-maskable.png": (512, 512),\n        "apple-touch-icon.png": (180, 180),\n    }\n    for filename, dimensions in expected_icons.items():\n        icon_path = ROOT / "assets" / "pwa" / filename\n        if not icon_path.is_file():\n            fail(f"official MAGNET PNG icon is missing: {icon_path}")\n        try:\n            from PIL import Image\n            with Image.open(icon_path) as icon_image:\n                if icon_image.format != "PNG" or icon_image.size != dimensions:\n                    fail(f"{filename} must be a {dimensions[0]}x{dimensions[1]} PNG")\n        except ImportError:\n            pass\n\n    for icon in manifest.get("icons", []):
+    expected_icons = {
+        "icon-192.png": (192, 192),
+        "icon-512.png": (512, 512),
+        "icon-512-maskable.png": (512, 512),
+        "apple-touch-icon.png": (180, 180),
+    }
+    try:
+        from PIL import Image
+    except ImportError:
+        fail("Pillow is required to validate generated MAGNET PNG icons")
+
+    for filename, dimensions in expected_icons.items():
+        icon_path = ROOT / "assets" / "pwa" / filename
+        if not icon_path.is_file():
+            fail(f"official MAGNET PNG icon is missing: {icon_path}")
+        try:
+            with Image.open(icon_path) as icon_image:
+                if icon_image.format != "PNG" or icon_image.size != dimensions:
+                    fail(f"{filename} must be a {dimensions[0]}x{dimensions[1]} PNG")
+        except OSError as error:
+            fail(f"{filename} cannot be opened as an image: {error}")
+
+    for icon in manifest.get("icons", []):
         icon_path = ROOT / icon.get("src", "").lstrip("/")
         if not icon_path.is_file():
             fail(f"manifest icon is missing: {icon.get('src')}")
@@ -74,7 +97,8 @@ def main() -> None:
             if not (DIST / entry.lstrip("/") / "index.html").is_file():
                 fail(f"pre-cached route missing from dist: {entry}")
 
-    print("OK: one MAGNET manifest, hub entry point, offline fallback, public-data-only caching and test-only deployment.")
-    
+    print("OK: one MAGNET manifest, hub entry point, official PNG icons, offline fallback, public-data-only caching and test-only deployment.")
+
+
 if __name__ == "__main__":
     main()
