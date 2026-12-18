@@ -3,36 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Echipa · MAGNET</title>
+<title>MAGNET · Aplicații</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f1012">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MAGNET">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="apple-touch-icon" href="../assets/magnet-logo.jpg">
 <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/base.css?v=cf8622deaa">
 <link rel="stylesheet" href="../assets/css/team.css?v=ce4df45870">
+<style>
+.install-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 22px}
+.install-button{min-height:44px;padding:0 16px;border:1px solid #d7ff3f;border-radius:12px;background:#d7ff3f;color:#111;font:inherit;font-weight:800;cursor:pointer}
+.install-help{color:var(--mg-muted);font-size:13px}
+.hub .tile-compare{--c:#d7ff3f}
+@supports(padding:max(0px)){body{padding-bottom:max(0px,env(safe-area-inset-bottom))}}
+</style>
 </head>
 <body class="team">
 <header class="team-top">
   <div class="team-top-row">
-    <a class="team-back" href="../" aria-label="Înapoi la site-ul MAGNET"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
-    <a class="team-brand" href="./"><img src="../assets/magnet-logo.jpg" alt="" width="34" height="34"><span>Echipa MAGNET</span></a>
+    <a class="team-back" href="../" aria-label="Deschide COMPARE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <a class="team-brand" href="./"><img src="../assets/magnet-logo.jpg" alt="" width="34" height="34"><span>MAGNET</span></a>
   </div>
 </header>
 <main class="hub">
-  <h1>Instrumentele echipei</h1>
-  <p>Alege ce vrei să deschizi. Fiecare cere parola sau PIN-ul tău.</p>
-  <nav class="tiles" aria-label="Instrumente">
+  <h1>Aplicațiile MAGNET</h1>
+  <p>Alege modulul de care ai nevoie. Funcțiile administrative necesită autentificare.</p>
+  <div class="install-row">
+    <button class="install-button" id="install-app" type="button" hidden>Instalează MAGNET</button>
+    <span class="install-help" id="install-help" aria-live="polite">Poți adăuga MAGNET pe ecranul telefonului.</span>
+  </div>
+  <nav class="tiles" aria-label="Aplicații MAGNET">
+    <a class="tile tile-compare" href="../" style="--c:#d7ff3f"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg></span><b>COMPARE</b><span>Compatibilitatea sticlelor și căutarea modelelor de telefoane.</span></a>
     <a class="tile" href="../vanzari/" style="--c:#34d399"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span><b>Vânzări</b><span>Vânzările de azi, rapoarte, angajați și planul lunii.</span></a>
-    <a class="tile" href="../?plan=1" style="--c:#ffd400"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><b>Plan</b><span>Planul de vânzări al lunii și cât mai e până la el.</span></a>
+    <a class="tile" href="../?plan=1" style="--c:#ffd400"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><b>Plan</b><span>Planul de vânzări al lunii și progresul către obiectiv.</span></a>
     <a class="tile" href="../taxe/" style="--c:#fb923c"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg></span><b>Taxe</b><span>Termene de depunere și plată, cu memento pe Telegram.</span></a>
-    <a class="tile" href="../rapoarte-z/" style="--c:#22e6df"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span><b>Raport Z</b><span>Consultant: introduci raportul Z de azi. Administrator: toate încasările.</span></a>
-    <a class="tile" href="../salariu/" style="--c:#a78bfa"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><b>Salariu</b><span>Câștigul tău, turele și graficul. Intri cu PIN-ul tău.</span></a>
-    <a class="tile" href="../reparatii/" style="--c:#f87171"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><b>Reparații</b><span>Preia un telefon, urmărește statusul și trimite-l clientului.</span></a>
-    <a class="tile" href="../servicii/" style="--c:#60a5fa"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/><path d="M9 7h6M9 11h4"/></svg></span><b>Prețuri service</b><span>Cât costă ecranul, bateria sau capacul pentru un model.</span></a>
-    <a class="tile" href="../reparatii/status/" style="--c:#f472b6"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><b>Status reparație</b><span>Pagina clientului: verifică un ticket după număr și telefon.</span></a>
+    <a class="tile" href="../rapoarte-z/" style="--c:#22e6df"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span><b>Raport Z</b><span>Consultant: introducerea raportului. Administrator: centralizarea.</span></a>
+    <a class="tile" href="../salariu/" style="--c:#a78bfa"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><b>Salariu</b><span>Câștigul, turele și graficul personal.</span></a>
+    <a class="tile" href="../reparatii/" style="--c:#f87171"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><b>Reparații</b><span>Preluare, urmărire și actualizare status telefon.</span></a>
+    <a class="tile" href="../servicii/" style="--c:#60a5fa"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4M9 7h6M9 11h4"/></svg></span><b>Prețuri service</b><span>Prețuri pentru ecrane, baterii și alte componente.</span></a>
+    <a class="tile" href="../reparatii/status/" style="--c:#f472b6"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><b>Status reparație</b><span>Pagina clientului pentru verificarea unui ticket.</span></a>
   </nav>
-
 </main>
+<script>
+(() => {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+      console.warn("MAGNET: service worker registration failed", error);
+    });
+  }
+
+  const installButton = document.getElementById("install-app");
+  const installHelp = document.getElementById("install-help");
+  let installPrompt = null;
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+    installHelp.textContent = "Instalează aplicația MAGNET pe dispozitiv.";
+  });
+
+  installButton.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.hidden = true;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    installButton.hidden = true;
+    installHelp.textContent = "MAGNET este instalată pe acest dispozitiv.";
+  });
+
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if (isIOS && !isStandalone) {
+    installHelp.textContent = "Pe iPhone: deschide în Safari → Partajare → Adăugați la ecranul principal.";
+  } else if (isStandalone) {
+    installHelp.textContent = "MAGNET rulează ca aplicație instalată.";
+  }
+})();
+</script>
 </body>
 </html>
