@@ -493,3 +493,6 @@ body.section-plan .product-nav{display:none}
 /* Navigarea GHID / CONTROL / REPARAȚII stă sub bara superioară, care păstrează doar comutatorul temei. */
 .product-nav-band{padding:8px 16px}.product-nav-inner{justify-content:flex-end;min-height:40px}.product-nav-row{display:flex;justify-content:center;width:min(100%,1180px);margin:66px auto 14px;padding:0 16px}.product-nav-row .product-nav{justify-content:center;flex-wrap:wrap;width:100%;overflow:visible}.product-nav-row .product-nav button,.product-nav-row .product-nav a{min-height:36px}
 @media(max-width:720px){.product-nav-row{margin:62px auto 12px;padding:0 12px}.product-nav-row .product-nav{justify-content:center;gap:6px}.product-nav-row .product-nav button,.product-nav-row .product-nav a{padding:7px 12px;font-size:11px}}
+
+/* Logo în stânga și comutator temă în dreapta. */
+.product-nav-inner{justify-content:space-between!important}
