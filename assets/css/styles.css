@@ -508,3 +508,17 @@ body.section-plan .product-nav{display:none}
 .product-nav-row .product-nav button,.product-nav-row .product-nav a{background:#1a1b1e;border-color:#34363b}
 @media(max-width:720px){.product-nav-row{margin:0 auto 12px}.product-nav-row .product-nav{padding:0 12px}.product-nav-row .product-nav button,.product-nav-row .product-nav a{min-height:46px;padding:9px 5px;font-size:12px}}
 :root[data-theme="light"] .product-nav-row .product-nav button,:root[data-theme="light"] .product-nav-row .product-nav a{background:#f6f5f1;border-color:#dedbd2;color:#343434}
+
+
+/* Navigation spans the full viewport, matching the top brand bar edge to edge. */
+header.hero{padding-left:0;padding-right:0}
+.product-nav-row{width:100%;max-width:none;margin:0 auto 14px;padding:0}
+.product-nav-row .product-nav{width:100%;padding:0;gap:0}
+.product-nav-row .product-nav button,.product-nav-row .product-nav a{border-radius:0}
+.product-nav-row .product-nav button:first-child{border-radius:0}
+.product-nav-row .product-nav a:last-child{border-radius:0}
+@media(max-width:720px){
+ .product-nav-row{margin:0 auto 12px}
+ .product-nav-row .product-nav{padding:0}
+ .product-nav-row .product-nav button,.product-nav-row .product-nav a{min-height:48px}
+}
