@@ -496,3 +496,15 @@ body.section-plan .product-nav{display:none}
 
 /* Logo în stânga și comutator temă în dreapta. */
 .product-nav-inner{justify-content:space-between!important}
+
+
+/* Full-width unified section navigation directly under the brand bar. */
+.product-nav-row{width:100%;max-width:none;margin:0 auto 14px;padding:0;display:flex;justify-content:stretch}
+.product-nav-row .product-nav{display:flex;width:100%;min-width:0;gap:0;padding:0 16px;overflow:visible;justify-content:stretch}
+.product-nav-row .product-nav button,.product-nav-row .product-nav a{flex:1 1 0;min-width:0;min-height:48px;padding:10px 8px;border-radius:0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;font-size:clamp(11px,2.7vw,13px);letter-spacing:.045em}
+.product-nav-row .product-nav button:first-child{border-radius:13px 0 0 13px}
+.product-nav-row .product-nav a:last-child{border-radius:0 13px 13px 0}
+.product-nav-row .product-nav button+a,.product-nav-row .product-nav a+a{border-left:0}
+.product-nav-row .product-nav button,.product-nav-row .product-nav a{background:#1a1b1e;border-color:#34363b}
+@media(max-width:720px){.product-nav-row{margin:0 auto 12px}.product-nav-row .product-nav{padding:0 12px}.product-nav-row .product-nav button,.product-nav-row .product-nav a{min-height:46px;padding:9px 5px;font-size:12px}}
+:root[data-theme="light"] .product-nav-row .product-nav button,:root[data-theme="light"] .product-nav-row .product-nav a{background:#f6f5f1;border-color:#dedbd2;color:#343434}
