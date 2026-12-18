@@ -446,8 +446,33 @@ body.section-plan .product-nav{display:none}
    and the section tabs stay a centred pill that scrolls sideways only when it does not fit. */
 @media(max-width:720px){.search-row .search{flex:none;width:100%}nav.tabs{width:max-content;max-width:100%;border-radius:999px}}
 
-/* Install MAGNET directly from the landing page hero. */
-.install-app{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:12px;padding:13px 18px;border:1px solid #ffd400;border-radius:14px;background:transparent;color:#ffd400;font:inherit;font-weight:800;cursor:pointer;transition:background .18s,color .18s,transform .18s}
-.install-app:hover{background:#ffd400;color:#111;transform:translateY(-1px)}
-.install-app:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.install-app[hidden]{display:none}
+
+/* Single, full-width install action, placed beneath the primary hero CTA. */
+.start-copy>.install-app{
+  display:flex;
+  width:100%;
+  min-height:54px;
+  box-sizing:border-box;
+  align-items:center;
+  justify-content:center;
+  margin:12px 0 0;
+  padding:14px 20px;
+  border:1px solid color-mix(in srgb,var(--y) 58%,var(--line));
+  border-radius:14px;
+  background:color-mix(in srgb,var(--y) 7%,var(--card));
+  color:var(--ink);
+  font:inherit;
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:.01em;
+  cursor:pointer;
+  transition:background .18s,border-color .18s,transform .18s;
+}
+.start-copy>.install-app:hover{
+  background:var(--y);
+  border-color:var(--y);
+  color:#111;
+  transform:translateY(-1px);
+}
+.start-copy>.install-app:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+.start-copy>.install-app[hidden]{display:none}
