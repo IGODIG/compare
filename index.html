@@ -6,6 +6,7 @@
 <title>MAGNET · Accesorii pentru telefon</title>
 <meta name="description" content="Găsește și înțelege accesoriile potrivite telefonului: sticle, încărcătoare, suporturi auto și încărcare wireless.">
 <meta name="theme-color" content="#0f1012">
+<script>(()=>{try{const s=localStorage.getItem("magnet-theme");document.documentElement.dataset.theme=s==="light"||s==="dark"?s:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");}catch(e){document.documentElement.dataset.theme="dark";}})();</script>
 <meta property="og:title" content="MAGNET · Accesorii pentru telefon">
 <meta property="og:description" content="Găsește și înțelege accesoriile potrivite telefonului.">
 <meta property="og:type" content="website">
@@ -44,6 +45,7 @@
     <button type="button" data-section="compare">COMPARE</button>
     <button type="button" data-section="guide">GHID</button>
   </nav>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Activează tema deschisă" title="Schimbă tema"><span class="theme-icon" aria-hidden="true">☀</span></button>
   </div>
   </div>
   <div class="compare-interface" id="compare-interface">
@@ -101,6 +103,9 @@
   document.addEventListener('DOMContentLoaded',refresh);
   new MutationObserver(refresh).observe(document.documentElement,{childList:true,subtree:true});
 })();
+</script>
+<script>
+(()=>{const root=document.documentElement,b=document.getElementById('theme-toggle'),meta=document.querySelector('meta[name="theme-color"]');const paint=()=>{const light=root.dataset.theme==='light';if(b){b.querySelector('.theme-icon').textContent=light?'☾':'☀';b.setAttribute('aria-label',light?'Activează tema întunecată':'Activează tema deschisă');b.title=light?'Tema întunecată':'Tema deschisă';}if(meta)meta.content=light?'#f3f2ee':'#0f1012';};paint();b?.addEventListener('click',()=>{const n=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=n;try{localStorage.setItem('magnet-theme',n);}catch(e){}paint();});})();
 </script>
 <script type="module" src="./src/app.js?v=9897213b85"></script>
 </body>
