@@ -1,23 +1,56 @@
-/* COMPARE PWA service worker — GitHub Pages subpath-safe. */
-const CACHE_VERSION = "compare-pwa-v1";
+/* MAGNET PWA service worker. Cache public app shells only; never cache operational APIs. */
+const CACHE_VERSION = "magnet-pwa-v2";
 const SHELL_CACHE = CACHE_VERSION + "-shell";
 const RUNTIME_CACHE = CACHE_VERSION + "-runtime";
+
 const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./assets/favicon.svg",
-  "./assets/pwa/icon-192.svg",
-  "./assets/pwa/icon-512.svg",
-  "./assets/css/base.css?v=cf8622deaa",
-  "./assets/css/styles.css?v=a8aedc20cd",
-  "./assets/css/login.css?v=a001cc801c",
-  "./src/app.js?v=9897213b85",
-  "./assets/js/common.mjs?v=417c1e8e54",
-  "./src/matching.mjs?v=30b5180c61",
-  "./src/search.mjs?v=63d5b8bc26",
-  "./src/model-identity.mjs?v=267d62bb14"
+  "/",
+  "/index.html",
+  "/echipa/",
+  "/echipa/index.html",
+  "/vanzari/",
+  "/vanzari/index.html",
+  "/rapoarte-z/",
+  "/reparatii/",
+  "/reparatii/status/",
+  "/salariu/",
+  "/servicii/",
+  "/taxe/",
+  "/offline.html",
+  "/manifest.webmanifest",
+  "/assets/favicon.svg",
+  "/assets/pwa/icon-192.svg",
+  "/assets/pwa/icon-512.svg",
+  "/assets/css/base.css?v=cf8622deaa",
+  "/assets/css/styles.css?v=a8aedc20cd",
+  "/assets/css/login.css?v=a001cc801c",
+  "/assets/css/team.css?v=ce4df45870",
+  "/src/app.js?v=9897213b85",
+  "/assets/js/common.mjs?v=417c1e8e54",
+  "/src/matching.mjs?v=30b5180c61",
+  "/src/search.mjs?v=63d5b8bc26",
+  "/src/model-identity.mjs?v=267d62bb14",
+  "/data/models.json",
+  "/data/phone-images.json",
+  "/data/image-fallbacks.json",
+  "/data/model-codes.json"
 ];
+
+const SCOPE_URL = new URL(self.registration.scope);
+
+function isInScope(url) {
+  return url.origin === self.location.origin && url.pathname.startsWith(SCOPE_URL.pathname);
+}
+
+function isSensitiveOrApiPath(pathname) {
+  return /\/(api|auth|oauth|graphql|functions)(\/|$)/i.test(pathname)
+    || /\/(rapoarte-z|salariu|vanzari|reparatii)\/.*\.(json|csv)$/i.test(pathname);
+}
+
+function isPublicStaticAsset(url) {
+  return /^\/(assets|src|data)\//.test(url.pathname)
+    && /\.(css|js|mjs|json|svg|png|jpe?g|webp|woff2?|ico)$/i.test(url.pathname);
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -31,14 +64,14 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith("compare-pwa-") && key !== SHELL_CACHE && key !== RUNTIME_CACHE)
+        keys.filter((key) => key.startsWith("magnet-pwa-") && key !== SHELL_CACHE && key !== RUNTIME_CACHE)
           .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
 });
 
-async function networkFirst(request) {
+async function networkFirst(request, fallbackRequest) {
   const cache = await caches.open(RUNTIME_CACHE);
   try {
     const response = await fetch(request);
@@ -46,10 +79,10 @@ async function networkFirst(request) {
       await cache.put(request, response.clone());
     }
     return response;
-  } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    throw error;
+  } catch {
+    return (await cache.match(request))
+      || (fallbackRequest ? await cache.match(fallbackRequest) : null)
+      || null;
   }
 }
 
@@ -69,24 +102,36 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  const scopeUrl = new URL(self.registration.scope);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith(scopeUrl.pathname)) return;
+  if (!isInScope(url) || isSensitiveOrApiPath(url.pathname)) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      networkFirst(request).catch(async () =>
-        (await caches.match("./index.html")) || (await caches.match("./"))
-      )
-    );
+    const cleanRoute = new Request(url.origin + url.pathname);
+    event.respondWith((async () => {
+      const response = await networkFirst(request, cleanRoute);
+      if (response) return response;
+      return (await caches.match("/offline.html"))
+        || new Response("Ești offline. Reconectează-te și încearcă din nou.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+    })());
     return;
   }
 
-  // Data is refreshed from the network first; the last successful copy is the offline fallback.
-  if (url.pathname.endsWith(".json") || url.pathname.endsWith(".webmanifest")) {
-    event.respondWith(networkFirst(request));
+  // Only public catalogue JSON is eligible for offline caching.
+  if (/^\/data\/.*\.json$/i.test(url.pathname)) {
+    event.respondWith((async () => {
+      const response = await networkFirst(request);
+      return response || new Response("Datele catalogului nu sunt încă disponibile offline.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+      });
+    })());
     return;
   }
 
-  // Versioned scripts/styles and local media are safe to reuse from cache.
-  event.respondWith(cacheFirst(request));
+  // Cache static first-party assets only. Operational API responses are never cached.
+  if (isPublicStaticAsset(url)) {
+    event.respondWith(cacheFirst(request));
+  }
 });
