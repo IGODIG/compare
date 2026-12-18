@@ -1,8 +1,8 @@
 name: Deploy Worker
 
-# Publishes worker/worker.js to Cloudflare after every change merged into main.
-# Only the code is replaced: D1 binding, secrets, variables and cron triggers stay as set in Cloudflare.
-# Needs the repository secret CLOUDFLARE_API_TOKEN (permission: Account > Workers Scripts > Edit).
+# Publishes only the reviewed main branch to the production Cloudflare Worker.
+# D1 bindings, secrets, variables and cron triggers remain configured in Cloudflare.
+# Requires the repository secret CLOUDFLARE_API_TOKEN.
 
 on:
   push:
@@ -24,6 +24,12 @@ jobs:
       ACCOUNT_ID: 309b807eaa292aa04ab80ad0ce074d42
       SCRIPT: magnet-sales-api
     steps:
+      - name: Block deployment from non-production branches
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production Worker deployment is allowed only from main."
+          exit 1
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -33,15 +39,19 @@ jobs:
       - name: Test the Worker before publishing
         run: node --test tests/worker.test.mjs
 
-      - name: Publish to Cloudflare
+      - name: Require Cloudflare deployment token
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::warning::CLOUDFLARE_API_TOKEN is not set; the Worker was not published."
-            exit 0
+            echo "::error::CLOUDFLARE_API_TOKEN is missing; refusing to report a false deployment success."
+            exit 1
           fi
-          # every module in worker/ (worker.js is the entry, the others are imported by it)
+
+      - name: Publish to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
           parts=()
           for f in worker/*.js; do parts+=(-F "$(basename "$f")=@$f;type=application/javascript+module"); done
           response=$(curl -sS -X PUT \
