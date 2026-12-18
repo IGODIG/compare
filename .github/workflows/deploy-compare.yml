@@ -20,6 +20,7 @@ on:
       - "vanzari/**"
       - "scripts/build-cloudflare.mjs"
       - "scripts/validate_pwa.py"
+      - "scripts/generate_pwa_icons.py"
       - "wrangler.jsonc"
       - ".github/workflows/deploy-compare.yml"
   workflow_dispatch:
@@ -40,6 +41,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Generate official MAGNET PWA icons
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 scripts/generate_pwa_icons.py
 
       - name: Prepare static site
         run: node scripts/build-cloudflare.mjs
