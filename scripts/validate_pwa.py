@@ -27,7 +27,7 @@ def main() -> None:
     if manifest.get("display") != "standalone":
         fail("display must be standalone")
 
-    for icon in manifest.get("icons", []):
+    expected_icons = {\n        "icon-192.png": (192, 192),\n        "icon-512.png": (512, 512),\n        "icon-512-maskable.png": (512, 512),\n        "apple-touch-icon.png": (180, 180),\n    }\n    for filename, dimensions in expected_icons.items():\n        icon_path = ROOT / "assets" / "pwa" / filename\n        if not icon_path.is_file():\n            fail(f"official MAGNET PNG icon is missing: {icon_path}")\n        try:\n            from PIL import Image\n            with Image.open(icon_path) as icon_image:\n                if icon_image.format != "PNG" or icon_image.size != dimensions:\n                    fail(f"{filename} must be a {dimensions[0]}x{dimensions[1]} PNG")\n        except ImportError:\n            pass\n\n    for icon in manifest.get("icons", []):
         icon_path = ROOT / icon.get("src", "").lstrip("/")
         if not icon_path.is_file():
             fail(f"manifest icon is missing: {icon.get('src')}")
@@ -35,7 +35,7 @@ def main() -> None:
     if not (ROOT / "offline.html").is_file():
         fail("offline.html is missing")
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    if "magnet-pwa-v2" not in sw or 'caches.match("/offline.html")' not in sw:
+    if "magnet-pwa-v3" not in sw or 'caches.match("/offline.html")' not in sw:
         fail("service worker cache version or route-safe offline fallback is missing")
     if not re.search(r"rapoarte-z|salariu|vanzari|reparatii", sw):
         fail("operational API cache exclusions are not declared")
