@@ -2,7 +2,7 @@
 
 Instrument web pentru ateliere de reparații telefoane. Caută un model și vezi telefoane care pot folosi aceeași sticlă, potriviri probabile și recomandarea de protecție pentru ecrane curbate sau pliabile.
 
-Site-ul este static și se publică prin GitHub Pages: [igodig.github.io/compare](https://igodig.github.io/compare/). `index.html` este un shell mic; codul, catalogul și imaginile sunt fișiere separate. Catalogul se încarcă la pornire, sursele la deschiderea fișei, iar imaginile pe măsură ce intră în ecran. Fontul Manrope este găzduit local, iar GitHub Actions limitează fotografiile individuale la 600 KB.
+Proiectul conține catalogul public COMPARE și modulele operaționale MAGNET. Build-ul pentru test este publicat ca Cloudflare Worker Static Assets; publicarea LIVE rămâne separată și nu este declanșată de ramura de test. Catalogul se încarcă la pornire, sursele la deschiderea fișei, iar imaginile pe măsură ce intră în ecran. Fontul Manrope este găzduit local, iar GitHub Actions limitează fotografiile individuale la 600 KB.
 
 ## Cum se calculează potrivirile
 
@@ -75,3 +75,16 @@ Scanarea lunară compară sursele oficiale, GSMArena și cataloagele Orange Mold
 Pentru ca workflow-ul să deschidă pull request-uri, repository-ul trebuie să permită GitHub Actions să creeze pull request-uri în **Settings → Actions → General**.
 
 Mai multe instrucțiuni: [CONTRIBUTING.md](CONTRIBUTING.md) și [ghidul de contribuție](CONTRIBUTING.md).
+
+## Aplicația PWA
+
+COMPARE poate fi instalată ca aplicație pe Android și iOS din browser. PWA folosește `manifest.webmanifest` și `sw.js`; domeniul de publicare rămâne GitHub Pages.
+
+- Android: deschide site-ul în Chrome și alege **Instalează aplicația** sau **Adaugă la ecranul principal**.
+- iPhone/iPad: deschide site-ul în Safari, apasă **Share** și apoi **Add to Home Screen**.
+- Service Worker păstrează shell-ul aplicației și resursele statice în cache.
+- Fișierele JSON sunt actualizate din rețea; ultima versiune încărcată cu succes rămâne disponibilă ca fallback offline.
+- Prima încărcare a catalogului și a imaginilor necesită internet. Nu toate funcțiile și paginile administrative sunt garantate offline.
+- Pentru a invalida cache-ul după o schimbare majoră, incrementează `CACHE_VERSION` în `sw.js`.
+
+PWA se publică în același director `/compare/`; nu muta `sw.js` în altă cale fără să actualizezi și scope-ul de înregistrare.

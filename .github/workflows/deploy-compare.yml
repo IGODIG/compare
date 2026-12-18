@@ -1,0 +1,67 @@
+name: Deploy MAGNET test app to Cloudflare
+
+on:
+  push:
+    branches: [feature/pwa-install]
+    paths:
+      - "index.html"
+      - "offline.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "assets/**"
+      - "data/**"
+      - "src/**"
+      - "echipa/**"
+      - "rapoarte-z/**"
+      - "reparatii/**"
+      - "salariu/**"
+      - "servicii/**"
+      - "taxe/**"
+      - "vanzari/**"
+      - "scripts/build-cloudflare.mjs"
+      - "scripts/validate_pwa.py"
+      - "scripts/generate_pwa_icons.py"
+      - "wrangler.jsonc"
+      - ".github/workflows/deploy-compare.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-magnet-test
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Generate official MAGNET PWA icons
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 scripts/generate_pwa_icons.py
+
+      - name: Prepare static site
+        run: node scripts/build-cloudflare.mjs
+
+      - name: Validate project
+        run: |
+          python3 scripts/validate_project.py
+          node --test tests/matching.test.mjs
+          python3 scripts/validate_pwa.py
+
+      - name: Deploy to Cloudflare Workers Static Assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not configured in repository secrets."
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy --config wrangler.jsonc

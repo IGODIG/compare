@@ -1,0 +1,35 @@
+{
+  "id": "/",
+  "name": "MAGNET",
+  "short_name": "MAGNET",
+  "description": "Aplicațiile și instrumentele echipei MAGNET.",
+  "lang": "ro",
+  "start_url": "/echipa/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0f1012",
+  "theme_color": "#0f1012",
+  "categories": ["business", "utilities"],
+  "icons": [
+    {
+      "src": "/assets/pwa/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

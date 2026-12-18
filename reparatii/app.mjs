@@ -1,4 +1,6 @@
-import { API, apiRequest, esc, notify, teamUser, lei, niceName } from '../assets/js/common.mjs?v=417c1e8e54';
+import { esc, notify, teamUser, lei, niceName } from '../assets/js/common.mjs?v=417c1e8e54';
+
+const API = 'https://magnet-repairs-test.igdigori.workers.dev/';
 import { storeHours } from '../assets/js/store-hours.mjs?v=06e3315213';
 import { pinLogin } from '../assets/js/login.mjs?v=16fc15f09b';
 const KEY_STORAGE = 'magnet-dashboard-key';
@@ -94,7 +96,26 @@ const showAuth = (message = '') => {
 // Requests go through the shared apiRequest; options.body is the object to POST.
 const api = async (params, options = {}) => {
   try {
-    return await apiRequest(params, { key: state.key, pin: state.pin, body: options.body });
+    const url = new URL(API);
+    Object.entries(params).forEach(([k, v]) => v != null && v !== '' && url.searchParams.set(k, v));
+    const headers = { Accept: 'application/json' };
+    if (state.key) headers['X-Dashboard-Key'] = state.key;
+    if (state.pin) headers['X-Staff-Pin'] = state.pin;
+    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    const response = await fetch(url, {
+      method: options.body !== undefined ? 'POST' : 'GET',
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      cache: 'no-store',
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.pinError || data.error || 'Eroare ' + response.status);
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
+    return data;
   } catch (error) {
     if (error.status === 401) {
       const message = error.data?.error || 'Autentificare necesară.';

@@ -3,36 +3,172 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Echipa · MAGNET</title>
+<title>MAGNET · Echipa</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f1012">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MAGNET">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="apple-touch-icon" href="../assets/magnet-logo.jpg">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/pwa/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/base.css?v=cf8622deaa">
 <link rel="stylesheet" href="../assets/css/team.css?v=ce4df45870">
+<style>
+.install-banner{display:flex;align-items:center;gap:12px;margin:0 0 22px;padding:14px;border:0;border-radius:16px;background:#FFD500;color:#111;box-shadow:0 8px 24px #FFD50026}
+.install-mark{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#111;color:#FFD500}
+.install-copy{flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.25}
+.install-action{min-height:38px;padding:0 12px;border:0;border-radius:10px;background:#111;color:#FFD500;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.install-dismiss{flex:0 0 28px;width:28px;height:28px;padding:0;border:0;background:transparent;color:#333;font-size:22px;line-height:1;cursor:pointer}
+.install-banner[hidden]{display:none}
+.hub .tile-compare{--c:#FFD500}
+@supports(padding:max(0px)){body{padding-bottom:max(0px,env(safe-area-inset-bottom))}}
+@media(max-width:420px){.install-banner{gap:9px;padding:12px}.install-action{padding:0 10px;font-size:11px}}
+
+/* MAGNET dashboard layout */
+.hub{max-width:980px;padding-top:28px}
+.hub h1{font-size:clamp(26px,5vw,34px);margin:8px 0 24px;letter-spacing:-.04em}
+.primary-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.primary-tile{position:relative;display:grid;grid-template-columns:52px 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;min-height:112px;padding:20px;border:1px solid #ffffff16;border-radius:18px;background:linear-gradient(145deg,#1c1e21,#151619);color:var(--mg-ink);text-decoration:none;transition:transform .16s,border-color .16s,background .16s}
+.primary-tile:hover,.primary-tile:focus-visible{outline:none;transform:translateY(-2px);border-color:#FFD50080;background:linear-gradient(145deg,#242820,#17191a)}
+.primary-icon{grid-row:1/3;display:grid;place-items:center;width:52px;height:52px;border-radius:15px;background:#FFD5001c;color:#FFD500}
+.primary-icon svg{width:27px;height:27px}
+.primary-label{align-self:end;font-size:19px;font-weight:850;letter-spacing:-.02em}
+.primary-desc{align-self:start;margin-top:4px;color:var(--mg-muted);font-size:12px;line-height:1.4}
+.tile-arrow{position:absolute;right:16px;top:13px;color:#FFD500;font-size:18px}
+.admin-tools{margin-top:30px}
+.section-heading{display:flex;align-items:end;justify-content:space-between;margin:0 2px 12px}
+.section-kicker{display:block;margin-bottom:5px;color:#FFD500;font-size:10px;font-weight:850;letter-spacing:.12em}
+.section-heading h2{margin:0;font-size:20px;letter-spacing:-.03em}
+.tools-count{color:var(--mg-muted);font-size:11px}
+.admin-list{overflow:hidden;border:1px solid #ffffff14;border-radius:16px;background:#17191c}
+.admin-link{display:flex;align-items:center;gap:13px;min-height:65px;padding:9px 15px;color:var(--mg-ink);text-decoration:none;border-bottom:1px solid #ffffff10}
+.admin-link:last-child{border-bottom:0}
+.admin-link:hover,.admin-link:focus-visible{outline:none;background:#ffffff08}
+.admin-symbol{flex:0 0 36px;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
+.admin-symbol svg{width:19px;height:19px}
+.admin-link>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.admin-link b{font-size:13px}
+.admin-link small{color:var(--mg-muted);font-size:11px}
+.admin-arrow{margin-left:auto;color:#73777d;font-size:24px;line-height:1}
+.hub-notice-btn{color:#FFD500}
+.notice-panel{box-sizing:border-box;max-width:980px;margin:12px auto 0;padding:15px 17px;border:1px solid #FFD50040;border-radius:14px;background:#1a1d16;color:var(--mg-ink)}
+.notice-panel[hidden]{display:none}
+.notice-panel b{font-size:13px}
+.notice-panel p{margin:5px 0 0;color:var(--mg-muted);font-size:12px;line-height:1.5}
+@media(max-width:520px){.hub{padding:22px 13px 44px}.primary-tools{gap:10px}.primary-tile{grid-template-columns:1fr;gap:9px;min-height:150px;padding:15px}.primary-icon{grid-row:auto;width:42px;height:42px;border-radius:13px}.primary-icon svg{width:23px;height:23px}.primary-label{font-size:16px}.primary-desc{font-size:11px;padding-right:2px}.tile-arrow{right:12px;top:10px}.admin-tools{margin-top:25px}}
+@media(min-width:1000px){.primary-tile{min-height:126px;padding:22px}}
+</style>
 </head>
 <body class="team">
 <header class="team-top">
   <div class="team-top-row">
-    <a class="team-back" href="../" aria-label="Înapoi la site-ul MAGNET"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
-    <a class="team-brand" href="./"><img src="../assets/magnet-logo.jpg" alt="" width="34" height="34"><span>Echipa MAGNET</span></a>
+    <a class="team-back" href="../" aria-label="Deschide COMPARE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <a class="team-brand" href="./"><img src="../assets/magnet-logo.jpg" alt="" width="34" height="34"><span>MAGNET</span></a>
+    <button class="team-icon-btn hub-notice-btn" id="hub-notice-btn" type="button" aria-label="Notificări" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
   </div>
 </header>
+<div class="notice-panel" id="notice-panel" hidden><b>Notificări MAGNET</b><p>Notificările despre obiectivele magazinelor vor apărea aici.</p></div>
 <main class="hub">
   <h1>Instrumentele echipei</h1>
-  <p>Alege ce vrei să deschizi. Fiecare cere parola sau PIN-ul tău.</p>
-  <nav class="tiles" aria-label="Instrumente">
-    <a class="tile" href="../vanzari/" style="--c:#34d399"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span><b>Vânzări</b><span>Vânzările de azi, rapoarte, angajați și planul lunii.</span></a>
-    <a class="tile" href="../?plan=1" style="--c:#ffd400"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><b>Plan</b><span>Planul de vânzări al lunii și cât mai e până la el.</span></a>
-    <a class="tile" href="../taxe/" style="--c:#fb923c"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg></span><b>Taxe</b><span>Termene de depunere și plată, cu memento pe Telegram.</span></a>
-    <a class="tile" href="../rapoarte-z/" style="--c:#22e6df"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span><b>Raport Z</b><span>Consultant: introduci raportul Z de azi. Administrator: toate încasările.</span></a>
-    <a class="tile" href="../salariu/" style="--c:#a78bfa"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><b>Salariu</b><span>Câștigul tău, turele și graficul. Intri cu PIN-ul tău.</span></a>
-    <a class="tile" href="../reparatii/" style="--c:#f87171"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><b>Reparații</b><span>Preia un telefon, urmărește statusul și trimite-l clientului.</span></a>
-    <a class="tile" href="../servicii/" style="--c:#60a5fa"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/><path d="M9 7h6M9 11h4"/></svg></span><b>Prețuri service</b><span>Cât costă ecranul, bateria sau capacul pentru un model.</span></a>
-    <a class="tile" href="../reparatii/status/" style="--c:#f472b6"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><b>Status reparație</b><span>Pagina clientului: verifică un ticket după număr și telefon.</span></a>
-  </nav>
-
+  <section class="install-banner" id="install-banner" aria-label="Instalează MAGNET" hidden>
+    <span class="install-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01M12 6v6m-3-3h6"/></svg></span>
+    <span class="install-copy" id="install-copy">Instalează MAGNET</span>
+    <button class="install-action" id="install-app" type="button">Instalează</button>
+    <button class="install-dismiss" id="install-dismiss" type="button" aria-label="Închide notificarea">×</button>
+  </section>
+  <section class="primary-tools" aria-label="Instrumente principale">
+    <a class="primary-tile tile-compare" href="../">
+      <span class="primary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg></span>
+      <span class="primary-label">COMPARE</span><span class="primary-desc">Compatibilitatea sticlelor și căutarea modelelor.</span><span class="tile-arrow">↗</span>
+    </a>
+    <a class="primary-tile" href="../vanzari/">
+      <span class="primary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>
+      <span class="primary-label">Vânzări</span><span class="primary-desc">Vânzările de azi, rapoarte și angajați.</span><span class="tile-arrow">↗</span>
+    </a>
+    <a class="primary-tile" href="../?plan=1">
+      <span class="primary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
+      <span class="primary-label">Plan</span><span class="primary-desc">Obiectivul lunar și progresul vânzărilor.</span><span class="tile-arrow">↗</span>
+    </a>
+    <a class="primary-tile" href="../rapoarte-z/">
+      <span class="primary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span>
+      <span class="primary-label">Raport Z</span><span class="primary-desc">Introducerea și centralizarea rapoartelor.</span><span class="tile-arrow">↗</span>
+    </a>
+  </section>
+  <section class="admin-tools" aria-labelledby="admin-title">
+    <div class="section-heading"><div><span class="section-kicker">MAGNET · ADMINISTRARE</span><h2 id="admin-title">Alte instrumente</h2></div><span class="tools-count">5 module</span></div>
+    <nav class="admin-list" aria-label="Instrumente administrative">
+      <a class="admin-link" href="../taxe/"><span class="admin-symbol" style="--c:#fb923c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg></span><span><b>Taxe</b><small>Termene de depunere și plată</small></span><span class="admin-arrow">›</span></a>
+      <a class="admin-link" href="../salariu/"><span class="admin-symbol" style="--c:#a78bfa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><span><b>Salariu</b><small>Câștiguri, ture și grafic personal</small></span><span class="admin-arrow">›</span></a>
+      <a class="admin-link" href="../reparatii/"><span class="admin-symbol" style="--c:#f87171"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><span><b>Reparații</b><small>Preluare și urmărire telefoane</small></span><span class="admin-arrow">›</span></a>
+      <a class="admin-link" href="../servicii/"><span class="admin-symbol" style="--c:#60a5fa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4M9 7h6M9 11h4"/></svg></span><span><b>Prețuri service</b><small>Prețuri pentru ecrane și componente</small></span><span class="admin-arrow">›</span></a>
+      <a class="admin-link" href="../reparatii/status/"><span class="admin-symbol" style="--c:#f472b6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span><b>Status reparație</b><small>Verificarea ticketului de către client</small></span><span class="admin-arrow">›</span></a>
+    </nav>
+  </section>
 </main>
+<script>
+(() => {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+      console.warn("MAGNET: service worker registration failed", error);
+    });
+  }
+
+  const noticeButton = document.getElementById("hub-notice-btn");
+  const noticePanel = document.getElementById("notice-panel");
+  noticeButton.addEventListener("click", () => {
+    const opening = noticePanel.hidden;
+    noticePanel.hidden = !opening;
+    noticeButton.setAttribute("aria-expanded", String(opening));
+  });
+
+  const banner = document.getElementById("install-banner");
+  const installButton = document.getElementById("install-app");
+  const dismissButton = document.getElementById("install-dismiss");
+  const installCopy = document.getElementById("install-copy");
+  const dismissedKey = "magnet-install-banner-dismissed";
+  let installPrompt = null;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+
+  const hideBanner = () => { banner.hidden = true; };
+  if (!isStandalone && !localStorage.getItem(dismissedKey)) {
+    banner.hidden = false;
+    if (isIOS) installCopy.textContent = "Instalează MAGNET pe ecranul principal";
+  }
+
+  dismissButton.addEventListener("click", () => {
+    localStorage.setItem(dismissedKey, "1");
+    hideBanner();
+  });
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    if (!isStandalone && !localStorage.getItem(dismissedKey)) banner.hidden = false;
+  });
+
+  installButton.addEventListener("click", async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      installPrompt = null;
+      if (choice && choice.outcome === "accepted") hideBanner();
+      return;
+    }
+    if (isIOS) {
+      installCopy.textContent = "În Safari: Partajare → Adăugați la ecranul principal";
+    } else {
+      installCopy.textContent = "Deschide meniul browserului și alege «Instalează aplicația».";
+    }
+  });
+
+  window.addEventListener("appinstalled", () => {
+    localStorage.removeItem(dismissedKey);
+    hideBanner();
+  });
+})();
+</script>
 </body>
 </html>
