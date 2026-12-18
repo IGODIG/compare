@@ -31,6 +31,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MAGNET">
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.error));}</script>
+<style>
+.install-app{flex:0 0 auto;min-height:38px;padding:7px 14px;border:1px solid #ffd400;border-radius:999px;background:#ffd400;color:#111;font:inherit;font-size:12px;font-weight:900;letter-spacing:.05em;cursor:pointer}
+.install-app[hidden]{display:none}
+.install-app:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:620px){.product-nav-inner{gap:8px}.brandline{font-size:16px;gap:7px}.logo{width:40px;height:40px}.product-nav{gap:5px}.product-nav button{padding-inline:10px;font-size:11px}.install-app{padding-inline:10px;font-size:11px}}
+</style>
 </head>
 <body>
 <header class="hero">
@@ -42,6 +48,7 @@
     <button type="button" data-section="start" aria-current="page">START</button>
     <button type="button" data-section="compare">COMPARE</button>
     <button type="button" data-section="guide">GHID</button>
+    <button type="button" id="install-app" class="install-app" hidden>INSTALARE</button>
   </nav>
   </div>
   </div>
@@ -65,6 +72,43 @@
 <main id="main" tabindex="0" aria-busy="true"><p class="hint" role="status">Se încarcă lista de modele…</p></main>
 <footer class="site-footer"><span>GADGET POINT SRL</span><span aria-hidden="true">·</span><span>© 2026</span><span aria-hidden="true">·</span><a class="footer-dashboard-link" href="reparatii/status/">STATUS REPARAȚIE</a><span aria-hidden="true">·</span><a class="footer-dashboard-link" href="echipa/">ECHIPĂ</a></footer>
 <div id="tip"><div class="cvt">⚠ ECRAN CURBAT — doar sticlă 3D / UV</div><div class="st"><img alt=""></div><b></b><small></small><div class="cl"></div></div>
+<script>
+(()=>{
+  const button=document.getElementById('install-app');
+  if(!button)return;
+  let installPrompt=null;
+  const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  const refresh=()=>{
+    if(isStandalone()){button.hidden=true;return;}
+    button.hidden=false;
+    button.textContent='INSTALEAZĂ';
+  };
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    installPrompt=event;
+    refresh();
+  });
+  window.addEventListener('appinstalled',()=>{
+    installPrompt=null;
+    button.hidden=true;
+  });
+  button.addEventListener('click',async()=>{
+    if(installPrompt){
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt=null;
+      refresh();
+      return;
+    }
+    const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    const message=isIOS
+      ?'Pentru instalare, apasă Partajare, apoi „Adaugă la ecranul principal”.'
+      :'Pentru instalare, deschide meniul Chrome (⋮) și alege „Instalează aplicația” sau „Adaugă la ecranul de pornire”. Dacă opțiunea nu apare încă, reîncarcă pagina și încearcă din nou.';
+    window.alert(message);
+  });
+  refresh();
+})();
+</script>
 <script type="module" src="./src/app.js?v=9897213b85"></script>
 </body>
 </html>
