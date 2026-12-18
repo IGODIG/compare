@@ -15,7 +15,7 @@ const publicPaths = [
   "taxe",
   "vanzari"
 ];
-const rootFiles = ["index.html", "manifest.webmanifest", "sw.js"];
+const rootFiles = ["index.html", "manifest.webmanifest", "sw.js", "offline.html"];
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
