@@ -19,6 +19,7 @@ on:
       - "taxe/**"
       - "vanzari/**"
       - "scripts/build-cloudflare.mjs"
+      - "scripts/validate_pwa.py"
       - "wrangler.jsonc"
       - ".github/workflows/deploy-compare.yml"
   workflow_dispatch:
