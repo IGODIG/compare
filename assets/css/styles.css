@@ -476,3 +476,16 @@ body.section-plan .product-nav{display:none}
 }
 .start-copy>.install-app:focus-visible{outline:3px solid var(--y);outline-offset:3px}
 .start-copy>.install-app[hidden]{display:none}
+
+/* MAGNET global light/dark switch */
+.theme-toggle{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;margin-left:4px;border:1px solid #45464b;border-radius:50%;background:#202125;color:#ffd400;font-size:20px;line-height:1;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.theme-toggle:hover{transform:rotate(12deg);border-color:#ffd400}
+.theme-toggle:focus-visible{outline:3px solid #ffd400;outline-offset:3px}
+:root[data-theme="light"] .hero{background:#f3f2ee;color:#17181a}
+:root[data-theme="light"] .product-nav-band{background:#fff;border-color:#e5e2d9;box-shadow:0 2px 14px rgba(0,0,0,.06)}
+:root[data-theme="light"] .product-nav button{background:#f6f5f1;border-color:#dedbd2;color:#343434}
+:root[data-theme="light"] .product-nav button:hover{background:#eceae3;color:#111}
+:root[data-theme="light"] .product-nav button[aria-current="page"]{background:var(--y);border-color:var(--y);color:#111}
+:root[data-theme="light"] .theme-toggle{background:#fff;border-color:#dedbd2;color:#6b5200}
+:root[data-theme="light"] .product-nav-band .brandline{color:#17181a}
+@media(max-width:620px){.product-nav-inner{gap:7px}.theme-toggle{flex-basis:36px;width:36px;height:36px;margin-left:0;font-size:18px}}
