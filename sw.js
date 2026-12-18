@@ -21,6 +21,7 @@ const APP_SHELL = [
   "/assets/favicon.svg",
   "/assets/pwa/icon-192.svg",
   "/assets/pwa/icon-512.svg",
+  "/assets/magnet-logo.jpg",
   "/assets/css/base.css?v=cf8622deaa",
   "/assets/css/styles.css?v=a8aedc20cd",
   "/assets/css/login.css?v=a001cc801c",
@@ -64,7 +65,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith("magnet-pwa-") && key !== SHELL_CACHE && key !== RUNTIME_CACHE)
+        keys.filter((key) => (key.startsWith("magnet-pwa-") || key.startsWith("compare-pwa-")) && key !== SHELL_CACHE && key !== RUNTIME_CACHE)
           .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
