@@ -1,5 +1,5 @@
 /* MAGNET PWA service worker. Cache public app shells only; never cache operational APIs. */
-const CACHE_VERSION = "magnet-pwa-v2";
+const CACHE_VERSION = "magnet-pwa-v3";
 const SHELL_CACHE = CACHE_VERSION + "-shell";
 const RUNTIME_CACHE = CACHE_VERSION + "-runtime";
 
@@ -19,8 +19,10 @@ const APP_SHELL = [
   "/offline.html",
   "/manifest.webmanifest",
   "/assets/favicon.svg",
-  "/assets/pwa/icon-192.svg",
-  "/assets/pwa/icon-512.svg",
+  "/assets/pwa/icon-192.png",
+  "/assets/pwa/icon-512.png",
+  "/assets/pwa/icon-512-maskable.png",
+  "/assets/pwa/apple-touch-icon.png",
   "/assets/magnet-logo.jpg",
   "/assets/css/base.css?v=cf8622deaa",
   "/assets/css/styles.css?v=a8aedc20cd",
