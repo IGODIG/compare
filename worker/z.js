@@ -73,7 +73,7 @@ export function zNumber(v) {
 
 // A report signed by Digori is always classified as ADMIN, regardless of the UI role.
 export function zRoleForName(name, requestedRole = 'CONSULTANT') {
-  if (/\\bDIGORI\\b/i.test(zText(name, 100))) return 'ADMIN';
+  if (/\bDIGORI\b/i.test(zText(name, 100))) return 'ADMIN';
   return ['ADMIN', 'CONSULTANT', 'REVIEW'].includes(requestedRole) ? requestedRole : 'CONSULTANT';
 }
 
