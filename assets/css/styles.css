@@ -522,3 +522,17 @@ header.hero{padding-left:0;padding-right:0}
  .product-nav-row .product-nav{padding:0}
  .product-nav-row .product-nav button,.product-nav-row .product-nav a{min-height:48px}
 }
+
+
+/* Keep the active GHID tab readable after navigation. */
+.product-nav-row .product-nav button[aria-current="page"],
+.product-nav-row .product-nav button[aria-current="page"]:focus,
+.product-nav-row .product-nav button[aria-current="page"]:hover{
+  background:#ffd400!important;
+  border-color:#ffd400!important;
+  color:#111!important;
+  -webkit-text-fill-color:#111!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.product-nav-row .product-nav button{color:#c8c9cc;-webkit-text-fill-color:#c8c9cc;opacity:1}
