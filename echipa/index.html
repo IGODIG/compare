@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MAGNET · Aplicații</title>
+<title>MAGNET · Echipa</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f1012">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,11 +16,15 @@
 <link rel="stylesheet" href="../assets/css/base.css?v=cf8622deaa">
 <link rel="stylesheet" href="../assets/css/team.css?v=ce4df45870">
 <style>
-.install-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 22px}
-.install-button{min-height:44px;padding:0 16px;border:1px solid #d7ff3f;border-radius:12px;background:#d7ff3f;color:#111;font:inherit;font-weight:800;cursor:pointer}
-.install-help{color:var(--mg-muted);font-size:13px}
+.install-banner{display:flex;align-items:center;gap:12px;margin:0 0 22px;padding:14px;border:0;border-radius:16px;background:#d9ff32;color:#111;box-shadow:0 8px 24px #d9ff3226}
+.install-mark{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#111;color:#d9ff32}
+.install-copy{flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.25}
+.install-action{min-height:38px;padding:0 12px;border:0;border-radius:10px;background:#111;color:#d9ff32;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.install-dismiss{flex:0 0 28px;width:28px;height:28px;padding:0;border:0;background:transparent;color:#333;font-size:22px;line-height:1;cursor:pointer}
+.install-banner[hidden]{display:none}
 .hub .tile-compare{--c:#d7ff3f}
 @supports(padding:max(0px)){body{padding-bottom:max(0px,env(safe-area-inset-bottom))}}
+@media(max-width:420px){.install-banner{gap:9px;padding:12px}.install-action{padding:0 10px;font-size:11px}}
 </style>
 </head>
 <body class="team">
@@ -31,12 +35,13 @@
   </div>
 </header>
 <main class="hub">
-  <h1>Aplicațiile MAGNET</h1>
-  <p>Alege modulul de care ai nevoie. Funcțiile administrative necesită autentificare.</p>
-  <div class="install-row">
-    <button class="install-button" id="install-app" type="button" hidden>Instalează MAGNET</button>
-    <span class="install-help" id="install-help" aria-live="polite">Poți adăuga MAGNET pe ecranul telefonului.</span>
-  </div>
+  <h1>Toate instrumentele echipei</h1>
+  <section class="install-banner" id="install-banner" aria-label="Instalează MAGNET" hidden>
+    <span class="install-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01M12 6v6m-3-3h6"/></svg></span>
+    <span class="install-copy" id="install-copy">Instalează MAGNET</span>
+    <button class="install-action" id="install-app" type="button">Instalează</button>
+    <button class="install-dismiss" id="install-dismiss" type="button" aria-label="Închide notificarea">×</button>
+  </section>
   <nav class="tiles" aria-label="Aplicații MAGNET">
     <a class="tile tile-compare" href="../" style="--c:#d7ff3f"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg></span><b>COMPARE</b><span>Compatibilitatea sticlelor și căutarea modelelor de telefoane.</span></a>
     <a class="tile" href="../vanzari/" style="--c:#34d399"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span><b>Vânzări</b><span>Vânzările de azi, rapoarte, angajați și planul lunii.</span></a>
@@ -57,37 +62,51 @@
     });
   }
 
+  const banner = document.getElementById("install-banner");
   const installButton = document.getElementById("install-app");
-  const installHelp = document.getElementById("install-help");
+  const dismissButton = document.getElementById("install-dismiss");
+  const installCopy = document.getElementById("install-copy");
+  const dismissedKey = "magnet-install-banner-dismissed";
   let installPrompt = null;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+
+  const hideBanner = () => { banner.hidden = true; };
+  if (!isStandalone && !localStorage.getItem(dismissedKey)) {
+    banner.hidden = false;
+    if (isIOS) installCopy.textContent = "Instalează MAGNET pe ecranul principal";
+  }
+
+  dismissButton.addEventListener("click", () => {
+    localStorage.setItem(dismissedKey, "1");
+    hideBanner();
+  });
 
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     installPrompt = event;
-    installButton.hidden = false;
-    installHelp.textContent = "Instalează aplicația MAGNET pe dispozitiv.";
+    if (!isStandalone && !localStorage.getItem(dismissedKey)) banner.hidden = false;
   });
 
   installButton.addEventListener("click", async () => {
-    if (!installPrompt) return;
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt = null;
-    installButton.hidden = true;
+    if (installPrompt) {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      installPrompt = null;
+      if (choice && choice.outcome === "accepted") hideBanner();
+      return;
+    }
+    if (isIOS) {
+      installCopy.textContent = "În Safari: Partajare → Adăugați la ecranul principal";
+    } else {
+      installCopy.textContent = "Deschide meniul browserului și alege «Instalează aplicația».";
+    }
   });
 
   window.addEventListener("appinstalled", () => {
-    installButton.hidden = true;
-    installHelp.textContent = "MAGNET este instalată pe acest dispozitiv.";
+    localStorage.removeItem(dismissedKey);
+    hideBanner();
   });
-
-  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-  if (isIOS && !isStandalone) {
-    installHelp.textContent = "Pe iPhone: deschide în Safari → Partajare → Adăugați la ecranul principal.";
-  } else if (isStandalone) {
-    installHelp.textContent = "MAGNET rulează ca aplicație instalată.";
-  }
 })();
 </script>
 </body>
