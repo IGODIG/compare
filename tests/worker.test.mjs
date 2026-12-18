@@ -276,6 +276,14 @@ test('service part costs are given only with the dashboard password', async () =
   assert.deepEqual((await r.json()).costs, { 235: 148.4, 28310: 1889.6 });
 });
 
+test('Raport Z classifies any entry named Digori as Admin', async () => {
+  const { zRoleForName } = await import('../worker/z.js');
+  assert.equal(zRoleForName('Digori'), 'ADMIN');
+  assert.equal(zRoleForName('ALINA DIGORI', 'CONSULTANT'), 'ADMIN');
+  assert.equal(zRoleForName('DUMITRITA', 'CONSULTANT'), 'CONSULTANT');
+  assert.equal(zRoleForName('Masha', 'REVIEW'), 'REVIEW');
+});
+
 test('rapoarte Z: consultant saves today with PIN, sees the month; admin corrects with history', async () => {
   const { env, call } = await makeEnv();
   env.DB.raw.exec("INSERT OR IGNORE INTO stores (store_id, name) VALUES ('s1','MAGNET 1'),('s2','MAGNET 2')");

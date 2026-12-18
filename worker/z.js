@@ -71,6 +71,12 @@ export function zNumber(v) {
   return Number.isInteger(n) && n > 0 && n < 1000000 ? n : null;
 }
 
+// A report signed by Digori is always classified as ADMIN, regardless of the UI role.
+export function zRoleForName(name, requestedRole = 'CONSULTANT') {
+  if (/\bDIGORI\b/i.test(zText(name, 100))) return 'ADMIN';
+  return ['ADMIN', 'CONSULTANT', 'REVIEW'].includes(requestedRole) ? requestedRole : 'CONSULTANT';
+}
+
 export async function zHistoryRow(db, reportId, by, oldRow, newRow) {
   const pick = (r) =>
     r
@@ -102,7 +108,7 @@ export async function handleZConsultant(request, url, env) {
     );
   const staff = await staffConfig(env);
   const me = staff.find((p) => p.code === pinCheck.code) || { code: pinCheck.code, name: pinCheck.code };
-  const role = me.role === 'admin' ? 'ADMIN' : 'CONSULTANT';
+  const role = zRoleForName(me.name, me.role === 'admin' ? 'ADMIN' : 'CONSULTANT');
   const today = dateInZone(Date.now());
   const from = addDays(today, -2); // consultant: today and the 2 days before
   const ids = await zStoreIds(env.DB);
@@ -173,7 +179,7 @@ export async function handleZAdmin(request, url, env) {
     const number = zNumber(b.report_number);
     const amount = zAmount(b.amount);
     const name = zText(b.consultant_name, 60).toUpperCase();
-    const role = ['ADMIN', 'CONSULTANT', 'REVIEW'].includes(b.role) ? b.role : 'CONSULTANT';
+    const role = zRoleForName(name, b.role);
     const status = b.verification_status === 'needs_review' ? 'needs_review' : 'verified';
     const note = zText(b.note, 300) || null;
     if (!date || !number || amount == null || !name)
