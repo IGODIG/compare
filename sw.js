@@ -80,8 +80,8 @@ async function networkFirst(request, fallbackRequest) {
     }
     return response;
   } catch {
-    return (await cache.match(request))
-      || (fallbackRequest ? await cache.match(fallbackRequest) : null)
+    return (await caches.match(request))
+      || (fallbackRequest ? await caches.match(fallbackRequest) : null)
       || null;
   }
 }
