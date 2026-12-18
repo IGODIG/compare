@@ -1,10 +1,11 @@
-name: Deploy COMPARE to Cloudflare
+name: Deploy MAGNET test app to Cloudflare
 
 on:
   push:
-    branches: [main, feature/pwa-install]
+    branches: [feature/pwa-install]
     paths:
       - "index.html"
+      - "offline.html"
       - "manifest.webmanifest"
       - "sw.js"
       - "assets/**"
@@ -26,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-compare
+  group: deploy-magnet-test
   cancel-in-progress: false
 
 jobs:
@@ -46,6 +47,7 @@ jobs:
         run: |
           python3 scripts/validate_project.py
           node --test tests/matching.test.mjs
+          python3 scripts/validate_pwa.py
 
       - name: Deploy to Cloudflare Workers Static Assets
         env:
