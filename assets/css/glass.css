@@ -50,7 +50,7 @@ body.glass .mg-brand img,body.glass .mg-brand .logo{width:34px;height:34px;flex:
 :root body.glass .mg-nav>a:focus-visible,:root body.glass .mg-nav>button:focus-visible,body.glass .mg-theme:focus-visible,body.glass .mg-brand:focus-visible{outline:3px solid var(--g-y);outline-offset:2px}
 body.glass .mg-theme{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:0;border:1px solid var(--g-border);border-radius:50%;background:var(--g-soft);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;transition:transform .2s}
 body.glass .mg-theme:hover{transform:rotate(14deg);border-color:var(--g-border)}
-@media(max-width:899px){
+@media(max-width:899px),(orientation:portrait) and (max-width:1200px){
   body.glass{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   body.glass .mg-theme{margin-left:auto}
   :root body.glass .mg-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:120;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:5px;border-radius:30px;border:1px solid var(--g-border);background:var(--g-bar);box-shadow:inset 0 1px 0 var(--g-hi),0 14px 40px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%)}
@@ -80,6 +80,13 @@ body.glass .site-footer{width:min(100% - 32px,1120px);margin:8px auto 0;padding:
 body.glass .start-main{width:min(100% - 28px,1120px);padding:8px 0 16px}
 body.glass #main{flex:0 0 auto}
 body.glass .hero+#main{min-height:0}
+@media(min-width:900px) and (orientation:landscape),(min-width:1201px){
+  body.glass{min-height:100dvh}
+  body.glass #main.start-main,body.glass #main.category-main{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding-top:16px;padding-bottom:24px}
+  body.glass .site-footer{margin-top:auto}
+  body.glass.team .hub{min-height:calc(100dvh - 72px);display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
+  body.glass .mg-how{margin-top:28px}
+}
 .mg-hero{display:flex;flex-wrap:wrap;align-items:center;gap:28px 40px}
 .mg-copy{flex:999 1 520px;display:flex;flex-direction:column;gap:18px;padding:clamp(24px,4vw,44px);border-radius:clamp(28px,3vw,36px);background:var(--g-panel-strong)}
 .mg-pill{align-self:flex-start;padding:7px 12px;border-radius:999px;border:1px solid var(--g-border);background:var(--g-soft);color:var(--ink);font-size:11px;font-weight:700;letter-spacing:.16em}
@@ -162,4 +169,41 @@ body.glass .mg-foot{display:flex;justify-content:center;padding:28px 16px 24px;c
 @media(prefers-reduced-motion:reduce){
   .mg-aurora i,.mg-float,.mg-sheet,.mg-badge,.mg-primary .mg-shine,.mg-rise{animation:none}
   .mg-primary .mg-shine{display:none}
+}
+
+/* Tall screens (phone in desktop mode, upright tablet): stack like the phone layout so the page fills the height */
+@media(orientation:portrait) and (min-width:621px) and (max-width:1200px){
+  .mg-copy{flex-basis:100%}
+  .mg-visual{flex-basis:100%}
+  .mg-float{width:300px;height:560px}
+  .mg-phone,.mg-sheet{border-radius:48px}
+  .mg-badge{top:380px;left:-40px;font-size:15px}
+  .mg-steps{grid-template-columns:1fr}
+  .mg-copy h1{font-size:clamp(56px,8vw,84px)}
+  .mg-copy p{font-size:20px;max-width:none}
+  .mg-primary,.mg-secondary{min-height:64px;font-size:17px;padding:0 28px}
+  .mg-steps article{padding:28px}
+  .mg-steps h3{font-size:22px}.mg-steps p{font-size:17px}
+}
+
+/* Install instructions */
+.mg-install{width:min(420px,calc(100% - 32px));padding:0;border:1px solid var(--g-border);border-radius:28px;background:var(--g-panel-strong);color:var(--ink);font-family:Manrope,system-ui,sans-serif;box-shadow:inset 0 1px 0 var(--g-hi),0 30px 80px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+.mg-install::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.mg-install form{display:flex;flex-direction:column;gap:12px;margin:0;padding:26px 22px 22px}
+.mg-install img{border-radius:16px}
+.mg-install h2{margin:4px 0 0;font-size:24px;letter-spacing:-.02em}
+.mg-install p{margin:0;color:var(--mut);font-size:15px;line-height:1.5}
+.mg-install ol{margin:4px 0 6px;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px}
+.mg-install li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45}
+.mg-install li::before{content:counter(s);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--g-y);color:#121212;font-size:13px;font-weight:800}
+.mg-install button{min-height:52px;border:0;border-radius:26px;background:var(--g-y);color:#121212;font:800 15px Manrope,system-ui,sans-serif;cursor:pointer}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.mg-install{background:var(--card2)}}
+/* Control on tall screens: bigger tiles */
+@media(orientation:portrait) and (min-width:621px) and (max-width:1200px){
+  body.glass .hub .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  body.glass .hub .tile{min-height:220px;padding:24px}
+  body.glass .hub .tile b{font-size:22px}
+  body.glass .hub .tile span:not(.tile-ico){font-size:16px}
+  body.glass .hub h1{font-size:56px}
+  body.glass .hub>p{font-size:18px}
 }
