@@ -1,0 +1,161 @@
+/* MAGNET · Liquid Glass. Loads last on pages with <body class="glass"> (home, Control, Reparații).
+   Dark is the default; :root[data-theme=light] switches every token. Yellow #FFD21F is the only accent. */
+body.glass{
+  --g-y:#FFD21F;
+  --bg:#07080A;--card:rgba(22,22,27,.66);--card2:rgba(255,255,255,.08);--ink:#FFFFFF;--mut:rgba(255,255,255,.72);--line:rgba(255,255,255,.14);
+  --warn:#FFD21F;--y:#FFD21F;
+  --sh:inset 0 1px 0 rgba(255,255,255,.22),0 10px 28px rgba(0,0,0,.28);--sh2:inset 0 1px 0 rgba(255,255,255,.28),0 18px 44px rgba(0,0,0,.4);
+  --g-panel:rgba(255,255,255,.07);--g-panel-strong:rgba(14,14,17,.55);--g-bar:rgba(28,28,32,.55);
+  --g-border:rgba(255,255,255,.18);--g-hi:rgba(255,255,255,.32);--g-shadow:0 14px 40px rgba(0,0,0,.42);
+  --g-on-bg:rgba(255,255,255,.92);--g-on-ink:#0A0A0B;--g-off:rgba(255,255,255,.82);--g-soft:rgba(255,255,255,.12);
+  --g-blob:.42;
+  --mg-bg:#07080A;--mg-panel:rgba(22,22,27,.66);--mg-panel-2:rgba(255,255,255,.08);--mg-line:rgba(255,255,255,.14);--mg-line-2:rgba(255,255,255,.2);--mg-ink:#FFFFFF;--mg-muted:rgba(255,255,255,.72);--mg-yellow:#FFD21F;
+  color-scheme:dark;background:var(--bg);color:var(--ink)
+}
+:root[data-theme=light] body.glass{
+  --bg:#F4F2EE;--card:rgba(255,255,255,.72);--card2:rgba(255,255,255,.85);--ink:#121212;--mut:rgba(18,18,18,.68);--line:rgba(18,18,18,.09);
+  --warn:#7A5600;
+  --sh:inset 0 1px 0 #fff,0 10px 28px rgba(30,30,60,.08);--sh2:inset 0 1px 0 #fff,0 18px 44px rgba(30,30,60,.14);
+  --g-panel:rgba(255,255,255,.55);--g-panel-strong:rgba(255,255,255,.62);--g-bar:rgba(255,255,255,.62);
+  --g-border:rgba(255,255,255,.9);--g-hi:#fff;--g-shadow:0 14px 40px rgba(30,30,60,.14);
+  --g-on-bg:#121212;--g-on-ink:#FFFFFF;--g-off:rgba(18,18,18,.74);--g-soft:rgba(18,18,18,.06);
+  --g-blob:.34;
+  --mg-bg:#F4F2EE;--mg-panel:rgba(255,255,255,.72);--mg-panel-2:rgba(255,255,255,.85);--mg-line:rgba(18,18,18,.09);--mg-line-2:rgba(18,18,18,.14);--mg-ink:#121212;--mg-muted:rgba(18,18,18,.68);
+  color-scheme:light
+}
+
+/* Moving coloured lights behind the glass */
+.mg-aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.mg-aurora i{position:absolute;width:min(92vw,580px);aspect-ratio:1;border-radius:50%;filter:blur(90px);opacity:var(--g-blob);will-change:transform;animation:mg-drift 16s ease-in-out infinite alternate}
+.mg-aurora i:nth-child(1){left:-22%;top:-10%;background:var(--g-y)}
+.mg-aurora i:nth-child(2){right:-24%;top:18%;background:#FF3D9A;opacity:calc(var(--g-blob) * .8);animation-delay:-5s}
+.mg-aurora i:nth-child(3){left:-14%;top:52%;background:#3D7BFF;opacity:calc(var(--g-blob) * .95);animation-delay:-9s}
+.mg-aurora i:nth-child(4){right:-18%;bottom:-18%;background:#FF8A1F;opacity:calc(var(--g-blob) * .8);animation-delay:-3s}
+@keyframes mg-drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(6vw,-4vh) scale(1.16)}100%{transform:translate(-3vw,3vh) scale(.94)}}
+
+/* Shared glass surface */
+.mg-glass{border:1px solid var(--g-border);background:var(--g-panel);box-shadow:inset 0 1px 0 var(--g-hi),var(--g-shadow);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%)}
+
+/* Top bar: logo · menu · theme. On phones the menu becomes a fixed bar at the bottom. */
+body.glass .mg-bar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;z-index:100;max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:7px 7px 7px 10px;border-radius:26px;border:1px solid var(--g-border);background:transparent;box-shadow:inset 0 1px 0 var(--g-hi),var(--g-shadow)}
+body.glass .mg-bar::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--g-panel-strong);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+body.glass .mg-brand{display:flex;flex:none;align-items:center;gap:10px;color:var(--ink);font-size:15px;font-weight:800;letter-spacing:.24em;line-height:1;text-decoration:none;white-space:nowrap}
+body.glass .mg-brand img,body.glass .mg-brand .logo{width:34px;height:34px;flex:none;border:0;border-radius:10px;background:none;object-fit:cover}
+:root body.glass .mg-nav{display:flex;flex:none;width:auto;align-items:center;justify-content:flex-end;gap:4px;margin-left:auto;padding:0;overflow:visible;scroll-snap-type:none}
+:root body.glass .mg-nav>a,:root body.glass .mg-nav>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:20px;background:transparent;color:var(--g-off);font:600 14px/1 Manrope,system-ui,sans-serif;letter-spacing:0;text-decoration:none;cursor:pointer;transition:background .2s,color .2s}
+:root body.glass .mg-nav>a:hover,:root body.glass .mg-nav>button:hover{background:var(--g-soft);color:var(--ink);border:0}
+:root body.glass .mg-nav>[aria-current=page]{background:var(--g-on-bg);color:var(--g-on-ink);font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+:root body.glass .mg-nav>[aria-current=page]:hover{background:var(--g-on-bg);color:var(--g-on-ink)}
+:root body.glass .mg-nav svg{display:none;width:20px;height:20px;flex:none}
+:root body.glass .mg-nav>a:focus-visible,:root body.glass .mg-nav>button:focus-visible,body.glass .mg-theme:focus-visible,body.glass .mg-brand:focus-visible{outline:3px solid var(--g-y);outline-offset:2px}
+body.glass .mg-theme{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:0;border:1px solid var(--g-border);border-radius:50%;background:var(--g-soft);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;transition:transform .2s}
+body.glass .mg-theme:hover{transform:rotate(14deg);border-color:var(--g-border)}
+@media(max-width:899px){
+  body.glass{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  body.glass .mg-theme{margin-left:auto}
+  :root body.glass .mg-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:120;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:5px;border-radius:30px;border:1px solid var(--g-border);background:var(--g-bar);box-shadow:inset 0 1px 0 var(--g-hi),0 14px 40px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%)}
+  :root body.glass .mg-nav>a,:root body.glass .mg-nav>button{flex-direction:column;gap:3px;height:56px;min-height:0;padding:0 2px;border-radius:24px;font-size:10.5px;font-weight:700;white-space:nowrap}
+  :root body.glass .mg-nav svg{display:block}
+  body.glass .mg-toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+:root body.glass.section-plan .mg-nav{display:none}
+
+/* Index header: the fixed bar sits above the compare search */
+body.glass .hero{background:transparent;color:var(--ink);padding:calc(84px + env(safe-area-inset-top)) 16px 0}
+body.glass .hero h1{color:var(--ink)}
+body.glass .hero h1 em{color:var(--g-y)}
+:root[data-theme=light] body.glass .hero h1 em{color:var(--ink);background:linear-gradient(transparent 62%,var(--g-y) 62%)}
+body.glass .hero p{color:var(--mut)}
+body.glass .search input{border:1px solid var(--g-border);background:rgba(255,255,255,.94);box-shadow:inset 0 1px 0 #fff,var(--g-shadow)}
+body.glass .chip{border:1px solid var(--g-border);background:var(--g-panel);color:var(--ink);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body.glass .chip[aria-pressed=true]{background:var(--g-y);border-color:var(--g-y);color:#111}
+body.glass nav.tabs{border:1px solid var(--g-border);background:var(--g-panel);box-shadow:inset 0 1px 0 var(--g-hi);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+body.glass nav.tabs button{color:var(--g-off)}
+body.glass nav.tabs button:hover{background:var(--g-soft);color:var(--ink)}
+body.glass nav.tabs button[aria-selected=true]{background:var(--g-on-bg);border-color:transparent;color:var(--g-on-ink)}
+body.glass .site-footer{width:min(100% - 32px,1120px);margin:32px auto 0;padding:16px 0 24px;border-top:0;color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.08em}
+
+/* Home */
+body.glass .start-main{width:min(100% - 28px,1120px);padding:8px 0 40px}
+.mg-hero{display:flex;flex-wrap:wrap;align-items:center;gap:28px 40px}
+.mg-copy{flex:999 1 520px;display:flex;flex-direction:column;gap:18px;padding:clamp(24px,4vw,44px);border-radius:clamp(28px,3vw,36px);background:var(--g-panel-strong)}
+.mg-pill{align-self:flex-start;padding:7px 12px;border-radius:999px;border:1px solid var(--g-border);background:var(--g-soft);color:var(--ink);font-size:11px;font-weight:700;letter-spacing:.16em}
+.mg-copy h1{margin:0;font-size:clamp(40px,6vw,68px);line-height:1.02;font-weight:700;letter-spacing:-.035em;color:var(--ink)}
+.mg-copy h1 em{font-style:normal;color:var(--g-y)}
+:root[data-theme=light] .mg-copy h1 em{color:var(--ink);background:linear-gradient(transparent 62%,var(--g-y) 62%);padding:0 2px}
+.mg-copy p{margin:0;max-width:560px;color:var(--mut);font-size:clamp(16px,1.4vw,18px);line-height:1.6}
+.mg-actions{display:flex;flex-wrap:wrap;gap:12px}
+.mg-primary{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:0 24px;border:0;border-radius:29px;background:var(--g-y);color:#0A0A0B;font:800 15px/1.2 Manrope,system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 30px rgba(255,210,31,.35)}
+.mg-primary>span,.mg-primary>svg{position:relative}
+.mg-primary .mg-shine{position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:mg-shine 3.6s ease-in-out infinite;transform:translateX(-120%)}
+.mg-secondary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 24px;border:1px solid var(--g-border);border-radius:29px;background:var(--g-soft);color:var(--ink);font:700 15px/1.2 Manrope,system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 var(--g-hi)}
+.mg-secondary[hidden]{display:none}
+.mg-primary:focus-visible,.mg-secondary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(max-width:620px){.mg-actions>*{flex:1 1 100%}.mg-primary,.mg-secondary{min-height:54px;padding:0 18px;font-size:15px}.mg-primary{gap:8px;white-space:nowrap}}
+@media(max-width:400px){.mg-primary{font-size:14px;padding:0 16px}}
+.mg-visual{flex:1 1 280px;display:flex;justify-content:center}
+.mg-float{position:relative;width:240px;height:440px;animation:mg-float 6s ease-in-out infinite}
+.mg-phone{position:absolute;inset:0 13px 0 13px;border-radius:42px;background:#121214;border:2px solid #3A3A3E;box-shadow:0 50px 100px rgba(0,0,0,.5)}
+.mg-phone::before{content:"";position:absolute;inset:8px;border-radius:34px;background:#1E1E21}
+.mg-phone::after{content:"";position:absolute;left:50%;top:18px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:#07080A}
+.mg-sheet{position:absolute;inset:0 13px 0 13px;border-radius:42px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 1px 0 0 rgba(255,255,255,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:mg-apply 6s cubic-bezier(.2,.8,.2,1) infinite}
+.mg-badge{position:absolute;left:-8px;top:300px;display:flex;align-items:center;gap:10px;padding:11px 15px;border-radius:22px;border:1px solid var(--g-border);background:var(--g-panel-strong);color:var(--ink);font-size:13px;font-weight:800;letter-spacing:.06em;box-shadow:inset 0 1px 0 var(--g-hi),var(--g-shadow);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:mg-pop 6s ease-out infinite}
+.mg-badge b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#1F8A55;color:#fff;font-size:13px}
+@media(max-width:620px){.mg-float{width:190px;height:350px}.mg-phone,.mg-sheet{border-radius:36px}.mg-badge{top:230px;left:-30px}}
+.mg-how{display:flex;flex-direction:column;gap:16px;margin-top:clamp(32px,5vw,56px)}
+.mg-kicker{color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.22em}
+.mg-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.mg-steps article{display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:28px}
+.mg-steps article>span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--g-border);background:var(--g-soft);color:var(--g-y);font-size:14px;font-weight:800}
+:root[data-theme=light] .mg-steps article>span{background:var(--g-y);color:#121212}
+.mg-steps h3{margin:0;font-size:19px;color:var(--ink)}
+.mg-steps p{margin:0;color:var(--mut);font-size:15px;line-height:1.55}
+.mg-rise{animation:mg-rise .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mg-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes mg-apply{0%{transform:translate(80px,-60px) rotate(14deg);opacity:0}12%{opacity:1}38%,100%{transform:none;opacity:1}}
+@keyframes mg-pop{0%,36%{transform:scale(.6);opacity:0}46%{transform:scale(1.08);opacity:1}52%,100%{transform:scale(1);opacity:1}}
+@keyframes mg-shine{0%,60%{transform:translateX(-120%)}100%{transform:translateX(260%)}}
+@keyframes mg-rise{from{transform:translateY(18px);opacity:0}}
+
+/* GHID and guide pages: glass panels and cards */
+body.glass .category-page{border:1px solid var(--g-border);background:var(--g-panel-strong);box-shadow:inset 0 1px 0 var(--g-hi),var(--g-shadow);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border-radius:clamp(24px,3vw,32px)}
+body.glass .category-page .start-tool,body.glass .start-tool{border:1px solid var(--g-border);border-top:1px solid var(--g-border);border-radius:26px;background:var(--g-panel);box-shadow:inset 0 1px 0 var(--g-hi)}
+body.glass .category-page .start-tool::after{display:none}
+body.glass .category-page .start-tool:nth-child(n){--accent:var(--g-y)}
+:root[data-theme=light] body.glass .category-page .start-tool:nth-child(n){--accent:#7A5600}
+body.glass .start-tool-icon{background:var(--g-soft);border:1px solid var(--g-border);color:var(--g-y)}
+:root[data-theme=light] body.glass .start-tool-icon{color:#7A5600}
+body.glass .start-tool-label{color:var(--g-y)}
+:root[data-theme=light] body.glass .start-tool-label{color:#7A5600}
+body.glass .start-tool:hover{transform:translateY(-3px);border-color:var(--g-border);box-shadow:inset 0 1px 0 var(--g-hi),var(--g-shadow)}
+body.glass .category-kicker{color:var(--warn)}
+
+/* Control and Reparații hubs */
+body.glass.team{background:var(--bg)}
+body.glass .hub{max-width:1120px;padding:calc(96px + env(safe-area-inset-top)) 16px 32px}
+body.glass .hub>.mg-kicker{display:block;margin:12px 0 10px}
+body.glass .hub>.mg-group{margin:32px 0 14px}
+body.glass .hub h1{margin:0 0 10px;font-size:clamp(34px,5vw,52px);font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+body.glass .hub>p{max-width:620px;color:var(--mut);font-size:15px;line-height:1.55}
+body.glass .hub .tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
+body.glass .hub .tile{gap:8px;min-height:168px;padding:18px;border-radius:26px;align-content:start}
+body.glass .hub .tile .tile-ico{display:grid;place-items:center;width:44px;height:44px;margin-bottom:14px;border-radius:14px;border:1px solid var(--g-border);background:var(--g-soft);box-shadow:inset 0 1px 0 var(--g-hi)}
+body.glass .hub .tile svg{width:20px;height:20px;color:var(--g-y)}
+:root[data-theme=light] body.glass .hub .tile svg{color:#7A5600}
+body.glass .hub .tile b{font-size:17px;color:var(--ink)}
+body.glass .hub .tile span:not(.tile-ico){color:var(--mut);font-size:13px;line-height:1.5}
+body.glass .hub .tile:hover{transform:translateY(-3px)}
+body.glass .hub .tile:focus-visible{outline:3px solid var(--g-y);outline-offset:3px}
+body.glass .hub .tile{transition:transform .2s}
+@media(max-width:420px){body.glass .hub .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}body.glass .hub .tile{min-height:168px}}
+body.glass .mg-foot{display:flex;justify-content:center;padding:28px 16px 24px;color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.08em}
+
+/* Phones without backdrop blur: solid, readable glass */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  body.glass{--g-panel:rgba(30,30,36,.92);--g-panel-strong:rgba(20,20,24,.94);--g-bar:rgba(30,30,36,.96)}
+  :root[data-theme=light] body.glass{--g-panel:rgba(255,255,255,.94);--g-panel-strong:rgba(255,255,255,.96);--g-bar:rgba(255,255,255,.97)}
+}
+@media(prefers-reduced-motion:reduce){
+  .mg-aurora i,.mg-float,.mg-sheet,.mg-badge,.mg-primary .mg-shine,.mg-rise{animation:none}
+  .mg-primary .mg-shine{display:none}
+}
