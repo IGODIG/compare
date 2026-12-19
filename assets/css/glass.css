@@ -73,10 +73,13 @@ body.glass nav.tabs{border:1px solid var(--g-border);background:var(--g-panel);b
 body.glass nav.tabs button{color:var(--g-off)}
 body.glass nav.tabs button:hover{background:var(--g-soft);color:var(--ink)}
 body.glass nav.tabs button[aria-selected=true]{background:var(--g-on-bg);border-color:transparent;color:var(--g-on-ink)}
-body.glass .site-footer{width:min(100% - 32px,1120px);margin:32px auto 0;padding:16px 0 24px;border-top:0;color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.08em}
+body.glass .site-footer,body.glass .site-footer>span:first-child{display:flex;grid-column:auto;justify-content:center;text-align:center}
+body.glass .site-footer{width:min(100% - 32px,1120px);margin:8px auto 0;padding:12px 0 18px;border-top:0;color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.08em}
 
 /* Home */
-body.glass .start-main{width:min(100% - 28px,1120px);padding:8px 0 40px}
+body.glass .start-main{width:min(100% - 28px,1120px);padding:8px 0 16px}
+body.glass #main{flex:0 0 auto}
+body.glass .hero+#main{min-height:0}
 .mg-hero{display:flex;flex-wrap:wrap;align-items:center;gap:28px 40px}
 .mg-copy{flex:999 1 520px;display:flex;flex-direction:column;gap:18px;padding:clamp(24px,4vw,44px);border-radius:clamp(28px,3vw,36px);background:var(--g-panel-strong)}
 .mg-pill{align-self:flex-start;padding:7px 12px;border-radius:999px;border:1px solid var(--g-border);background:var(--g-soft);color:var(--ink);font-size:11px;font-weight:700;letter-spacing:.16em}
@@ -104,7 +107,8 @@ body.glass .start-main{width:min(100% - 28px,1120px);padding:8px 0 40px}
 @media(max-width:620px){.mg-float{width:190px;height:350px}.mg-phone,.mg-sheet{border-radius:36px}.mg-badge{top:230px;left:-30px}}
 .mg-how{display:flex;flex-direction:column;gap:16px;margin-top:clamp(32px,5vw,56px)}
 .mg-kicker{color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.22em}
-.mg-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.mg-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:720px){.mg-steps{grid-template-columns:1fr}}
 .mg-steps article{display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:28px}
 .mg-steps article>span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--g-border);background:var(--g-soft);color:var(--g-y);font-size:14px;font-weight:800}
 :root[data-theme=light] .mg-steps article>span{background:var(--g-y);color:#121212}
