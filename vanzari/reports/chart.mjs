@@ -1,7 +1,7 @@
 // The sales chart of the chosen period and the same period in past years.
-import { esc } from '../../assets/js/common.mjs?v=63def4e7cb';
-import { dash, dashboardFiltered, dashboardISO, dashboardMoney, dashboardToday } from './shared.mjs?v=7dc2367a0c';
-import { dashboardLoadHistory } from './data.mjs?v=ac6e7e7ef8';
+import { esc } from '../../assets/js/common.mjs?v=2cdce1e771';
+import { dash, dashboardFiltered, dashboardISO, dashboardMoney, dashboardToday } from './shared.mjs?v=2ce151df67';
+import { dashboardLoadHistory } from './data.mjs?v=56e02afaa6';
 
 // Same date range (and same store/employee/product filters) in past years, under the chart title.
 export async function dashboardRangePastYears() {

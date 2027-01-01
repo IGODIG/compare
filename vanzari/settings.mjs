@@ -1,6 +1,6 @@
 // Tab "Setări": staff, bonus and PINs.
-import { apiRequest, esc } from '../assets/js/common.mjs?v=63def4e7cb';
-import { $, api, getKey, page, state } from './shared.mjs?v=58d6cedeb4';
+import { apiRequest, esc } from '../assets/js/common.mjs?v=2cdce1e771';
+import { $, api, getKey, page, state } from './shared.mjs?v=5d88b41d7c';
 
 export async function loadBonus() {
   // Load once per visit; an error must not trigger another load on every render.

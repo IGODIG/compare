@@ -1,5 +1,5 @@
 // What all reports share: the state, the chosen filters, money and dates.
-import { esc, secret } from '../../assets/js/common.mjs?v=63def4e7cb';
+import { esc, secret } from '../../assets/js/common.mjs?v=2cdce1e771';
 
 export const dash = {
   host: null, // the element the reports are drawn in

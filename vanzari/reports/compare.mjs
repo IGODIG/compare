@@ -1,5 +1,5 @@
 // This month next to the same month in past years.
-import { dash, dashboardMoney, dashboardToday } from './shared.mjs?v=7dc2367a0c';
+import { dash, dashboardMoney, dashboardToday } from './shared.mjs?v=2ce151df67';
 
 function dashboardTodayInPastYears(rows, stats, m) {
   const today = dashboardToday(),

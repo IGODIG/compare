@@ -1,7 +1,7 @@
 // Prețuri reparații: the client price of a screen, battery or back cover, per phone model.
 // Data: preturi.json, built from the extra.md parts list. It holds only client prices;
 // the cost of each part comes from the Worker, and only with the dashboard password.
-import { API, esc, request } from '../assets/js/common.mjs?v=63def4e7cb';
+import { API, esc, request } from '../assets/js/common.mjs?v=2cdce1e771';
 
 const SERVICES = [
   ['lcd', 'Ecran'],

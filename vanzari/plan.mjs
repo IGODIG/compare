@@ -1,6 +1,6 @@
 // Tab "Plan": goals per store and the progress of the month.
-import { apiRequest, esc } from '../assets/js/common.mjs?v=63def4e7cb';
-import { monthDates } from './estimates.mjs?v=f44f3b3838';
+import { apiRequest, esc } from '../assets/js/common.mjs?v=2cdce1e771';
+import { monthDates } from './estimates.mjs?v=50139174a2';
 import {
   $,
   chisinauNow,
@@ -12,7 +12,7 @@ import {
   state,
   storeEstimator,
   storeGoal,
-} from './shared.mjs?v=58d6cedeb4';
+} from './shared.mjs?v=5d88b41d7c';
 
 export function renderPlan() {
   const { date: today } = chisinauNow();

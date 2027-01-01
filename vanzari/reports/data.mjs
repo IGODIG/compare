@@ -1,6 +1,6 @@
 // Goals and the whole sales history, read from the MAGNET database.
-import { API, request } from '../../assets/js/common.mjs?v=63def4e7cb';
-import { adminKey, dash, dashboardISO, dashboardToday } from './shared.mjs?v=7dc2367a0c';
+import { API, request } from '../../assets/js/common.mjs?v=2cdce1e771';
+import { adminKey, dash, dashboardISO, dashboardToday } from './shared.mjs?v=2ce151df67';
 
 export async function dashboardGoalsRequest(body) {
   const key = adminKey();

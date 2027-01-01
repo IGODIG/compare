@@ -1,8 +1,8 @@
 // The forecast of the year, for the shop and for each store.
-import { esc } from '../../assets/js/common.mjs?v=63def4e7cb';
-import { dash, dashboardISO, dashboardMoney, dashboardToday } from './shared.mjs?v=7dc2367a0c';
-import { dashboardLoadHistory } from './data.mjs?v=ac6e7e7ef8';
-import { dashboardMonthCompareMarkup } from './compare.mjs?v=1fec8a0c3f';
+import { esc } from '../../assets/js/common.mjs?v=2cdce1e771';
+import { dash, dashboardISO, dashboardMoney, dashboardToday } from './shared.mjs?v=2ce151df67';
+import { dashboardLoadHistory } from './data.mjs?v=56e02afaa6';
+import { dashboardMonthCompareMarkup } from './compare.mjs?v=13288ae13c';
 
 function dashboardForecastModel(rows) {
   const today = dashboardToday(),

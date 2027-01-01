@@ -22,8 +22,8 @@
 <link rel="preload" href="./data/phone-images.json" as="fetch" crossorigin>
 <link rel="preload" href="./data/image-fallbacks.json" as="fetch" crossorigin>
 <link rel="preload" href="./data/model-codes.json" as="fetch" crossorigin>
-<link rel="modulepreload" href="./src/app.js?v=d850a9098a">
-<link rel="modulepreload" href="./assets/js/common.mjs?v=63def4e7cb">
+<link rel="modulepreload" href="./src/app.js?v=bbee1048a1">
+<link rel="modulepreload" href="./assets/js/common.mjs?v=2cdce1e771">
 <link rel="modulepreload" href="./src/matching.mjs?v=30b5180c61">
 <link rel="modulepreload" href="./src/search.mjs?v=63d5b8bc26">
 <link rel="modulepreload" href="./src/model-identity.mjs?v=267d62bb14">
@@ -117,6 +117,6 @@
 <script>
 (()=>{const root=document.documentElement,b=document.getElementById('theme-toggle'),meta=document.querySelector('meta[name="theme-color"]');const paint=()=>{const light=root.dataset.theme==='light';if(b){b.querySelector('.theme-icon').textContent=light?'☾':'☀';b.setAttribute('aria-label',light?'Activează tema întunecată':'Activează tema deschisă');b.title=light?'Tema întunecată':'Tema deschisă';}if(meta)meta.content=light?'#F4F2EE':'#07080A';};paint();b?.addEventListener('click',()=>{const n=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=n;try{localStorage.setItem('magnet-theme',n);}catch(e){}paint();});})();
 </script>
-<script type="module" src="./src/app.js?v=d850a9098a"></script>
+<script type="module" src="./src/app.js?v=bbee1048a1"></script>
 </body>
 </html>

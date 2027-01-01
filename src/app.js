@@ -1,4 +1,4 @@
-import '../assets/js/common.mjs?v=63def4e7cb';
+import '../assets/js/common.mjs?v=2cdce1e771';
 import {
   brandRank,
   modelDistance,
@@ -1516,7 +1516,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   let PLAN = null;
   const loadPlan = async () => {
     if (PLAN) return PLAN;
-    const views = await import('./plan.mjs?v=7d199bbec7');
+    const views = await import('./plan.mjs?v=e1978ff059');
     await views.styles;
     return (PLAN ??= views.install({ main, currentSection: () => section }));
   };

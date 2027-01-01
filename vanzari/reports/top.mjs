@@ -1,7 +1,7 @@
 // The best selling products, by day, week, month, season or year.
-import { esc } from '../../assets/js/common.mjs?v=63def4e7cb';
-import { dash, dashboardISO, dashboardMoney, dashboardToday } from './shared.mjs?v=7dc2367a0c';
-import { dashboardLoadHistory } from './data.mjs?v=ac6e7e7ef8';
+import { esc } from '../../assets/js/common.mjs?v=2cdce1e771';
+import { dash, dashboardISO, dashboardMoney, dashboardToday } from './shared.mjs?v=2ce151df67';
+import { dashboardLoadHistory } from './data.mjs?v=56e02afaa6';
 
 function dashboardTopRange(type, offset, today) {
   if (type === 'day') {

@@ -1,6 +1,6 @@
 // Vânzări: reading the sales. Live from CloudShop (also saves new receipts), history from the MAGNET database.
-import { addDays } from '../assets/js/common.mjs?v=63def4e7cb';
-import { BASELINE_WEEKS, HISTORY_START, api, chisinauNow, receiptKey, state } from './shared.mjs?v=58d6cedeb4';
+import { addDays } from '../assets/js/common.mjs?v=2cdce1e771';
+import { BASELINE_WEEKS, HISTORY_START, api, chisinauNow, receiptKey, state } from './shared.mjs?v=5d88b41d7c';
 
 export async function loadBaseline() {
   const { date: today } = chisinauNow();

@@ -1,5 +1,5 @@
 // The "Vânzări" tab: filters, the report panels, export and the events of the page.
-import { API, esc, notify, request } from '../../assets/js/common.mjs?v=63def4e7cb';
+import { API, esc, notify, request } from '../../assets/js/common.mjs?v=2cdce1e771';
 import {
   adminKey,
   dash,
@@ -8,11 +8,11 @@ import {
   dashboardMoney,
   dashboardOptions,
   dashboardToday,
-} from './shared.mjs?v=7dc2367a0c';
-import { dashboardGoalFor, dashboardGoalsRequest } from './data.mjs?v=ac6e7e7ef8';
-import { dashboardChartMarkup, dashboardRangePastYears } from './chart.mjs?v=5046910484';
-import { dashboardIsNonProduct, dashboardRenderTop } from './top.mjs?v=5331fbf524';
-import { dashboardRenderForecast } from './forecast.mjs?v=2bef6268af';
+} from './shared.mjs?v=2ce151df67';
+import { dashboardGoalFor, dashboardGoalsRequest } from './data.mjs?v=56e02afaa6';
+import { dashboardChartMarkup, dashboardRangePastYears } from './chart.mjs?v=c619746ef4';
+import { dashboardIsNonProduct, dashboardRenderTop } from './top.mjs?v=e275fc4a0a';
+import { dashboardRenderForecast } from './forecast.mjs?v=b720e97b23';
 
 // The styles come with the module; the tab waits for them before drawing, so nothing shows unstyled.
 export const styles = new Promise((resolve) => {

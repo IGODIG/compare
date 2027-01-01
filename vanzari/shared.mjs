@@ -1,6 +1,6 @@
 // Vânzări: the state of the page and the helpers used by all tabs.
-import { addDays, apiRequest } from '../assets/js/common.mjs?v=63def4e7cb';
-import { createEstimator, createRecentEstimator, combineEstimators } from './estimates.mjs?v=f44f3b3838';
+import { addDays, apiRequest } from '../assets/js/common.mjs?v=2cdce1e771';
+import { createEstimator, createRecentEstimator, combineEstimators } from './estimates.mjs?v=50139174a2';
 
 export const HISTORY_START = '2024-01-01';
 

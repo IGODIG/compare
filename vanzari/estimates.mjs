@@ -2,7 +2,7 @@
 // same month — scaled by the recent pace (last 8 weeks vs the same weeks in
 // past years). Pure functions; dates are "YYYY-MM-DD" strings.
 
-import { addDays } from '../assets/js/common.mjs?v=63def4e7cb';
+import { addDays } from '../assets/js/common.mjs?v=2cdce1e771';
 
 export { addDays };
 

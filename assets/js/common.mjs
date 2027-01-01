@@ -163,7 +163,7 @@ export async function apiRequest(params = {}, { body, key, pin } = {}) {
   Object.entries(params).forEach(([k, v]) => v != null && v !== '' && url.searchParams.set(k, v));
   const headers = { Accept: 'application/json' };
   if (key) headers['X-Dashboard-Key'] = key;
-  if (pin) headers['X-Staff-Pin'] = pin;
+  if (pin) headers['X-Staff-Auth'] = pin;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await request(url, {
     method: body !== undefined ? 'POST' : 'GET',

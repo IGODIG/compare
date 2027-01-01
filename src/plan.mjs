@@ -1,7 +1,7 @@
 // Plan (?plan=1): today's sales and the month's goal per store, for the administrator.
 // app.js loads this only when Plan opens, so visitors of the public catalogue never download it.
-import { passwordLogin } from '../assets/js/login.mjs?v=63be4ec859';
-import { API as HOME_API, esc, notify, request, showError, teamUser } from '../assets/js/common.mjs?v=63def4e7cb';
+import { passwordLogin } from '../assets/js/login.mjs?v=5ce2a270d8';
+import { API as HOME_API, esc, notify, request, showError, teamUser } from '../assets/js/common.mjs?v=2cdce1e771';
 
 // The styles come with the module; app.js waits for them before drawing, so nothing shows unstyled.
 export const styles = new Promise((resolve) => {

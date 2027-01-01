@@ -1,6 +1,6 @@
 // Tab "Azi": live sales, the chart of the day, estimates and the receipts.
-import { addDays, esc } from '../assets/js/common.mjs?v=63def4e7cb';
-import { weekDates, monthDates, isoWeek } from './estimates.mjs?v=f44f3b3838';
+import { addDays, esc } from '../assets/js/common.mjs?v=2cdce1e771';
+import { weekDates, monthDates, isoWeek } from './estimates.mjs?v=50139174a2';
 import {
   $,
   BASELINE_WEEKS,
@@ -21,7 +21,7 @@ import {
   storeMatch,
   weekday,
   weekdayPlural,
-} from './shared.mjs?v=58d6cedeb4';
+} from './shared.mjs?v=5d88b41d7c';
 
 function todayModel() {
   const { date: today, time: now } = chisinauNow();

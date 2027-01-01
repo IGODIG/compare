@@ -6,9 +6,9 @@ import {
   niceName,
   request,
   showError,
-} from '../assets/js/common.mjs?v=63def4e7cb';
-import { pinLogin } from '../assets/js/login.mjs?v=63be4ec859';
-import { dayLabel, hhmm, shiftHours, storeHours } from '../assets/js/store-hours.mjs?v=d383609340';
+} from '../assets/js/common.mjs?v=2cdce1e771';
+import { pinLogin } from '../assets/js/login.mjs?v=5ce2a270d8';
+import { dayLabel, hhmm, shiftHours, storeHours } from '../assets/js/store-hours.mjs?v=5b4794492f';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = BASE_API + '?action=salary';
@@ -33,7 +33,7 @@ async function load() {
     const pin = state.pin || '';
     const res = await request(API, {
       cache: 'no-store',
-      headers: pin ? { Accept: 'application/json', 'X-Staff-Pin': pin } : { Accept: 'application/json' },
+      headers: pin ? { Accept: 'application/json', 'X-Staff-Auth': pin } : { Accept: 'application/json' },
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Nu s-au putut încărca datele.');

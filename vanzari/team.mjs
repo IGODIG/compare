@@ -1,6 +1,6 @@
 // Tab "Angajați": salaries, who worked and the schedule editor.
-import { apiRequest, esc } from '../assets/js/common.mjs?v=63def4e7cb';
-import { $, api, chisinauNow, getKey, lei, num, page, state } from './shared.mjs?v=58d6cedeb4';
+import { apiRequest, esc } from '../assets/js/common.mjs?v=2cdce1e771';
+import { $, api, chisinauNow, getKey, lei, num, page, state } from './shared.mjs?v=5d88b41d7c';
 
 // A store day is worked when it has receipts. Day pay = fixed + % of the store's
 // day sales + 25 L per level; split equally if several consultants sold that day.

@@ -1,12 +1,12 @@
 // Vânzări for the administrator: login, tabs, live refresh. Each tab has its own module; reports/ is the "Vânzări" tab.
-import { passwordLogin } from '../assets/js/login.mjs?v=63be4ec859';
-import { esc, teamUser } from '../assets/js/common.mjs?v=63def4e7cb';
-import { $, api, chisinauNow, clearKey, getKey, page, setKey, state } from './shared.mjs?v=58d6cedeb4';
-import { loadBaseline, loadDaily, loadGoals, loadLive } from './data.mjs?v=7430d805e9';
-import { afterTodayRender, prevValues, renderToday } from './today.mjs?v=295d18654a';
-import { loadPayroll, renderPayroll } from './team.mjs?v=80d9fc2fe2';
-import { loadBonus, renderSettings } from './settings.mjs?v=0aa42f9d09';
-import { renderPlan } from './plan.mjs?v=e1925e114b';
+import { passwordLogin } from '../assets/js/login.mjs?v=5ce2a270d8';
+import { esc, teamUser } from '../assets/js/common.mjs?v=2cdce1e771';
+import { $, api, chisinauNow, clearKey, getKey, page, setKey, state } from './shared.mjs?v=5d88b41d7c';
+import { loadBaseline, loadDaily, loadGoals, loadLive } from './data.mjs?v=f35cc92bc4';
+import { afterTodayRender, prevValues, renderToday } from './today.mjs?v=34601b4f3a';
+import { loadPayroll, renderPayroll } from './team.mjs?v=4ab683653a';
+import { loadBonus, renderSettings } from './settings.mjs?v=dbe3522ee4';
+import { renderPlan } from './plan.mjs?v=bcd05dfa22';
 
 const LIVE_INTERVAL_MS = 60_000;
 
@@ -161,7 +161,7 @@ async function mountSales(view) {
   state.salesFresh = false;
   view.replaceChildren(salesHost);
   salesHost.innerHTML = '<p class="muted">Se încarcă rapoartele…</p>';
-  const reports = await import('./reports/index.mjs?v=635f2b822c');
+  const reports = await import('./reports/index.mjs?v=48e0fb2d9d');
   await reports.styles;
   reports.renderDashboard(salesHost);
 }
