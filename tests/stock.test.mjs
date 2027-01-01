@@ -403,6 +403,46 @@ test('manual minimum is saved, changes the recommendation and refuses bad values
   assert.equal((await call({ do: 'rule' }, { product_id: 'nu', min: [1, 1] })).status, 404);
 });
 
+test('goods that stay: last sale by ID or by old name; new or sold-out products are not listed', async () => {
+  const { env, s, sync, item, call } = setup();
+  for (const [n, name, m1] of [
+    [1, 'Vandut recent', 2],
+    [2, 'Vandut demult', 3],
+    [3, 'Niciodata vandut', 1],
+    [4, 'Fara stoc', 0],
+  ])
+    s.product(n, name, m1, -1);
+  s.data.products[1].price = '120';
+  const fresh = Math.floor(Date.parse('2026-12-20') / 1000).toString(16) + '0'.repeat(16);
+  s.data.products.push({ id: fresh, options: { name: 'Adus acum' }, stock: { [S1]: 4 } });
+  s.sell(1, S1, 10);
+  env.DB.raw.exec(
+    "INSERT INTO sales_documents (document_id, document_date, store_id) VALUES ('v','2026-01-01','shop-1'); INSERT INTO sales_lines (document_id, line_no, product_name, quantity) VALUES ('v',0,'Vandut  demult',1)"
+  );
+  await sync();
+  assert.deepEqual([(await item(1)).idle, (await item(1)).last], [10, day(10)]);
+  const old = await item(2);
+  assert.deepEqual([old.idle, old.last, old.price], [365, '2026-01-01', 120]);
+  assert.ok((await item(3)).idle > 180);
+  assert.equal((await item(3)).last, null);
+  assert.equal((await item(4)).idle, 0);
+  assert.equal((await call()).items.find((i) => i.id === fresh).idle, 12);
+});
+
+test('a database from the first release gets the price column and keeps its data', async () => {
+  const { env, s, sync, item } = setup();
+  env.DB.raw.exec(
+    "CREATE TABLE stock_products (product_id TEXT PRIMARY KEY, name TEXT NOT NULL, img TEXT NOT NULL DEFAULT '', m1 REAL, m2 REAL, gone INTEGER NOT NULL DEFAULT 0); INSERT INTO stock_products (product_id, name, m1, m2) VALUES ('" +
+      ID(1) +
+      "','Husa',2,1)"
+  );
+  assert.deepEqual([(await item(1)).stock, (await item(1)).price], [[2, 1], 0]);
+  s.product(1, 'Husa', 2, 1);
+  s.data.products[0].price = 99.5;
+  await sync();
+  assert.equal((await item(1)).price, 99.5);
+});
+
 test('only GET calls to the expected CloudShop lists', async () => {
   const { s, sync } = setup();
   s.product(1, 'Husa', 1, 1);

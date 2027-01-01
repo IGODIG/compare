@@ -49,6 +49,10 @@ export async function ensureStockTables(db) {
       'CREATE TABLE IF NOT EXISTS stock_order_lines (order_id INTEGER NOT NULL, product_id TEXT NOT NULL, name TEXT NOT NULL, qty1 INTEGER NOT NULL, qty2 INTEGER NOT NULL, rec1 INTEGER NOT NULL, rec2 INTEGER NOT NULL, need1 INTEGER NOT NULL, need2 INTEGER NOT NULL, stock1 REAL, stock2 REAL, sold1 REAL NOT NULL DEFAULT 0, sold2 REAL NOT NULL DEFAULT 0, PRIMARY KEY (order_id, product_id)) WITHOUT ROWID',
     ].map((sql) => db.prepare(sql))
   );
+  // Added after the first release: the selling price.
+  const columns = await db.prepare("SELECT name FROM pragma_table_info('stock_products')").all();
+  if (!(columns.results || []).some((c) => c.name === 'price'))
+    await db.prepare('ALTER TABLE stock_products ADD COLUMN price REAL NOT NULL DEFAULT 0').run();
   ready.add(db);
 }
 
@@ -118,7 +122,14 @@ async function fetchProducts(api, ids) {
       const name = String(p.options?.name || p.name || p.title || '')
         .replace(/\s+/g, ' ')
         .trim();
-      out.set(String(p.id), [String(p.id), name || 'Produs fără nume', img, qty(ids.M1), qty(ids.M2)]);
+      out.set(String(p.id), [
+        String(p.id),
+        name || 'Produs fără nume',
+        img,
+        qty(ids.M1),
+        qty(ids.M2),
+        Math.max(0, number(p.price)),
+      ]);
     }
     if (list.length < PRODUCT_PAGE) break;
   }
@@ -136,10 +147,10 @@ async function saveProducts(db, products) {
     statements.push(
       db
         .prepare(
-          'INSERT INTO stock_products (product_id, name, img, m1, m2, gone) ' +
-            "SELECT json_extract(value,'$[0]'), json_extract(value,'$[1]'), json_extract(value,'$[2]'), json_extract(value,'$[3]'), json_extract(value,'$[4]'), 0 " +
-            'FROM json_each(?) WHERE true ON CONFLICT(product_id) DO UPDATE SET name=excluded.name, img=excluded.img, m1=excluded.m1, m2=excluded.m2, gone=0 ' +
-            'WHERE name <> excluded.name OR img <> excluded.img OR m1 IS NOT excluded.m1 OR m2 IS NOT excluded.m2 OR gone <> 0'
+          'INSERT INTO stock_products (product_id, name, img, m1, m2, price, gone) ' +
+            "SELECT json_extract(value,'$[0]'), json_extract(value,'$[1]'), json_extract(value,'$[2]'), json_extract(value,'$[3]'), json_extract(value,'$[4]'), json_extract(value,'$[5]'), 0 " +
+            'FROM json_each(?) WHERE true ON CONFLICT(product_id) DO UPDATE SET name=excluded.name, img=excluded.img, m1=excluded.m1, m2=excluded.m2, price=excluded.price, gone=0 ' +
+            'WHERE name <> excluded.name OR img <> excluded.img OR m1 IS NOT excluded.m1 OR m2 IS NOT excluded.m2 OR price <> excluded.price OR gone <> 0'
         )
         .bind(JSON.stringify(products.slice(i, i + 400)))
     );
@@ -246,7 +257,7 @@ async function analysis(db, now = new Date()) {
       .all()
       .then((r) => r.results || []);
   const since = (n) => addDays(today, -n);
-  const products = await all('SELECT product_id, name, img, m1, m2 FROM stock_products WHERE gone = 0');
+  const products = await all('SELECT product_id, name, img, m1, m2, price FROM stock_products WHERE gone = 0');
   const sales = await all(
     // Full days only: today is still being sold.
     'SELECT product_id, store, SUM(CASE WHEN date >= ? THEN qty ELSE 0 END) AS q30, SUM(CASE WHEN date >= ? THEN qty ELSE 0 END) AS q90, SUM(qty) AS q180 ' +
@@ -261,6 +272,19 @@ async function analysis(db, now = new Date()) {
     Z_STORES.M1,
     Z_STORES.M2
   );
+  // Last sale: by ID for the synced days, by name in the whole sales history before that.
+  const lastById = new Map(
+    (await all('SELECT product_id, MAX(date) AS last FROM stock_sales_daily WHERE qty > 0 GROUP BY product_id')).map(
+      (r) => [r.product_id, r.last]
+    )
+  );
+  const lastByName = new Map();
+  for (const r of await all(
+    'SELECT l.product_name AS name, MAX(d.document_date) AS last FROM sales_lines l JOIN sales_documents d ON d.document_id = l.document_id WHERE d.is_return = 0 GROUP BY l.product_name'
+  )) {
+    const name = r.name.replace(/\s+/g, ' ').trim();
+    if (!(lastByName.get(name) > r.last)) lastByName.set(name, r.last);
+  }
   const rules = new Map((await all('SELECT product_id, min1, min2 FROM stock_rules')).map((r) => [r.product_id, r]));
   const open = await all(
     "SELECT l.product_id, l.qty1, l.qty2, l.stock1, l.stock2, l.sold1, l.sold2, o.order_date FROM stock_order_lines l JOIN stock_orders o ON o.id = l.order_id WHERE o.status = 'open' AND o.order_date >= ? ORDER BY o.id",
@@ -318,6 +342,11 @@ async function analysis(db, now = new Date()) {
     const r = recommend({ stock, sold: q, activeDays, min, onOrder, config });
     // The first 8 characters of a CloudShop ID are its creation time.
     const created = parseInt(p.product_id.slice(0, 8), 16) * 1000;
+    const known = /^[0-9a-f]{24}$/i.test(p.product_id);
+    const last = [lastById.get(p.product_id), lastByName.get(p.name)].filter(Boolean).sort().pop() || null;
+    // Days on the shelf without a sale; a product never sold counts from the day it was created.
+    const from = last ? Date.parse(last) : known ? created : null;
+    const pieces = stock.reduce((t, s) => t + Math.max(0, number(s)), 0);
     items.push({
       id: p.product_id,
       name: p.name,
@@ -326,7 +355,10 @@ async function analysis(db, now = new Date()) {
       sold: q,
       min,
       on_order: onOrder,
-      fresh: /^[0-9a-f]{24}$/i.test(p.product_id) && now.getTime() - created < config.newDays * DAY,
+      price: p.price,
+      last,
+      idle: pieces > 0 && from !== null ? Math.max(0, Math.floor((Date.parse(today) - from) / DAY)) : 0,
+      fresh: known && now.getTime() - created < config.newDays * DAY,
       ...r,
       daily: r.daily.map((d) => Math.round(d * 1000) / 1000),
     });

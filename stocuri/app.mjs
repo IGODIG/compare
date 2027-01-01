@@ -1,6 +1,6 @@
 // Stocuri & aprovizionare: what to buy for MAGNET 1 and MAGNET 2, what to move between them, and the supplier order.
 // All calculations come from the Worker (worker/stock.js); this page shows them and keeps the manual changes.
-import { esc, secret, apiRequest, ask, notify, fmtDate } from '../assets/js/common.mjs?v=417c1e8e54';
+import { esc, secret, apiRequest, ask, notify, fmtDate, lei } from '../assets/js/common.mjs?v=417c1e8e54';
 import { passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
 import { orderXlsx } from './xlsx.mjs?v=49033b39dd';
 
@@ -19,10 +19,22 @@ const CLASS = {
   R: 'se vinde rar, doar la cerere',
   D: 'fără vânzări în 180 de zile',
 };
+// Outline icons in the style of the Control page.
+const ICON = {
+  buy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12h11L21 7H6"/></svg>',
+  move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M16 4l4 4-4 4M20 16H4M8 12l-4 4 4 4"/></svg>',
+  idle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12M7 2v4c0 3 5 4 5 6s-5 3-5 6v4M17 2v4c0 3-5 4-5 6s5 3 5 6v4"/></svg>',
+  rest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>',
+  print:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/></svg>',
+  sheet:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h7M9 16h7M12.5 12v6"/></svg>',
+};
 const state = {
   data: null,
   tab: 'buy',
   from: 0,
+  days: 180,
   q: '',
   filter: '',
   shown: PAGE,
@@ -83,7 +95,8 @@ const LISTS = {
   buy: inBuy,
   move: (i) => Boolean(i.move),
   way: (i) => i.move?.from === state.from, // one direction of the transfers
-  rest: (i) => !inBuy(i) && !i.move,
+  idle: (i) => i.idle >= state.days && !inBuy(i) && !i.move, // in stock, not sold for a long time
+  rest: (i) => !inBuy(i) && !i.move && i.idle < state.days,
 };
 const FILTERS = {
   '': () => true,
@@ -91,15 +104,17 @@ const FILTERS = {
   m1: (i) => qty(i)[0] > 0 || i.move?.to === 0,
   m2: (i) => qty(i)[1] > 0 || i.move?.to === 1,
 };
+const onShelf = (i) => Math.max(0, shelf(i, 0)) + Math.max(0, shelf(i, 1));
 const monthly = (i) => i.sold[0][0] + i.sold[1][0];
 function visible() {
   const words = fold(state.q).split(/\s+/).filter(Boolean);
   const moving = state.tab === 'move';
   const list = state.data.items
-    .filter((i) => (moving ? LISTS.way(i) : LISTS[state.tab](i) && (state.tab === 'rest' || FILTERS[state.filter](i))))
+    .filter((i) => (moving ? LISTS.way(i) : LISTS[state.tab](i) && (state.tab !== 'buy' || FILTERS[state.filter](i))))
     .filter((i) => words.every((w) => fold(i.name).includes(w)));
   // Transfers are picked from the shelf by name; the rest starts with what matters most.
   if (moving) return list.sort((a, b) => a.name.localeCompare(b.name, 'ro', { numeric: true }));
+  if (state.tab === 'idle') return list.sort((a, b) => onShelf(b) - onShelf(a) || b.idle - a.idle);
   return list.sort((a, b) => b.urgent - a.urgent || monthly(b) - monthly(a) || a.name.localeCompare(b.name, 'ro'));
 }
 const totals = () =>
@@ -155,37 +170,50 @@ function moveHtml(i) {
   const more = qty(i)[i.move.to];
   return `<li class="st-mv" data-id="${esc(i.id)}">
     <button type="button" class="st-pic" data-open aria-label="Detalii: ${esc(i.name)}">${pic(i)}</button>
-    <div class="st-name"><button type="button" data-open>${esc(i.name)}</button><span class="st-ba">${store(i.move.from)}${store(i.move.to)}</span>${more ? `<span class="st-rest">Încă ${more} buc. ${more === 1 ? 'este' : 'sunt'} în „De comandat”</span>` : ''}</div>
+    <div class="st-name"><button type="button" data-open>${esc(i.name)}</button><span class="st-ba">${store(i.move.from)}${store(i.move.to)}</span>${more ? `<span class="st-rest">Încă ${more} buc. ${more === 1 ? 'este' : 'sunt'} în „Comandă”</span>` : ''}</div>
     <span class="st-take"><b>${i.move.qty}</b>buc.</span></li>`;
 }
+const lastSale = (i) => (i.last ? 'Ultima vânzare: ' + fmtDate(i.last) : 'Nicio vânzare sub acest nume');
+function idleHtml(i) {
+  return `<li class="st-mv st-idle" data-id="${esc(i.id)}">
+    <button type="button" class="st-pic" data-open aria-label="Detalii: ${esc(i.name)}">${pic(i)}</button>
+    <div class="st-name"><button type="button" data-open>${esc(i.name)}</button><span class="st-ba"><span>M1: <b>${shelf(i, 0)}</b></span><span>M2: <b>${shelf(i, 1)}</b></span>${i.price ? `<span>${esc(lei(i.price))}</span>` : ''}</span><span class="st-rest">${lastSale(i)}</span></div>
+    <span class="st-take"><b>${onShelf(i)}</b>buc.</span></li>`;
+}
+const htmlOf = () => ({ move: moveHtml, idle: idleHtml })[state.tab] || rowHtml;
 const EMPTY = {
   buy: 'Nu este nimic de comandat.',
   move: 'Nu este nimic de mutat în această direcție.',
+  idle: 'Niciun produs cu stoc nu stă de atâta timp.',
   rest: 'Nu sunt alte produse.',
 };
 function paintList() {
   const list = visible();
-  const html = state.tab === 'move' ? moveHtml : rowHtml;
+  const html = htmlOf();
   $('#list').innerHTML = list.length
     ? list.slice(0, state.shown).map(html).join('') +
       (list.length > state.shown
         ? `<li class="st-more"><button type="button" id="more">Arată încă ${Math.min(PAGE, list.length - state.shown)} din ${list.length - state.shown}</button></li>`
         : '')
-    : `<li class="st-empty">${state.q || state.filter ? 'Niciun produs nu se potrivește căutării.' : EMPTY[state.tab]}</li>`;
+    : `<li class="st-empty">${state.q || (state.tab === 'buy' && state.filter) ? 'Niciun produs nu se potrivește căutării.' : EMPTY[state.tab]}</li>`;
 }
 function paintTotals() {
   const [a, b] = totals();
   const count = (f) => state.data.items.filter(f).length;
-  const counts = { buy: count(LISTS.buy), move: count(LISTS.move), rest: count(LISTS.rest) };
-  for (const t of view.querySelectorAll('[data-tab]')) $('span', t).textContent = counts[t.dataset.tab];
+  const counts = { buy: count(LISTS.buy), move: count(LISTS.move), idle: count(LISTS.idle), rest: count(LISTS.rest) };
+  for (const t of view.querySelectorAll('[data-tab]')) $('b', t).textContent = counts[t.dataset.tab];
   $('#k-buy').textContent = counts.buy;
   $('#k-urgent').textContent = count((i) => i.urgent && !off(i));
   $('#k-move').textContent = counts.move;
   $('#k-ok').textContent = count((i) => sum(i.need) > 0 && !inBuy(i) && !i.move);
-  // "De mutat" has its own header, total and button: nothing about the supplier order is shown there.
+  // Mutări and Stau demult have their own total and a print button: nothing about the supplier order.
   const moving = state.tab === 'move';
-  const way = state.data.items.filter(LISTS.way);
-  $('.st').classList.toggle('moving', moving);
+  const idle = state.tab === 'idle';
+  const list = state.data.items.filter(idle ? LISTS.idle : LISTS.way);
+  const units = list.reduce((t, i) => t + (idle ? onShelf(i) : i.move.qty), 0);
+  const value = idle ? Math.round(list.reduce((t, i) => t + onShelf(i) * i.price, 0)) : 0;
+  $('#days').hidden = !idle;
+  $('.st').classList.toggle('moving', moving || idle);
   $('#filter').hidden = state.tab !== 'buy';
   $('#dir').hidden = !moving;
   for (const x of view.querySelectorAll('[data-from]')) {
@@ -198,14 +226,15 @@ function paintTotals() {
     );
   }
   $('#dir-title').textContent = `Ia din ${STORES[state.from]}, du în ${STORES[1 - state.from]}`;
-  $('#sum-stores').innerHTML = moving
-    ? plural(way.length, 'produs', 'produse')
-    : `<span>MAGNET 1: <b>${a}</b></span> <span>MAGNET 2: <b>${b}</b></span>`;
-  $('#sum-all').textContent = moving
-    ? `De mutat: ${way.reduce((t, i) => t + i.move.qty, 0)} buc.`
-    : `Total: ${a + b} buc.`;
-  $('#orders').hidden = moving;
-  $('#make').textContent = moving ? 'Tipărește lista' : 'Generează comanda';
+  if (moving || idle) {
+    $('#sum-stores').textContent = plural(list.length, 'produs', 'produse');
+    $('#sum-all').textContent = moving ? `De mutat: ${units} buc.` : `${units} buc.${value ? ' · ' + lei(value) : ''}`;
+  } else {
+    $('#sum-stores').innerHTML = `<span>MAGNET 1: <b>${a}</b></span> <span>MAGNET 2: <b>${b}</b></span>`;
+    $('#sum-all').textContent = `Total: ${a + b} buc.`;
+  }
+  $('#orders').hidden = moving || idle;
+  $('#make').innerHTML = moving || idle ? ICON.print + 'Tipărește lista' : ICON.sheet + 'Generează comanda';
 }
 function paintNotes() {
   const d = state.data;
@@ -218,14 +247,15 @@ function render() {
   view.className = 'st';
   $('#tools').hidden = false;
   const tab = (id, label) =>
-    `<button type="button" data-tab="${id}" aria-pressed="${state.tab === id}">${label} (<span></span>)</button>`;
+    `<button type="button" data-tab="${id}" aria-pressed="${state.tab === id}">${ICON[id]}<span>${label}</span><b></b></button>`;
   view.innerHTML = `<div class="st-head">
     <div class="st-info"><p class="muted" id="when"></p><p class="st-sync" id="progress" role="status" hidden></p>
       <dl class="st-kpis"><div><dt>De comandat</dt><dd id="k-buy"></dd></div><div class="bad"><dt>Urgente</dt><dd id="k-urgent"></dd></div><div class="move"><dt>De mutat</dt><dd id="k-move"></dd></div><div class="ok"><dt>Stoc suficient</dt><dd id="k-ok"></dd></div></dl></div>
     <p class="st-warn" id="warn" role="alert" hidden></p>
-    <div class="st-bar"><div class="st-tabs">${tab('buy', 'De comandat')}${tab('move', 'De mutat')}${tab('rest', 'Restul')}</div>
+    <div class="st-bar"><div class="st-tabs">${tab('buy', 'Comandă')}${tab('move', 'Mutări')}${tab('idle', 'Stau demult')}${tab('rest', 'Restul')}</div>
       <div class="st-find"><input id="q" type="search" placeholder="Caută produs" aria-label="Caută produs" value="${esc(state.q)}">
-      <select id="filter" aria-label="Filtru"><option value="">Toate</option><option value="urgent">Urgente</option><option value="m1">MAGNET 1</option><option value="m2">MAGNET 2</option></select></div></div>
+      <select id="filter" aria-label="Filtru"><option value="">Toate</option><option value="urgent">Urgente</option><option value="m1">MAGNET 1</option><option value="m2">MAGNET 2</option></select>
+      <select id="days" aria-label="Fără vânzări de" hidden><option value="180">180+ zile</option><option value="90">90+ zile</option></select></div></div>
     <div id="dir" hidden><div class="st-dir"><button type="button" data-from="0">M1 → M2<small></small></button><button type="button" data-from="1">M2 → M1<small></small></button></div>
       <h2 id="dir-title" aria-live="polite"></h2><p class="muted">Stocul acum → după mutare</p></div>
   </div>
@@ -269,8 +299,15 @@ function render() {
     state.shown = PAGE;
     paintList();
   });
+  $('#days').value = String(state.days);
+  $('#days').addEventListener('change', (e) => {
+    state.days = Number(e.target.value);
+    state.shown = PAGE;
+    paintTotals();
+    paintList();
+  });
   $('#orders').addEventListener('click', showOrders);
-  $('#make').addEventListener('click', () => (state.tab === 'move' ? printMoves() : makeOrder()));
+  $('#make').addEventListener('click', () => (['move', 'idle'].includes(state.tab) ? printList() : makeOrder()));
   const list = $('#list');
   const itemOf = (el) => state.data.items.find((i) => i.id === el.closest('[data-id]')?.dataset.id);
   list.addEventListener('click', (e) => {
@@ -308,7 +345,7 @@ function render() {
 }
 function refreshRow(i) {
   const row = [...view.querySelectorAll('.st-row, .st-mv')].find((r) => r.dataset.id === i.id);
-  if (row) row.outerHTML = state.tab === 'move' ? moveHtml(i) : rowHtml(i);
+  if (row) row.outerHTML = htmlOf()(i);
   paintTotals();
 }
 
@@ -428,18 +465,29 @@ function showOrder(o) {
   $('#print').addEventListener('click', () => window.print());
   window.scrollTo(0, 0);
 }
-// The list for the person who carries the goods: one direction, with a box to tick.
-function printMoves() {
+// Printed lists: the transfers in one direction (with boxes to tick) or the goods that do not sell.
+function printList() {
   state.q = '';
+  const idle = state.tab === 'idle';
   const list = visible();
-  if (!list.length) return notify(EMPTY.move, { error: true });
-  const total = list.reduce((t, i) => t + i.move.qty, 0);
+  if (!list.length) return notify(EMPTY[state.tab], { error: true });
+  const total = list.reduce((t, i) => t + (idle ? onShelf(i) : i.move.qty), 0);
+  const value = idle ? Math.round(list.reduce((t, i) => t + onShelf(i) * i.price, 0)) : 0;
+  const title = idle
+    ? `Nevândute de peste ${state.days} de zile`
+    : `De mutat: ${STORES[state.from]} → ${STORES[1 - state.from]}`;
+  const head = idle ? ['Produs', 'M1', 'M2', 'Preț', 'Ultima vânzare'] : ['Produs', 'Bucăți', 'Luat', 'Primit'];
+  const cells = (i) =>
+    idle
+      ? [shelf(i, 0), shelf(i, 1), i.price ? lei(i.price) : '—', i.last ? fmtDate(i.last) : 'necunoscută']
+      : [i.move.qty, '☐', '☐'];
+  const rows = list.map((i) => `<tr>${[i.name, ...cells(i)].map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`);
   $('#tools').hidden = true;
   view.className = 'st st-doc';
   view.innerHTML = `<div class="st-docbar"><button type="button" class="st-ghost" id="back">Înapoi la listă</button><button type="button" class="team-primary" id="print">Tipărește / PDF</button></div>
-    <article class="st-paper"><h1>De mutat: ${STORES[state.from]} → ${STORES[1 - state.from]}</h1><p>Data: ${esc(fmtDate(state.data.today))} · Stoc din ${esc(when(state.data.stock_at))}</p>
-    <table><thead><tr><th>Produs</th><th>Bucăți</th><th>Luat</th><th>Primit</th></tr></thead><tbody>${list.map((i) => `<tr><td>${esc(i.name)}</td><td><b>${i.move.qty}</b></td><td>☐</td><td>☐</td></tr>`).join('')}
-    <tr class="total"><td>TOTAL</td><td>${total}</td><td></td><td></td></tr></tbody></table></article>`;
+    <article class="st-paper"><h1>${esc(title)}</h1><p>Data: ${esc(fmtDate(state.data.today))} · Stoc din ${esc(when(state.data.stock_at))}</p>
+    <table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>
+    <p class="st-dest"><b>TOTAL: ${plural(list.length, 'produs', 'produse')}, ${pieces(total)}${value ? ', ' + esc(lei(value)) + ' la preț de vânzare' : ''}</b></p></article>`;
   $('#back').addEventListener('click', () => load());
   $('#print').addEventListener('click', () => window.print());
   window.scrollTo(0, 0);
