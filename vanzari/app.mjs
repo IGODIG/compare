@@ -33,6 +33,7 @@ const state = {
   loading: false,
   drawn: false,
   chart: null,
+  chartSize: null,
   openReceipt: null,
   error: '',
   timer: null,
@@ -288,8 +289,10 @@ function render() {
   if (state.tab === 'taxes' && $('#taxes-frame')?.dataset.tab === state.tab) return;
   const view = $('#view');
   if (state.tab === 'today') {
+    const scrolled = $('.feed')?.scrollTop || 0;
     view.innerHTML = renderToday();
     afterTodayRender();
+    if (scrolled) $('.feed').scrollTop = scrolled;
   } else if (state.tab === 'plan') view.innerHTML = renderPlan();
   else if (state.tab === 'settings') {
     view.innerHTML = renderSettings();
@@ -345,7 +348,28 @@ function animateCounts() {
     requestAnimationFrame(step);
   });
 }
+// One screen without scrolling: the same condition as in styles.css ("one screen").
+const oneScreen = matchMedia('(min-width: 1200px) and (min-height: 740px)');
+function fitDayChart() {
+  const svg = $('#day-chart');
+  if (!svg) return;
+  const size = oneScreen.matches ? [Math.round(svg.clientWidth), Math.round(svg.clientHeight)] : null;
+  if (size && (size[0] < 200 || size[1] < 100)) return;
+  if (String(size) === String(state.chartSize || null)) return;
+  state.chartSize = size;
+  svg.closest('.card').outerHTML = renderDayChart(todayModel());
+}
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (state.tab !== 'today' || !$('#day-chart')) return;
+    fitDayChart();
+    bindChartCursor();
+  }, 150);
+});
 function afterTodayRender() {
+  fitDayChart();
   animateCounts();
   const ring = document.querySelector('[data-ring]');
   if (ring && !state.drawn)
@@ -405,7 +429,7 @@ async function mountSales(view) {
   view.replaceChildren(salesHost);
   if (!salesViews) {
     salesHost.innerHTML = '<p class="muted">Se încarcă dashboardul…</p>';
-    const views = await import('../src/team-views.mjs?v=03dbb58228');
+    const views = await import('../src/team-views.mjs?v=992cb96288');
     await views.styles;
     salesViews = views.install({
       main: salesHost,
@@ -743,15 +767,15 @@ function renderToday() {
   const err = state.error ? `<div class="notice">⚠ ${esc(state.error)} Afișez ultimele date primite.</div>` : '';
   return (
     err +
-    `<div class="grid-today"><div class="col">${hero}${chart}${stores}</div><div class="col">${renderEstimates(m)}${goal}${feed}</div></div>`
+    `<div class="grid-today"><div class="col c1">${hero}${chart}</div><div class="col c2">${renderEstimates(m)}</div><div class="col c3">${goal}${stores}${feed}</div></div>`
   );
 }
 
 function renderDayChart(m) {
   if (!m.steps.length) return '';
-  const W = 640,
-    H = 220,
-    L = 44,
+  // On a wide screen the drawing gets the real size of its card (fitDayChart), so it fills it and the text keeps its size.
+  const [W, H] = state.chartSize || [640, 220];
+  const L = 44,
     R = 10,
     T = 12,
     B = 26;

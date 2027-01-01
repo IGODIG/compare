@@ -527,10 +527,16 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     if (dashboardChartMode === 'week') data = data.slice(-26);
     if (dashboardChartMode === 'month') data = data.slice(-24);
     // Phones get a narrower drawing so text stays readable without sideways scrolling.
+    // Wide screens: drawn at its real size, as tall as the free space, so the whole tab fits on one screen.
     const narrow = window.innerWidth < 640,
+      wide = window.innerWidth >= 1200,
       max = Math.max(1, ...data.map((x) => Math.max(0, x.value))),
-      W = narrow ? 400 : 900,
-      H = narrow ? 250 : 270,
+      W = narrow
+        ? 400
+        : wide
+          ? Math.max(900, document.querySelector('#dash-view-content')?.clientWidth - 34 || 0)
+          : 900,
+      H = narrow ? 250 : wide ? Math.min(560, Math.max(220, window.innerHeight - 622)) : 270,
       L = narrow ? 6 : 42,
       R = narrow ? 6 : 18,
       T = narrow ? 30 : 30,
@@ -639,7 +645,9 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
           '</b>' +
           (data.length > 1 ? ' · cea mai bună: <b>' + esc(best.label) + '</b>, ' + dashboardMoney(best.value) : '')
         : '') +
-      '</p><p class="range-past" id="range-past"></p><p class="analytics-note">' +
+      '</p><p class="range-past" id="range-past"></p><p class="analytics-note' +
+      (dashboardChartMode === 'hour' || dashboardChartMode === 'period' ? '' : ' basic') +
+      '">' +
       note +
       (dashboardChartMode === 'day' ? ' Atinge o bară ca să vezi ziua.' : '') +
       '</p></div><div class="analytics-switch">' +
@@ -1817,7 +1825,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       setTimeout(dashboardRangePastYears, 0);
       out.innerHTML =
         dashboardChartMarkup(rows) +
-        '<div class="dashboard-insight-grid one"><article class="dashboard-panel"><span class="category-kicker">ALERTĂ</span><p>' +
+        '<div class="dashboard-insight-grid one"><article class="dashboard-panel alert-row"><span class="category-kicker">ALERTĂ</span><p>' +
         alert +
         '</p></article></div>';
     } else if (dashboardView === 'goals') {
@@ -1952,7 +1960,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       today +
       '"></label><label>Magazin<select id="dash-store"><option value="all">Toate</option></select></label><label>Angajat<select id="dash-employee"><option value="all">Toți</option></select></label><label>Produs<input id="dash-product" type="search" placeholder="Caută produs"></label><button type="button" id="sales-refresh">Actualizează</button></div></section><section id="dash-kpis" class="dashboard-summary"></section><nav class="dashboard-tabs" aria-label="Secțiuni dashboard">' +
       [
-        ['overview', 'Overview'],
+        ['overview', 'Privire generală'],
         ['stores', 'Magazine'],
         ['products', 'Produse'],
         ['employees', 'Angajați'],
