@@ -284,7 +284,20 @@ const markSelected = () => {
     row.setAttribute('aria-pressed', String(on));
   });
 };
+// The open ticket sits right under its row, in the tab on the screen (Dispozitive or Verifică statut).
+const ticketDetail = document.querySelector('#ticket-detail');
+const placeDetail = () => {
+  const row = [...document.querySelectorAll('.panel.active .ticket-row[data-ticket-id]')].find(
+    (item) => item.dataset.ticketId === state.selected?.id
+  );
+  ticketDetail.hidden = !row;
+  if (row) row.after(ticketDetail);
+  document.querySelectorAll('.ticket-row[data-ticket-id]').forEach((item) => {
+    item.setAttribute('aria-expanded', String(item === row));
+  });
+};
 const renderList = () => {
+  ticketDetail.remove(); // the lists are rewritten below; the open ticket is put back afterwards
   const lists = [document.querySelector('#ticket-list'), document.querySelector('#device-list')].filter(Boolean);
   if (!state.tickets.length) {
     lists.forEach(
@@ -339,31 +352,32 @@ const renderList = () => {
     list.querySelectorAll('[data-ticket-id]').forEach((button) =>
       button.addEventListener('click', () => {
         const ticket = state.tickets.find((item) => item.id === button.dataset.ticketId);
-        if (ticket) {
-          state.selected = ticket;
-          renderDetail(ticket);
+        if (!ticket) return;
+        if (state.selected?.id === ticket.id && !ticketDetail.hidden) {
+          state.selected = null;
+          placeDetail();
           markSelected();
+          return;
         }
+        state.selected = ticket;
+        renderDetail(ticket);
+        markSelected();
       })
     );
   });
   if (state.selected && !state.tickets.some((item) => item.id === state.selected.id)) {
     state.selected = null;
-    const detail = document.querySelector('#ticket-detail');
-    if (detail) {
-      detail.hidden = true;
-      detail.innerHTML = '';
-    }
+    ticketDetail.innerHTML = '';
   }
+  placeDetail();
   markSelected();
 };
 const renderDetail = (ticket) => {
-  const detail = document.querySelector('#ticket-detail');
-  detail.hidden = false;
+  const detail = ticketDetail;
   detail.innerHTML = `
 <div class="detail-head"><div><p class="kicker">TICKET</p><h3>${esc(ticket.ticketCode)}</h3><p class="form-message">Creat ${esc(fmtDate(ticket.createdAt))} · actualizat ${esc(fmtDate(ticket.updatedAt))}</p></div><span class="status-pill">${esc(ticket.status)}</span></div>
-<div class="detail-grid"><div class="detail-cell"><small>Client</small><b>${esc(ticket.clientName)}</b></div><div class="detail-cell"><small>Telefon</small><b>${esc(ticket.clientPhone)}</b></div><div class="detail-cell"><small>Dispozitiv</small><b>${esc(ticket.brand + ' ' + ticket.model)}</b></div><div class="detail-cell"><small>IMEI</small><b>${esc(ticket.imei)}</b></div><div class="detail-cell"><small>Problemă</small><b>${esc(ticket.issue)}</b></div><div class="detail-cell"><small>Preț aproximativ</small><b>${esc(lei(ticket.priceEstimate))}</b></div></div>
 <div class="detail-actions"><label>Schimbă statutul<select id="detail-status">${stateStatusOptions(ticket.status)}</select></label><button class="primary" id="detail-edit" type="button">Editează</button></div>
+<div class="detail-grid"><div class="detail-cell"><small>Client</small><b>${esc(ticket.clientName)}</b></div><div class="detail-cell"><small>Telefon</small><b>${esc(ticket.clientPhone)}</b></div><div class="detail-cell"><small>Dispozitiv</small><b>${esc(ticket.brand + ' ' + ticket.model)}</b></div><div class="detail-cell"><small>IMEI</small><b>${esc(ticket.imei)}</b></div><div class="detail-cell"><small>Problemă</small><b>${esc(ticket.issue)}</b></div><div class="detail-cell"><small>Preț aproximativ</small><b>${esc(lei(ticket.priceEstimate))}</b></div></div>
 <div class="share-actions"><button data-share="copy">Copiază</button><button data-share="whatsapp">WhatsApp</button><button data-share="viber">Viber</button><button data-share="sms">SMS clientului</button><button data-share="print">Imprimă / PDF</button></div>
 <details class="audit"><summary>Vezi istoricul acțiunilor</summary><div class="audit-list" id="audit-list">Se încarcă…</div></details>`;
   detail.querySelector('#detail-edit').addEventListener('click', () => fillForm(ticket));
@@ -373,6 +387,7 @@ const renderDetail = (ticket) => {
   detail
     .querySelectorAll('[data-share]')
     .forEach((button) => button.addEventListener('click', () => shareTicket(ticket, button.dataset.share)));
+  placeDetail();
   loadAudit(ticket.id);
 };
 const stateStatusOptions = (current) =>
@@ -394,14 +409,18 @@ const changeStatus = async (ticket, status) => {
     state.selected = data.ticket;
     renderDetail(data.ticket);
     await loadTickets();
+    notify('Statut salvat: ' + data.ticket.status);
   } catch (error) {
+    // The list must not keep showing a status that was not saved.
+    const select = ticketDetail.querySelector('#detail-status');
+    if (select) select.value = ticket.status;
     notify(error.message, { error: true });
   }
 };
 const loadAudit = async (id) => {
   const data = await api({ action: 'repairs', mode: 'audit', id }).catch(() => null);
   if (!data) return;
-  const list = document.querySelector('#audit-list');
+  const list = ticketDetail.querySelector('#audit-list');
   if (list)
     list.innerHTML =
       (data.audit || [])
