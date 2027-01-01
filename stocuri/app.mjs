@@ -1,0 +1,492 @@
+// Stocuri & aprovizionare: what to buy for MAGNET 1 and MAGNET 2, what to move between them, and the supplier order.
+// All calculations come from the Worker (worker/stock.js); this page shows them and keeps the manual changes.
+import { esc, secret, apiRequest, ask, notify, fmtDate } from '../assets/js/common.mjs?v=417c1e8e54';
+import { passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
+import { orderXlsx } from './xlsx.mjs?v=49033b39dd';
+
+const $ = (s, root = document) => root.querySelector(s);
+const view = $('#view');
+const KEY = 'magnet-dashboard-key'; // same password as Vânzări
+const DRAFT = 'stock-draft';
+const DRAFT_DAYS = 7;
+const PAGE = 100;
+const MAX = 999;
+const STORES = ['MAGNET 1', 'MAGNET 2'];
+const CLASS = {
+  A: 'se vinde repede (20+ pe lună)',
+  B: 'vânzare stabilă (8–19 pe lună)',
+  C: 'se vinde încet (1–7 pe lună)',
+  R: 'se vinde rar, doar la cerere',
+  D: 'fără vânzări în 180 de zile',
+};
+const state = { data: null, tab: 'buy', q: '', filter: '', shown: PAGE, draft: {}, requestId: '', syncing: false };
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : n % 100 === 0 || n % 100 > 19 ? 'de ' + many : many}`;
+const pieces = (n) => plural(n, 'bucată', 'bucăți');
+const sum = (a) => a[0] + a[1];
+const fold = (s) =>
+  String(s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+const when = (iso) =>
+  iso
+    ? new Date(iso).toLocaleString('ro-RO', {
+        timeZone: 'Europe/Chisinau',
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : 'niciodată';
+const api = (params, body) => apiRequest({ action: 'stock', ...params }, { key: secret.read(KEY), body });
+
+// ---------- manual changes (kept on this device until the order is generated) ----------
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+    state.draft = d && Date.now() - d.at < DRAFT_DAYS * 864e5 ? d.items : {};
+  } catch (_) {
+    state.draft = {};
+  }
+}
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), items: state.draft }));
+  } catch (_) {
+    /* storage blocked: the changes live until the page is closed */
+  }
+}
+const off = (i) => Boolean(state.draft[i.id]?.off);
+const qty = (i) => (off(i) ? [0, 0] : state.draft[i.id]?.qty || i.order);
+const changed = (i) => off(i) || Boolean(state.draft[i.id]?.qty);
+function setDraft(i, value) {
+  if (!value || (!value.off && String(value.qty) === String(i.order))) delete state.draft[i.id];
+  else state.draft[i.id] = value;
+  state.requestId = '';
+  saveDraft();
+}
+
+// ---------- lists ----------
+const inBuy = (i) => sum(i.order) > 0 || changed(i);
+const LISTS = {
+  buy: inBuy,
+  move: (i) => Boolean(i.move),
+  rest: (i) => !inBuy(i) && !i.move,
+};
+const FILTERS = {
+  '': () => true,
+  urgent: (i) => i.urgent,
+  m1: (i) => qty(i)[0] > 0 || i.move?.to === 0,
+  m2: (i) => qty(i)[1] > 0 || i.move?.to === 1,
+};
+const monthly = (i) => i.sold[0][0] + i.sold[1][0];
+function visible() {
+  const words = fold(state.q).split(/\s+/).filter(Boolean);
+  return state.data.items
+    .filter((i) => LISTS[state.tab](i) && (state.tab === 'rest' || FILTERS[state.filter](i)))
+    .filter((i) => words.every((w) => fold(i.name).includes(w)))
+    .sort((a, b) => b.urgent - a.urgent || monthly(b) - monthly(a) || a.name.localeCompare(b.name, 'ro'));
+}
+const totals = () =>
+  state.data.items.reduce(
+    (t, i) => {
+      const q = qty(i);
+      return [t[0] + q[0], t[1] + q[1], t[2] + (sum(q) > 0 ? 1 : 0)];
+    },
+    [0, 0, 0]
+  );
+
+const shelf = (i, k) => i.stock[k] ?? 0;
+function reason(i) {
+  if (off(i)) return 'Exclus din această comandă';
+  const out = [];
+  for (const k of [0, 1]) {
+    const lack = i.need[k] - Math.max(0, shelf(i, k));
+    if (lack > 0) out.push(shelf(i, k) <= 0 ? `raft gol în M${k + 1}` : `lipsesc ${lack} în M${k + 1}`);
+    if (i.on_order[k]) out.push(`${i.on_order[k]} în drum spre M${k + 1}`);
+  }
+  if (!out.length) out.push(sum(i.need) ? 'stoc suficient' : CLASS[i.cls[0] < i.cls[1] ? i.cls[0] : i.cls[1]]);
+  const text = out.join(', ');
+  return text[0].toUpperCase() + text.slice(1);
+}
+const moveText = (i) => `Mută ${i.move.qty} buc. din M${i.move.from + 1} în M${i.move.to + 1}`;
+
+const NO_PIC =
+  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>';
+const pic = (i) =>
+  NO_PIC + (i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '');
+
+function rowHtml(i) {
+  const q = qty(i);
+  const level = (k) =>
+    `<span class="st-n${k ? '' : ' st-l'}"><b class="${shelf(i, k) < i.need[k] ? 'low' : 'fine'}">${shelf(i, k)}</b>/${i.need[k]}</span>`;
+  const input = (k) =>
+    `<span class="st-n${k ? '' : ' st-l'}"><input class="st-q" data-k="${k}" type="text" inputmode="numeric" maxlength="3" value="${q[k]}" aria-label="Comandă ${STORES[k]}: ${esc(i.name)}"${off(i) ? ' disabled' : ''}></span>`;
+  return `<li class="st-row${off(i) ? ' off' : ''}" data-id="${esc(i.id)}">
+    <button type="button" class="st-pic" data-open aria-label="Detalii: ${esc(i.name)}">${pic(i)}</button>
+    <div class="st-name"><button type="button" data-open>${esc(i.name)}</button>${i.urgent && !off(i) ? '<em class="st-tag">Urgent</em>' : ''}${i.fresh ? '<em class="st-tag new">Nou</em>' : ''}
+      ${i.move ? `<span class="st-move">${esc(moveText(i))}</span>` : ''}<span class="st-why">${esc(reason(i))}</span></div>
+    <span class="st-n st-wide st-l">${monthly(i)}</span><span class="st-n st-wide">${i.sold[0][1] + i.sold[1][1]}</span>
+    ${level(0)}${level(1)}${input(0)}${input(1)}
+    <b class="st-n st-l st-sum">${sum(q)}</b>
+    <span class="st-acts st-wide st-l"><button type="button" data-auto${changed(i) && !off(i) ? '' : ' hidden'}>Automat</button><button type="button" data-off>${off(i) ? 'Pune înapoi' : 'Exclude'}</button></span>
+  </li>`;
+}
+const EMPTY = {
+  buy: 'Nu este nimic de comandat.',
+  move: 'Nu este nimic de mutat între magazine.',
+  rest: 'Nu sunt alte produse.',
+};
+function paintList() {
+  const list = visible();
+  $('#list').innerHTML = list.length
+    ? list.slice(0, state.shown).map(rowHtml).join('') +
+      (list.length > state.shown
+        ? `<li class="st-more"><button type="button" id="more">Arată încă ${Math.min(PAGE, list.length - state.shown)} din ${list.length - state.shown}</button></li>`
+        : '')
+    : `<li class="st-empty">${state.q || state.filter ? 'Niciun produs nu se potrivește căutării.' : EMPTY[state.tab]}</li>`;
+}
+function paintTotals() {
+  const [a, b, products] = totals();
+  const count = (f) => state.data.items.filter(f).length;
+  const counts = { buy: count(LISTS.buy), move: count(LISTS.move), rest: count(LISTS.rest) };
+  for (const t of view.querySelectorAll('[data-tab]')) $('span', t).textContent = counts[t.dataset.tab];
+  $('#k-buy').textContent = counts.buy;
+  $('#k-urgent').textContent = count((i) => i.urgent && !off(i));
+  $('#k-move').textContent = counts.move;
+  $('#k-ok').textContent = count((i) => sum(i.need) > 0 && !inBuy(i) && !i.move);
+  $('#sum-stores').innerHTML = `<span>MAGNET 1: <b>${a}</b></span> <span>MAGNET 2: <b>${b}</b></span>`;
+  $('#sum-all').textContent = `Total: ${a + b} buc.`;
+  $('#make').dataset.products = products;
+}
+function paintNotes() {
+  const d = state.data;
+  $('#when').textContent = `Stoc: ${when(d.stock_at)} · Vânzări: ${when(d.sales_at)}`;
+  $('#warn').hidden = !d.warnings.length || state.syncing;
+  $('#warn').textContent = d.warnings.join(' ');
+}
+
+function render() {
+  view.className = 'st';
+  $('#tools').hidden = false;
+  const tab = (id, label) =>
+    `<button type="button" data-tab="${id}" aria-pressed="${state.tab === id}">${label} (<span></span>)</button>`;
+  view.innerHTML = `<div class="st-head">
+    <div class="st-info"><p class="muted" id="when"></p><p class="st-sync" id="progress" role="status" hidden></p>
+      <dl class="st-kpis"><div><dt>De comandat</dt><dd id="k-buy"></dd></div><div class="bad"><dt>Urgente</dt><dd id="k-urgent"></dd></div><div class="move"><dt>De mutat</dt><dd id="k-move"></dd></div><div class="ok"><dt>Stoc suficient</dt><dd id="k-ok"></dd></div></dl></div>
+    <p class="st-warn" id="warn" role="alert" hidden></p>
+    <div class="st-bar"><div class="st-tabs">${tab('buy', 'De comandat')}${tab('move', 'De mutat')}${tab('rest', 'Restul')}</div>
+      <div class="st-find"><input id="q" type="search" placeholder="Caută produs" aria-label="Caută produs" value="${esc(state.q)}">
+      <select id="filter" aria-label="Filtru"><option value="">Toate</option><option value="urgent">Urgente</option><option value="m1">MAGNET 1</option><option value="m2">MAGNET 2</option></select></div></div>
+  </div>
+  <div class="st-scroll">
+    <div class="st-cols" aria-hidden="true"><span class="c-name">Produs</span><span class="c-sold st-wide st-l">Vândute</span><span class="c-stock st-l">Stoc / necesar</span><span class="c-order st-l">Comandă</span><span class="c-sum st-l">Total</span><span class="c-acts st-wide st-l"></span>
+      <span class="s1 st-wide st-l">30 zile</span><span class="s2 st-wide">90 zile</span><span class="s3 st-l">M1</span><span class="s4">M2</span><span class="s5 st-l">M1</span><span class="s6">M2</span><span class="s7 st-l">buc.</span><span class="s8 st-wide st-l"></span></div>
+    <ul class="st-list" id="list"></ul>
+  </div>
+  <footer class="st-foot"><div class="st-sums" aria-live="polite"><span id="sum-stores"></span><b id="sum-all"></b></div>
+    <button type="button" class="st-ghost" id="orders">Comenzi anterioare</button><button type="button" class="team-primary" id="make">Generează comanda</button></footer>`;
+  $('#filter').value = state.filter;
+  $('#filter').hidden = state.tab === 'rest';
+  paintNotes();
+  paintTotals();
+  paintList();
+
+  for (const b of view.querySelectorAll('[data-tab]'))
+    b.addEventListener('click', () => {
+      state.tab = b.dataset.tab;
+      state.shown = PAGE;
+      for (const x of view.querySelectorAll('[data-tab]')) x.setAttribute('aria-pressed', String(x === b));
+      $('#filter').hidden = state.tab === 'rest';
+      paintTotals();
+      paintList();
+      $('.st-scroll').scrollTop = 0;
+    });
+  $('#q').addEventListener('input', (e) => {
+    state.q = e.target.value;
+    state.shown = PAGE;
+    paintList();
+  });
+  $('#filter').addEventListener('change', (e) => {
+    state.filter = e.target.value;
+    state.shown = PAGE;
+    paintList();
+  });
+  $('#orders').addEventListener('click', showOrders);
+  $('#make').addEventListener('click', makeOrder);
+  const list = $('#list');
+  const itemOf = (el) => state.data.items.find((i) => i.id === el.closest('[data-id]')?.dataset.id);
+  list.addEventListener('click', (e) => {
+    if (e.target.closest('#more')) {
+      state.shown += PAGE;
+      return paintList();
+    }
+    const i = itemOf(e.target);
+    if (!i) return;
+    if (e.target.closest('[data-open]')) return details(i);
+    if (e.target.closest('[data-auto]')) setDraft(i, null);
+    else if (e.target.closest('[data-off]')) setDraft(i, off(i) ? null : { off: true });
+    else return;
+    refreshRow(i);
+  });
+  list.addEventListener('focusin', (e) => e.target.matches('.st-q') && e.target.select());
+  // Typing only accepts whole numbers; the row is not redrawn, so the cursor stays in place.
+  list.addEventListener('input', (e) => {
+    if (!e.target.matches('.st-q')) return;
+    const clean = e.target.value.replace(/\D/g, '');
+    if (clean !== e.target.value) e.target.value = clean;
+    const i = itemOf(e.target);
+    const q = [...qty(i)];
+    q[Number(e.target.dataset.k)] = Math.min(MAX, Number(clean) || 0);
+    setDraft(i, { qty: q });
+    const row = e.target.closest('.st-row');
+    $('.st-sum', row).textContent = sum(q);
+    $('[data-auto]', row).hidden = !changed(i);
+    paintTotals();
+  });
+  list.addEventListener('focusout', (e) => {
+    if (e.target.matches('.st-q')) e.target.value = qty(itemOf(e.target))[Number(e.target.dataset.k)];
+  });
+  list.addEventListener('error', (e) => e.target.matches?.('img') && e.target.remove(), true);
+}
+function refreshRow(i) {
+  const row = [...view.querySelectorAll('.st-row')].find((r) => r.dataset.id === i.id);
+  if (row) row.outerHTML = rowHtml(i);
+  paintTotals();
+}
+
+// ---------- one product: picture, explanation, manual minimum ----------
+function details(i) {
+  const q = qty(i);
+  const dlg = document.createElement('dialog');
+  dlg.className = 'mg-dialog st-dialog';
+  const r = (label, f) => `<tr><th scope="row">${label}</th><td>${f(0)}</td><td>${f(1)}</td></tr>`;
+  dlg.innerHTML = `<form method="dialog"><div class="st-big">${pic(i)}</div><h2>${esc(i.name)}</h2>
+    <p>${esc(reason(i))}.${i.move ? ` ${esc(moveText(i))}.` : ''}</p>
+    <table><thead><tr><td></td><th scope="col">M1</th><th scope="col">M2</th></tr></thead><tbody>
+      ${r('Vândute în 30 de zile', (k) => i.sold[k][0])}${r('Vândute în 90 de zile', (k) => i.sold[k][1])}${r('Vândute în 180 de zile', (k) => i.sold[k][2])}
+      ${r('Medie pe zi', (k) => i.daily[k].toLocaleString('ro-RO', { maximumFractionDigits: 2 }))}
+      ${r('Stoc curent', (k) => (i.stock[k] === null ? 'fără evidență' : i.stock[k]))}${r('În drum', (k) => i.on_order[k])}
+      ${r('Necesar', (k) => i.need[k])}${r('Comandă', (k) => q[k])}</tbody></table>
+    <p class="st-class">M1: ${CLASS[i.cls[0]]}.<br>M2: ${CLASS[i.cls[1]]}.</p>
+    ${i.stock.some((s) => s < 0) ? '<p class="st-warn">Stoc negativ în CloudShop. Numără produsul pe raft.</p>' : ''}
+    <fieldset><legend>Stoc minim fixat manual (0 = automat)</legend><label>M1<input name="min0" type="text" inputmode="numeric" maxlength="3" value="${i.min[0]}"></label><label>M2<input name="min1" type="text" inputmode="numeric" maxlength="3" value="${i.min[1]}"></label></fieldset>
+    <p class="team-error" role="alert"></p>
+    <div class="mg-dialog-actions"><button value="auto" class="mg-dialog-cancel"${changed(i) && !off(i) ? '' : ' hidden'}>Automat</button><button value="off" class="mg-dialog-cancel">${off(i) ? 'Pune înapoi' : 'Exclude'}</button></div>
+    <div class="mg-dialog-actions"><button value="no" class="mg-dialog-cancel" autofocus>Închide</button><button value="save" type="button" class="mg-dialog-ok">Salvează minimul</button></div></form>`;
+  document.body.appendChild(dlg);
+  $('img', dlg)?.addEventListener('error', (e) => e.target.remove());
+  $('[value=save]', dlg).addEventListener('click', async (e) => {
+    const min = [0, 1].map((k) => $(`[name=min${k}]`, dlg).value.trim());
+    if (!min.every((v) => /^\d{1,3}$/.test(v))) {
+      $('.team-error', dlg).textContent = 'Scrie un număr întreg între 0 și 999.';
+      return;
+    }
+    e.target.disabled = true;
+    try {
+      await api({ do: 'rule' }, { product_id: i.id, min: min.map(Number) });
+      dlg.close('saved');
+      await load();
+      notify('Minimul a fost salvat.');
+    } catch (err) {
+      if (dlg.open) $('.team-error', dlg).textContent = err.message;
+      e.target.disabled = false;
+    }
+  });
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue === 'auto') setDraft(i, null);
+    if (dlg.returnValue === 'off') setDraft(i, off(i) ? null : { off: true });
+    dlg.remove();
+    if (['auto', 'off'].includes(dlg.returnValue)) refreshRow(i);
+  });
+  dlg.showModal();
+}
+
+// ---------- supplier order ----------
+const orderTitle = (o) => `Comandă furnizor MAGNET nr. ${o.id}`;
+function download(o) {
+  const blob = orderXlsx({ title: orderTitle(o), date: fmtDate(o.order_date), ...o });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Comanda-MAGNET-${o.id}-${o.order_date}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function makeOrder() {
+  const [a, b, products] = totals();
+  if (!products) return notify('Nu ai nicio cantitate în comandă.', { error: true });
+  const yes = await ask({
+    title: 'Generezi comanda?',
+    text: `${plural(products, 'produs', 'produse')}, ${pieces(a + b)} în total: ${a} pentru MAGNET 1 și ${b} pentru MAGNET 2.`,
+    ok: 'Generează',
+  });
+  if (!yes) return;
+  const button = $('#make');
+  button.disabled = true;
+  // The same id is sent again after a lost connection, so a retry cannot create a second order.
+  state.requestId ||= crypto.randomUUID();
+  const body = {
+    request_id: state.requestId,
+    lines: state.data.items.filter((i) => sum(qty(i)) > 0).map((i) => ({ product_id: i.id, qty: qty(i) })),
+  };
+  try {
+    let r;
+    try {
+      r = await api({ do: 'order' }, body);
+    } catch (e) {
+      if (e.status !== 409 || e.data?.blocked) throw e;
+      const go = await ask({
+        title: 'Date incomplete sau vechi',
+        text: e.data.warnings.join(' ') + ' Generezi totuși comanda?',
+        ok: 'Generează oricum',
+        danger: true,
+      });
+      if (!go) return;
+      r = await api({ do: 'order' }, { ...body, accept_warnings: true });
+    }
+    state.draft = {};
+    state.requestId = '';
+    saveDraft();
+    state.data = null;
+    showOrder(r.order);
+    download(r.order);
+  } catch (e) {
+    if (!loggedOut(e)) notify(e.message, { error: true });
+  } finally {
+    button.disabled = false;
+  }
+}
+function showOrder(o) {
+  $('#tools').hidden = true;
+  view.className = 'st st-doc';
+  view.innerHTML = `<div class="st-docbar"><button type="button" class="st-ghost" id="back">Înapoi la listă</button><button type="button" class="st-ghost" id="print">Tipărește / PDF</button><button type="button" class="team-primary" id="excel">Descarcă Excel</button></div>
+    <article class="st-paper"><h1>${esc(orderTitle(o))}</h1><p>Data generării: ${esc(fmtDate(o.order_date))}</p>${o.warnings ? `<p class="st-note">Atenție: ${esc(o.warnings)}</p>` : ''}
+    <table><thead><tr><th>Produs</th><th>Total comandat</th><th>MAGNET 1</th><th>MAGNET 2</th></tr></thead><tbody>${o.lines.map((l) => `<tr><td>${esc(l.name)}</td><td>${l.qty1 + l.qty2}</td><td>${l.qty1}</td><td>${l.qty2}</td></tr>`).join('')}
+    <tr class="total"><td>TOTAL</td><td>${o.total1 + o.total2}</td><td>${o.total1}</td><td>${o.total2}</td></tr></tbody></table>
+    <p class="st-dest"><b>TOTAL FURNIZOR: ${o.total1 + o.total2} bucăți</b><b>DESTINAȚIE MAGNET 1: ${o.total1} bucăți</b><b>DESTINAȚIE MAGNET 2: ${o.total2} bucăți</b></p></article>`;
+  $('#back').addEventListener('click', () => load());
+  $('#excel').addEventListener('click', () => download(o));
+  $('#print').addEventListener('click', () => window.print());
+  window.scrollTo(0, 0);
+}
+async function showOrders() {
+  try {
+    const { orders } = await api({ do: 'orders' });
+    $('#tools').hidden = true;
+    view.className = 'st st-doc';
+    view.innerHTML = `<div class="st-docbar"><button type="button" class="st-ghost" id="back">Înapoi la listă</button></div><h1>Comenzi anterioare</h1>
+      <ul class="st-orders">${
+        orders
+          .map(
+            (o) =>
+              `<li><div><b>Nr. ${o.id} · ${esc(fmtDate(o.order_date))}</b><span class="muted">${plural(o.products, 'produs', 'produse')}, ${pieces(o.total1 + o.total2)} (M1: ${o.total1}, M2: ${o.total2})</span><span class="${o.status === 'open' ? 'st-open' : 'st-done'}">${o.status === 'open' ? 'În așteptare' : 'Primită'}</span></div>
+              <button type="button" class="st-ghost" data-see="${o.id}">Deschide</button>${o.status === 'open' ? `<button type="button" class="st-ghost" data-close="${o.id}">Marchează primită</button>` : ''}</li>`
+          )
+          .join('') || '<li class="st-empty">Nu ai generat încă nicio comandă.</li>'
+      }</ul>`;
+    $('#back').addEventListener('click', () => load());
+    for (const b of view.querySelectorAll('[data-see]'))
+      b.addEventListener('click', async () => {
+        try {
+          showOrder((await api({ do: 'orders', id: b.dataset.see })).order);
+        } catch (e) {
+          if (!loggedOut(e)) notify(e.message, { error: true });
+        }
+      });
+    for (const b of view.querySelectorAll('[data-close]'))
+      b.addEventListener('click', async () => {
+        const yes = await ask({
+          title: `Comanda nr. ${b.dataset.close} a fost primită?`,
+          text: 'Produsele ei nu vor mai fi socotite „în drum”.',
+          ok: 'Da, am primit-o',
+        });
+        if (!yes) return;
+        try {
+          await api({ do: 'close' }, { id: Number(b.dataset.close) });
+          showOrders();
+        } catch (e) {
+          if (!loggedOut(e)) notify(e.message, { error: true });
+        }
+      });
+  } catch (e) {
+    if (!loggedOut(e)) notify(e.message, { error: true });
+  }
+}
+
+// ---------- CloudShop refresh, loading, login ----------
+async function sync() {
+  if (state.syncing) return;
+  state.syncing = true;
+  const button = $('#sync');
+  button.disabled = true;
+  button.classList.add('busy');
+  let error = '';
+  try {
+    // One month of sales per step; the first time there are 180 days to bring in.
+    for (let step = 1; step <= 8; step++) {
+      const p = $('#progress');
+      if (p) {
+        p.hidden = false;
+        p.textContent = step === 1 ? 'Se actualizează din CloudShop…' : `Se aduce istoricul vânzărilor… pasul ${step}`;
+      }
+      if ((await api({ do: 'sync' }, {})).complete) break;
+    }
+  } catch (e) {
+    if (loggedOut(e)) return;
+    error = e.message;
+  } finally {
+    state.syncing = false;
+    button.disabled = false;
+    button.classList.remove('busy');
+  }
+  // The list is redrawn only if it is still on the screen (an order may have been opened meanwhile).
+  if ($('#list')) await load({ auto: false });
+  notify(error || 'Stocul este la zi.', { error: Boolean(error) });
+}
+function loggedOut(e) {
+  if (e.status !== 401 && e.status !== 429) return false;
+  secret.forget(KEY);
+  login(e.message);
+  return true;
+}
+function login(error = '') {
+  $('#tools').hidden = true;
+  state.data = null;
+  view.className = 'st-login';
+  passwordLogin(view, {
+    title: 'Stocuri & aprovizionare',
+    what: 'Ce trebuie comandat, câte bucăți și cât merge în fiecare magazin.',
+    error,
+    onSubmit: (password, remember) => {
+      secret.keep(KEY, password, remember);
+      return load();
+    },
+  });
+}
+async function load({ auto = true } = {}) {
+  if (!secret.read(KEY)) return login();
+  try {
+    state.data = await api({});
+  } catch (e) {
+    if (loggedOut(e)) return;
+    $('#tools').hidden = true;
+    view.className = 'st st-doc';
+    view.innerHTML = `<p class="st-warn" role="alert">${esc(e.message)}</p><button type="button" class="st-ghost" id="retry">Încearcă din nou</button>`;
+    $('#retry').addEventListener('click', () => load());
+    return;
+  }
+  render();
+  const old = !state.data.stock_at || Date.now() - Date.parse(state.data.stock_at) > 3600000;
+  if (auto === true && (old || !state.data.complete)) sync();
+}
+
+$('#sync').addEventListener('click', sync);
+$('#logout').addEventListener('click', () => {
+  secret.forget(KEY);
+  login();
+});
+loadDraft();
+load();

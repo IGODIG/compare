@@ -1,5 +1,5 @@
 // MAGNET Worker entry: request router, CloudShop sync (cron), sales dashboard API, salary page and the evening Telegram summary.
-// Feature modules: core.js (shared helpers), z.js (Rapoarte Z), repairs.js, taxes.js.
+// Feature modules: core.js (shared helpers), z.js (Rapoarte Z), repairs.js, taxes.js, stock.js (Stocuri & Aprovizionare).
 import {
   ALLOWED_ORIGIN,
   SALARY_RULES,
@@ -37,6 +37,7 @@ import {
   repairTicketByPublicQuery,
 } from './repairs.js';
 import { handleTaxes, sendTaxReminders } from './taxes.js';
+import { handleStock, syncStock } from './stock.js';
 
 const API_BASE = 'https://connect-api.cloudshop.ru/api/v4';
 
@@ -102,6 +103,12 @@ async function fetchPaged(path, params, token) {
   }
   return all;
 }
+
+// Read-only CloudShop access for the other modules.
+const cloudshopApi = (env) => ({
+  get: (path, params) => cloudshopGet(path, params, env.CLOUDSHOP_API_TOKEN),
+  paged: (path, params) => fetchPaged(path, params, env.CLOUDSHOP_API_TOKEN),
+});
 
 async function fetchStores(token) {
   const payload = await cloudshopGet('/stores', { limit: 1000, offset: 0 }, token);
@@ -867,6 +874,7 @@ async function handle(request, env) {
   if (!internal && url.searchParams.get('action') === 'diagnostics') await loginSucceeded(env, request, 'key');
   if (url.searchParams.get('action') === 'z-admin') return handleZAdmin(request, url, env);
   if (url.searchParams.get('action') === 'taxes') return handleTaxes(request, url, env);
+  if (url.searchParams.get('action') === 'stock') return handleStock(request, url, env, cloudshopApi(env));
   if (url.searchParams.get('action') === 'goals') return handleGoals(request, env);
   if (url.searchParams.get('action') === 'payroll') return handlePayroll(url, env);
   if (url.searchParams.get('action') === 'schedule') return handleSchedule(request, url, env);
@@ -1212,5 +1220,8 @@ export default {
     // The hourly run still re-checks yesterday, so a late receipt is never lost.
     if (mode === 'live' && (localHour < LIVE_FROM_HOUR || localHour >= LIVE_TO_HOUR)) return;
     ctx.waitUntil(syncRecent(env, mode));
+    // Stock and demand for Stocuri & Aprovizionare: once an hour, the last month again at night.
+    if (mode !== 'live' && env.DB && env.CLOUDSHOP_API_TOKEN)
+      ctx.waitUntil(syncStock(env, cloudshopApi(env), { recheckDays: mode === 'month' ? 29 : 3 }).catch(() => {}));
   },
 };
