@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="../assets/css/login.css?v=be4bbb6248">
 <link rel="stylesheet" href="../assets/css/pin.css?v=d88a2c3d19">
 <link rel="stylesheet" href="../assets/css/glass.css?v=589d16427a">
-<link rel="stylesheet" href="./styles.css?v=f38a02c2d9">
+<link rel="stylesheet" href="./styles.css?v=dafcd8c649">
 <script>(()=>{try{const s=localStorage.getItem("magnet-theme");document.documentElement.dataset.theme=s==="light"||s==="dark"?s:"dark";}catch(e){document.documentElement.dataset.theme="dark";}})();</script>
 </head>
 <body class="team glass">
@@ -32,7 +32,10 @@
 <script>(()=>{let r="n";try{const g=k=>localStorage.getItem(k)||sessionStorage.getItem(k);r=g("magnet-dashboard-key")?"a":g("salary-pin")||g("magnet-repair-pin")?"c":"n";}catch(e){}document.body.dataset.role=r;})();</script>
 <main class="ct" id="control">
   <div class="ct-hi"><div><h1 id="ct-hello">Control</h1><p id="ct-date"></p></div><button type="button" class="ct-out" id="ct-out" hidden>Ieși</button></div>
+  <div class="ct-kpis" id="ct-kpis" data-for="a"></div>
   <section class="ct-todo" id="ct-todo" aria-live="polite" aria-labelledby="ct-todo-h"><h2 id="ct-todo-h">De făcut azi</h2></section>
+  <section class="ct-card" id="ct-shifts" data-for="c" aria-labelledby="ct-shifts-h"></section>
+  <section class="ct-card" id="ct-tip" data-for="c" aria-labelledby="ct-tip-h"></section>
   <div class="ct-groups">
     <section class="ct-group" aria-labelledby="g-bani"><h2 id="g-bani">Bani</h2><div class="ct-tiles">
       <a class="ct-tile" href="../vanzari/" data-id="sales" data-for="an"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span><span class="ct-tx"><b>Vânzări</b><small>Azi și rapoarte</small></span></a>
@@ -57,6 +60,6 @@
 <script>
 (()=>{const root=document.documentElement,b=document.getElementById('theme-toggle'),meta=document.querySelector('meta[name="theme-color"]');const paint=()=>{const light=root.dataset.theme==='light';if(b){b.querySelector('.theme-icon').textContent=light?'☾':'☀';b.setAttribute('aria-label',light?'Activează tema întunecată':'Activează tema deschisă');b.title=light?'Tema întunecată':'Tema deschisă';}if(meta)meta.content=light?'#F4F2EE':'#07080A';};paint();b?.addEventListener('click',()=>{const n=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=n;try{localStorage.setItem('magnet-theme',n);}catch(e){}paint();});})();
 </script>
-<script type="module" src="./app.mjs?v=3a019a8550"></script>
+<script type="module" src="./app.mjs?v=a19025c6c2"></script>
 </body>
 </html>

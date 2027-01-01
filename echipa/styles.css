@@ -52,5 +52,48 @@ body[data-role=c] [data-id=z]{order:1}body[data-role=c] [data-id=repair]{order:2
   .ct-group:first-child{grid-column:1/-1}
   .ct-group:first-child .ct-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
   .ct-tile{min-height:72px;padding:12px}
-  body[data-role=c] .ct-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+/* Extra cards: only on a computer, where there is room for them */
+.ct-kpis,.ct-card{display:none}
+@media(min-width:1000px){
+  /* One screen: greeting, then everything else stretches down to the footer */
+  body.glass[data-role=a],body.glass[data-role=c]{display:flex;flex-direction:column;min-height:100dvh}
+  body[data-role=a] .ct,body[data-role=c] .ct{flex:1;width:100%;gap:14px;padding-bottom:6px}
+  body[data-role=a] .ct{grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);grid-template-rows:auto auto 1fr}
+  body[data-role=c] .ct{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr clamp(84px,15vh,150px)}
+  body:is([data-role=a],[data-role=c]) .ct-todo{align-self:stretch;margin:0}
+  .ct-kpis:not(:empty){grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px}
+  .ct-kpis:empty{display:block;grid-column:1/-1}
+  .ct-kpi,.ct-card{box-sizing:border-box;padding:14px 16px;border:1px solid var(--mg-line);border-radius:18px;background:var(--mg-panel)}
+  .ct-kpi{display:grid;gap:6px;align-content:start}
+  .ct-kpi span,.ct-kpi small{color:var(--mut);font-size:13px;font-weight:600}
+  .ct-kpi>b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .ct-kpi .warn{color:var(--warn)}.ct-kpi .ok{color:#34d399}
+  :root[data-theme=light] .ct-kpi .ok{color:#0b7a4b}
+  .ct-bar{display:block;height:8px;border-radius:8px;background:var(--mg-line);overflow:hidden}
+  .ct-bar i{display:block;height:100%;border-radius:8px;background:var(--g-y)}
+  body[data-role=c] .ct-card{display:flex;flex-direction:column;gap:10px}
+  .ct-card h2{margin:0;font-size:17px;line-height:24px}
+  .ct-rows{list-style:none;display:grid;gap:8px;margin:0;padding:0}
+  .ct-rows li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;box-sizing:border-box;padding:8px 14px;border-radius:14px;background:var(--mg-panel-2);font-size:15px}
+  #ct-shifts .ct-rows{flex:1;grid-auto-rows:minmax(50px,1fr);max-height:460px}
+  #ct-shifts .ct-rows li{min-height:0}
+  /* The list breathes when there is room, up to a limit */
+  body:is([data-role=a],[data-role=c]) .ct-todo{display:flex;flex-direction:column}
+  body:is([data-role=a],[data-role=c]) .ct-todo ul{flex:1;display:grid;grid-auto-rows:minmax(54px,76px);align-content:start}
+  body:is([data-role=a],[data-role=c]) .ct-todo li a{height:100%;box-sizing:border-box}
+  .ct-rows li>b{white-space:nowrap}
+  .ct-rows .now{box-shadow:inset 0 0 0 1px var(--g-y)}
+  .ct-tip{flex:1;display:flex;align-items:center;gap:14px}
+  .ct-tip b{font-size:20px;line-height:1.3}
+  .ct-tip p{margin:6px 0 0;color:var(--mut);font-size:15px;line-height:1.45}
+  .ct-card>.ct-go{min-height:44px;text-decoration:none}
+  /* Tools in one even grid: 4 × 2 for the administrator, one row for the consultant */
+  body:is([data-role=a],[data-role=c]) .ct-groups{gap:10px;align-content:stretch;grid-auto-rows:minmax(0,1fr)}
+  body[data-role=a] .ct-groups{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body[data-role=c] .ct-groups{grid-column:1/-1;grid-template-columns:repeat(5,minmax(0,1fr))}
+  body[data-role=c] .ct-groups::before{content:none}
+  body[data-role=a] .ct-group,body[data-role=a] .ct-group .ct-tiles{display:contents}
+  body[data-role=a] .ct-group h2{display:none}
+  body:is([data-role=a],[data-role=c]) .ct-tile{gap:12px;padding:12px 14px}
 }

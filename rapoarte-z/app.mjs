@@ -27,6 +27,7 @@ const state = {
   data: null,
   error: '',
   msg: '',
+  notes: {}, // consultant: message under the form of each store
   // admin filters
   fStore: '',
   fPeriod: '365',
@@ -161,7 +162,11 @@ async function loadConsultant() {
   const pin = secret.read(PIN_KEY);
   if (!pin) return renderPin();
   try {
-    state.data = await apiRequest({ action: 'z', store: state.store }, { pin });
+    // The second store is asked only after the PIN was accepted, so a wrong PIN counts once.
+    const first = await apiRequest({ action: 'z', store: state.store }, { pin });
+    const other = Object.keys(first.stores).filter((k) => k !== state.store);
+    const more = await Promise.all(other.map((k) => apiRequest({ action: 'z', store: k }, { pin })));
+    state.data = { ...first, by: Object.fromEntries([first, ...more].map((d) => [d.store, d.reports])) };
     state.error = '';
     renderConsultant();
   } catch (e) {
@@ -173,17 +178,14 @@ async function loadConsultant() {
     showError(view, e.message, loadConsultant);
   }
 }
-function renderConsultant() {
-  const d = state.data;
-  header(nice(d.me.name), logout(PIN_KEY), 'Introdu raportul Z de azi.');
-  view.classList.add('narrow');
-  const storeName = d.stores[state.store];
-  const todayRows = d.reports.filter((r) => r.report_date === d.today);
-  const next = d.reports.length ? Number(d.reports[0].report_number) + 1 : '';
-  view.innerHTML = `
-  <div class="zr-seg" role="group" aria-label="Magazin">${Object.entries(d.stores)
-    .map(([k, n]) => `<button data-store="${k}" aria-pressed="${k === state.store}">${esc(n)}</button>`)
-    .join('')}</div>
+// One store: today's form and the last entries. On a phone only the chosen store is shown, on a computer both.
+function storeHtml(d, k) {
+  const reports = d.by[k];
+  const note = state.notes[k] || {};
+  const storeName = d.stores[k];
+  const todayRows = reports.filter((r) => r.report_date === d.today);
+  const next = reports.length ? Number(reports[0].report_number) + 1 : '';
+  return `<div class="zr-store" data-on="${k === state.store}">
   <section class="zr-card zr-in zr-hero ${todayRows.length ? 'done' : ''}">
     <span class="kicker">${esc(storeName)} · ${esc(weekday(d.today))} ${esc(fmtDate(d.today))}</span>
     ${
@@ -191,21 +193,21 @@ function renderConsultant() {
         ? `<div class="zr-status ok"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><div><b>Raportul Z de azi e salvat</b><span>${todayRows.map((r) => 'Z ' + esc(r.report_number) + ' · ' + esc(lei(r.amount, 2))).join(' · ')}</span></div></div>`
         : `<div class="zr-status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Raportul Z de azi nu e încă introdus</b><span>Scoate raportul Z la închidere și scrie-l aici.</span></div></div>`
     }
-    <form class="zr-form" id="zform" novalidate>
+    <form class="zr-form" data-form="${k}" novalidate>
       <div class="zr-two">
-        <label>Nr. raport Z<input id="znum" inputmode="numeric" pattern="[0-9]*" placeholder="${esc(next)}" autocomplete="off"></label>
-        <label>Suma (lei)<input id="zsum" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+        <label>Nr. raport Z<input name="number" inputmode="numeric" pattern="[0-9]*" placeholder="${esc(next)}" autocomplete="off"></label>
+        <label>Suma (lei)<input name="amount" inputmode="decimal" placeholder="0" autocomplete="off"></label>
       </div>
-      <button class="zr-btn" type="submit" id="zsave">${todayRows.length ? 'Adaugă încă un raport Z' : 'Salvează raportul Z'}</button>
-      <p class="zr-error" id="zerr" role="alert">${esc(state.error)}</p>
-      ${state.msg ? `<p class="zr-ok">${esc(state.msg)}</p>` : ''}
+      <button class="zr-btn" type="submit">${todayRows.length ? 'Adaugă încă un raport Z' : 'Salvează raportul Z'}</button>
+      <p class="zr-error" role="alert">${esc(note.error || '')}</p>
+      ${note.msg ? `<p class="zr-ok">${esc(note.msg)}</p>` : ''}
     </form>
   </section>
   <section class="zr-card zr-in" style="animation-delay:.08s">
     <div class="zr-head"><h2>Ultimele înregistrări</h2><span class="muted">${esc(storeName)}</span></div>
     ${
-      d.reports.length
-        ? `<ul class="zr-days">${d.reports
+      reports.length
+        ? `<ul class="zr-days">${reports
             .map(
               (r) =>
                 `<li><div class="zr-day"><b>${esc(r.report_date === d.today ? 'Azi' : r.report_date === addDays(d.today, -1) ? 'Ieri' : weekday(r.report_date))}</b><span>${esc(fmtDate(r.report_date).slice(0, 5))}</span></div><div class="zr-dayinfo"><span class="who">Z ${esc(r.report_number)} · ${esc(nice(r.consultant_name))}</span></div><b class="amt">${esc(lei(r.amount, 2))}</b></li>`
@@ -213,39 +215,63 @@ function renderConsultant() {
             .join('')}</ul>`
         : '<p class="muted">Nicio înregistrare în ultimele 3 zile.</p>'
     }
-  </section>`;
+  </section>
+  </div>`;
+}
+function renderConsultant() {
+  const d = state.data;
+  header(nice(d.me.name), logout(PIN_KEY), 'Introdu raportul Z de azi.');
+  view.classList.add('narrow');
+  const typed = drafts();
+  view.innerHTML = `
+  <div class="zr-seg" role="group" aria-label="Magazin">${Object.entries(d.stores)
+    .map(([k, n]) => `<button data-store="${k}" aria-pressed="${k === state.store}">${esc(n)}</button>`)
+    .join('')}</div>
+  ${Object.keys(d.stores)
+    .map((k) => storeHtml(d, k))
+    .join('')}`;
   view.querySelectorAll('[data-store]').forEach((b) =>
     b.addEventListener('click', () => {
       state.store = b.dataset.store;
       localStorage.setItem('z-store', state.store);
-      state.msg = state.error = '';
-      loadConsultant();
+      state.notes = {};
+      renderConsultant();
     })
   );
-  $('#zform').addEventListener('submit', saveConsultant);
-  ['#znum', '#zsum'].forEach((x) => $(x).addEventListener('input', () => ($('#zerr').textContent = '')));
+  view.querySelectorAll('[data-form]').forEach((form) => {
+    const old = typed[form.dataset.form];
+    if (old) [form.number.value, form.amount.value] = old;
+    form.addEventListener('submit', saveConsultant);
+    form.addEventListener('input', () => (form.querySelector('.zr-error').textContent = ''));
+  });
 }
+// What is already typed stays when the page is drawn again (the other store was saved, a tab was changed).
+const drafts = () =>
+  Object.fromEntries(
+    [...view.querySelectorAll('[data-form]')].map((f) => [f.dataset.form, [f.number.value, f.amount.value]])
+  );
 async function saveConsultant(e) {
   e.preventDefault();
-  const number = $('#znum').value.trim(),
-    amount = $('#zsum').value.replace(/\s/g, '').trim();
-  const err = $('#zerr');
+  const form = e.currentTarget,
+    store = form.dataset.form,
+    err = form.querySelector('.zr-error');
+  const number = form.number.value.trim(),
+    amount = form.amount.value.replace(/\s/g, '').trim();
   if (!/^\d+$/.test(number)) return (err.textContent = 'Scrie numărul raportului Z (doar cifre).');
   if (!/^\d+([.,]\d{1,2})?$/.test(amount)) return (err.textContent = 'Scrie suma din raport, de ex. 1850 sau 1850,50.');
   const sure = await ask({
     title: 'Salvezi raportul Z?',
-    text: `${state.data.stores[state.store]} · Z nr. ${number} · ${amount} lei`,
+    text: `${state.data.stores[store]} · Z nr. ${number} · ${amount} lei`,
     ok: 'Salvează',
   });
   if (!sure) return;
-  $('#zsave').disabled = true;
+  form.querySelector('.zr-btn').disabled = true;
   try {
-    await apiRequest({ action: 'z' }, { pin: secret.read(PIN_KEY), body: { store: state.store, number, amount } });
-    state.msg = `Salvat: Z ${number} · ${amount} lei.`;
-    state.error = '';
+    await apiRequest({ action: 'z' }, { pin: secret.read(PIN_KEY), body: { store, number, amount } });
+    state.notes = { [store]: { msg: `Salvat: Z ${number} · ${amount} lei.` } };
+    form.reset();
   } catch (ex) {
-    state.msg = '';
-    state.error = ex.message;
+    state.notes = { [store]: { error: ex.message } };
   }
   loadConsultant();
 }

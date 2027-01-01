@@ -183,6 +183,51 @@ test('access: no PIN, wrong PIN, an administrator PIN or a wrong password do not
   assert.equal((await ok.json()).role, 'consultant');
 });
 
+test('administrator cards: sales of today and of the month with returns, goal, yesterday’s Z', async () => {
+  const { env, DB, sale, z } = await setup();
+  sale(TODAY, 's1');
+  sale(TODAY, 's1');
+  sale('2027-01-05', 's1');
+  sale('2027-01-05', 's2');
+  sale('2026-12-31', 's1');
+  DB.raw.exec(
+    `INSERT INTO sales_documents (document_id, document_date, document_time, store_id, total, is_return) VALUES ('ret','${TODAY}','13:00','s1',4,1)`
+  );
+  z('2027-01-05', 's1');
+  let r = await ask(env, { admin: true });
+  assert.deepEqual(r.sales, {
+    stores: [
+      { store: 'MAGNET 1', net: 16, receipts: 2 },
+      { store: 'MAGNET 2', net: 0, receipts: 0 },
+    ],
+    month: 36,
+    goal: 0,
+  });
+  assert.deepEqual(r.zYesterday, { total: 2, missing: ['MAGNET 2'] });
+  DB.raw.exec(
+    "CREATE TABLE sales_goals (period TEXT PRIMARY KEY, amount REAL); INSERT INTO sales_goals VALUES ('default@MAGNET 1',100),('2027-01@MAGNET 1',90),('default@MAGNET 2',50),('2026-12@MAGNET 2',70)"
+  );
+  r = await ask(env, { admin: true });
+  assert.equal(r.sales.goal, 140);
+});
+
+test('consultant cards: her next shifts over the month end, tips, and no sales figures', async () => {
+  const { env, day, sale } = await setup();
+  day('2027-01-05', 'M', 'D');
+  day(TODAY, 'D', 'M');
+  day('2027-01-31', 'M', 'D');
+  day('2027-02-01', 'D', 'M');
+  sale(TODAY, 's2');
+  const r = await ask(env, { pin: '1234' });
+  assert.deepEqual(r.shifts, [
+    { date: TODAY, store: 'MAGNET 2' },
+    { date: '2027-01-31', store: 'MAGNET 1' },
+    { date: '2027-02-01', store: 'MAGNET 2' },
+  ]);
+  assert.ok(r.tips.length <= 3 && r.tips.every((t) => Object.keys(t).join() === 'titlu,sfat'));
+  assert.ok(!('sales' in r) && !('zYesterday' in r));
+});
+
 test('Romanian numbers', () => {
   assert.deepEqual(
     [1, 2, 19, 20, 101, 120].map((n) => count(n, 'zi', 'zile')),

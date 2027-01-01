@@ -271,3 +271,22 @@ body{background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),ra
   html:not(.embed) .wrap:has(>.hero) .parts{grid-template-columns:1fr 1fr}
 }
 @media (min-width:1100px){html:not(.embed) .wrap:has(>.hero) .today-card{align-content:start}}
+.fill-rows{display:none}
+@media (min-width:1100px){
+  html:not(.embed) .fill-rows{list-style:none;display:grid;gap:8px;margin:12px 0;padding:0}
+  .fill-rows li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;box-sizing:border-box;padding:8px 14px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line)}
+  .fill-rows li>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .fill-rows span b,.fill-rows small{display:block}
+  .fill-rows small{margin-top:2px;font-size:13px;color:var(--muted)}
+  .hero .fill-rows li>b{color:var(--yellow)}
+  /* The month of the team uses the whole width */
+  html:not(.embed) .wrap:has(>.hero) .team{width:100%;table-layout:fixed}
+  html:not(.embed) .wrap:has(>.hero) .team tr>:first-child{width:36px;min-width:36px}
+  html:not(.embed) .wrap:has(>.hero) .team .gap{width:3px}
+  html:not(.embed) .today-card:has(.fill-rows)>p.muted{display:none}
+  /* Many shifts: the list scrolls inside, so the three cards stay level */
+  html:not(.embed) .wrap:has(>.hero) .how-list{max-height:168px;overflow:auto;scrollbar-width:thin;scrollbar-color:#3a3d44 transparent;padding-right:4px}
+  html:not(.embed) .wrap:has(>.hero) .team td{height:36px}
+  /* The calendar keeps its height, so the three cards stay level */
+  html:not(.embed) .wrap:has(>.hero) :is(.cal-day,.cal-empty){aspect-ratio:auto;height:56px}
+}

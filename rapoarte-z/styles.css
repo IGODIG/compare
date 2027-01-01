@@ -70,6 +70,7 @@
 .zr-out:hover{border-color:var(--mg-down);color:var(--mg-down)}
 @media (max-width:420px){.zr-hello{display:none}}
 /* consultant */
+.zr-store[data-on=false]{display:none}
 .zr-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:12px;border-radius:16px;background:var(--mg-panel);border:1px solid var(--mg-line)}
 .zr-seg button{min-height:44px;border:0;border-radius:12px;background:none;color:var(--mg-muted);font:inherit;font-weight:800;font-size:15px;cursor:pointer;transition:background .2s,color .2s}
 .zr-seg button[aria-pressed=true]{background:var(--mg-yellow);color:#111}
@@ -158,9 +159,15 @@
 }
 /* consultant: the form on the left, the last days on the right */
 @media (min-width:860px){
-  .zr.narrow:not(:has(.mg-login-page)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;max-width:none}
-  .zr.narrow>.zr-seg{grid-column:1/-1;max-width:440px;width:100%;margin:0}
-  .zr.narrow>.zr-card{margin:0}
+  .zr.narrow:not(:has(.mg-login-page)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch;max-width:none;min-height:calc(100dvh - 160px)}
+  .zr.narrow>.zr-seg{display:none}
+  .zr.narrow .zr-store[data-on]{display:grid;grid-template-rows:auto 1fr;gap:14px}
+  .zr-store .zr-card{margin:0;padding:20px}
+  .zr-store .zr-form{gap:16px}
+  .zr-store :is(input,.zr-btn){min-height:54px}
+  .zr-store .zr-status{padding:16px}
+  .zr-store .zr-card:last-child{display:flex;flex-direction:column}
+  .zr-store .zr-days{flex:1;grid-auto-rows:minmax(58px,92px);align-content:start}
 }
 /* administrator */
 @media (min-width:1200px){

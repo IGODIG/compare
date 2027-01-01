@@ -289,7 +289,7 @@ async function askAI(env, system, user) {
 }
 
 // ---------- the list ----------
-async function tipsFor(db, key, today) {
+export async function tipsFor(db, key, today) {
   // Facts are computed once a day per store, or again after a stock refresh.
   const sync = await getSetting(db, 'stock_sync', {});
   const stamp = today + '|' + (sync.stock_at ? dateInZone(sync.stock_at) : '');

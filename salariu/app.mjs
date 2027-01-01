@@ -8,7 +8,7 @@ import {
   showError,
 } from '../assets/js/common.mjs?v=47af0e0004';
 import { pinLogin } from '../assets/js/login.mjs?v=2f1ac593d7';
-import { storeHours } from '../assets/js/store-hours.mjs?v=f1f4f81c1e';
+import { shiftHours, storeHours } from '../assets/js/store-hours.mjs?v=f1f4f81c1e';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = BASE_API + '?action=salary';
@@ -60,14 +60,6 @@ function levelOf(net, levels) {
 const dayLabel = (iso, opts) =>
   new Intl.DateTimeFormat('ro-MD', { timeZone: 'UTC', ...opts }).format(new Date(iso + 'T12:00:00Z'));
 
-// Working hours per store (Chisinau time). MAGNET 2: 10-19 every open day.
-// MAGNET 1: Tue-Fri 9-17; Sat, Sun, Mon 9-15.
-function shiftHours(store, date) {
-  const dow = new Date(date + 'T12:00:00Z').getUTCDay();
-  if (store === 'MAGNET 2') return [10, 19];
-  if (store === 'MAGNET 1') return dow >= 2 && dow <= 5 ? [9, 17] : [9, 15];
-  return null;
-}
 const hhmm = (h) => String(h).padStart(2, '0') + ':00';
 const chisinauHour = () =>
   Number(
@@ -136,6 +128,29 @@ function nextMonthCard(d, person) {
   if (!d.nextSchedule?.length) return '';
   const n = person ? d.nextSchedule.filter((e) => e.code === person).length : null;
   return `<section class="card"><div class="row-head"><h2>Graficul pentru ${esc(dayLabel(d.nextMonth + '-15', { month: 'long' }))}</h2>${n != null ? `<span class="muted">${n} ${n === 1 ? 'tură' : 'ture'} ale tale</span>` : ''}</div>${teamTable(d, d.nextMonth, d.nextSchedule, person)}</section>`;
+}
+// Computer only: what fills the salary card and the card of a free day.
+const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const fillRow = (title, note, value) =>
+  `<li><span><b>${esc(title)}</b><small>${esc(note)}</small></span><b>${esc(value)}</b></li>`;
+function upcoming(d, person, max = 5) {
+  const list = [...(d.schedule || []), ...(d.nextSchedule || [])]
+    .filter((e) => e.code === person && e.date > d.today)
+    .slice(0, max);
+  if (!list.length) return '';
+  return `<ul class="fill-rows">${list
+    .map((e) => {
+      const h = shiftHours(e.store, e.date);
+      const day = capital(dayLabel(e.date, { weekday: 'long', day: 'numeric', month: 'long' }));
+      return fillRow(day, e.store, h ? hhmm(h[0]) + '–' + hhmm(h[1]) : '');
+    })
+    .join('')}</ul>`;
+}
+function lastMonthRows(d) {
+  const m = d.lastMonth;
+  if (!m) return '';
+  const name = dayLabel(m.month + '-15', { month: 'long' });
+  return `<ul class="fill-rows">${fillRow('Luna trecută', `${name} · ${m.shifts} ${m.shifts === 1 ? 'tură' : 'ture'}`, lei(m.total))}${fillRow('Cea mai bună tură', dayLabel(m.best.date, { day: 'numeric', month: 'long' }), lei(m.best.pay))}</ul>`;
 }
 function renderLogin(d) {
   teamUser();
@@ -311,6 +326,7 @@ function render() {
         : ''
     }
     ${picked ? `<button type="button" class="back-today" data-day="${esc(t.date)}">${todayShift ? '← Înapoi la azi' : 'Închide'}</button>` : ''}<div class="earn"><span class="earn-ico">${closed || !isToday ? '🎉' : '💸'}</span>${!isToday ? 'În ziua asta ai câștigat' : closed ? 'Azi ai câștigat' : 'Azi câștigi'} <b class="gold">${lei(t.pay)}</b>${t.worked && lvl ? ` <span class="muted">(inclusiv bonus ${lei(t.bonus)})</span>` : ''}</div>
+    ${isToday ? upcoming(d, state.person, 3) : ''}
   </section>`;
   } else {
     todayHtml = `<section class="card today-card"><div class="row-head"><h2>Azi ești liberă 🌿</h2></div><p class="muted">${
@@ -320,7 +336,7 @@ function render() {
             return h ? hhmm(h[0]) + '–' + hhmm(h[1]) : '';
           })()}.`
         : 'Nu mai ai ture luna aceasta.'
-    }</p></section>`;
+    }</p>${upcoming(d, state.person)}</section>`;
   }
 
   // calendar of my shifts
@@ -388,6 +404,7 @@ function render() {
         <div class="how-total"><span>${paid.length} ${paid.length === 1 ? 'tură' : 'ture'}</span><b>= ${lei(total)}</b></div>
       </details>`;
     })()}
+    ${lastMonthRows(d)}
     <p class="muted plan-line">${future.length ? `Mai ai <b>${future.length}</b> ${future.length === 1 ? 'tură' : 'ture'} în ${esc(monthName)}. Cu cât vinzi mai mult, cu atât câștigi mai mult.` : 'Toate turele lunii sunt încheiate.'}</p>
   </section>
   ${todayHtml}

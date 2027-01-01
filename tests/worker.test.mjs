@@ -96,6 +96,28 @@ test('salary page shows the lock message after 5 wrong PINs', async () => {
   assert.match(body.pinError, /Prea multe încercări/);
 });
 
+test('salary: last month has total, shifts and best shift, only for her and only after the PIN', async () => {
+  const { env, call } = await makeEnv();
+  const get = async (pin) => (await call({ action: 'salary' }, { headers: pin ? { 'X-Staff-Pin': pin } : {} })).json();
+  assert.equal((await get('1234')).lastMonth, null);
+  const first = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Chisinau' }).slice(0, 8) + '01';
+  const before = (n) => new Date(Date.parse(first) - n * 864e5).toISOString().slice(0, 10);
+  env.DB.raw.exec("INSERT INTO stores (store_id, name) VALUES ('s2','MAGNET 2')");
+  const add = env.DB.raw.prepare(
+    "INSERT INTO sales_documents (document_id, document_date, document_time, store_id, employee_name, total) VALUES (?,?,'12:00','s2',?,?)"
+  );
+  add.run('a', before(1), 'MASHA', 1000);
+  add.run('b', before(2), 'MASHA', 3000);
+  add.run('c', before(3), 'ALTCINEVA', 9000);
+  add.run('d', before(40), 'MASHA', 9000);
+  const m = (await get('1234')).lastMonth;
+  assert.equal(m.month, before(1).slice(0, 7));
+  assert.equal(m.shifts, 2);
+  assert.equal(m.best.date, before(2));
+  assert.ok(m.best.pay > 0 && m.total > m.best.pay && m.total < 2 * m.best.pay);
+  assert.ok(!('lastMonth' in (await get())));
+});
+
 test('5 wrong dashboard passwords lock the IP', async () => {
   const { call } = await makeEnv();
   for (let i = 0; i < 4; i++)

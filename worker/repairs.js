@@ -2,6 +2,7 @@
 import {
   SALARY_RULES,
   TIME_ZONE,
+  addDays,
   adminRoles,
   bonusConfig,
   checkStaffPin,
@@ -98,22 +99,38 @@ export async function handleStaffPins(request, env) {
   return json({ staff: names, set: Object.fromEntries(Object.keys(names).map((c) => [c, !!pins[c]])) });
 }
 
-export async function handleSalary(request, env) {
-  if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
-  const today = dateInZone(new Date().toISOString());
-  const from = today.slice(0, 8) + '01';
-  const sellerRows =
-    (
-      await env.DB.prepare(
+// Net sales and receipts per day, store and seller.
+const sellerDays = async (db, from, to) =>
+  (
+    await db
+      .prepare(
         "SELECT d.document_date AS date, COALESCE(st.name, '') AS store, COALESCE(d.employee_name, '') AS employee, " +
           'ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, ' +
           'SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE 1 END) AS receipts ' +
           'FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id ' +
           'WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id, d.employee_name ORDER BY d.document_date'
       )
-        .bind(from, today)
-        .all()
-    ).results || [];
+      .bind(from, to)
+      .all()
+  ).results || [];
+
+// Her previous month, with the same rules as this one: total, shifts and the best shift. null = she did not work.
+async function previousMonth(env, staff, cfg, today, code) {
+  const end = addDays(today.slice(0, 8) + '01', -1),
+    month = end.slice(0, 7);
+  const schedule = await readSchedule(env, month).catch(() => []);
+  const pay = dayPays(await sellerDays(env.DB, month + '-01', end), staff, cfg, today, schedule)[code];
+  const list = Object.entries(pay || {}).map(([k, v]) => ({ date: k.slice(0, 10), pay: v.pay }));
+  if (!list.length) return null;
+  const best = list.reduce((a, b) => (b.pay > a.pay ? b : a));
+  return { month, shifts: list.length, total: Math.round(list.reduce((s, x) => s + x.pay, 0) * 100) / 100, best };
+}
+
+export async function handleSalary(request, env) {
+  if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
+  const today = dateInZone(new Date().toISOString());
+  const from = today.slice(0, 8) + '01';
+  const sellerRows = await sellerDays(env.DB, from, today);
   // Store day totals (all sellers together).
   const totals = new Map();
   for (const r of sellerRows) {
@@ -188,6 +205,7 @@ export async function handleSalary(request, env) {
     bonusEnabled: cfg.enabled,
     pay,
     updatedAt: updated?.at || null,
+    lastMonth: await previousMonth(env, staff, cfg, today, code).catch(() => null),
     stores: myStores,
   });
 }

@@ -1,10 +1,13 @@
 // Control: "De făcut azi" for the person who is logged in. Only reads; every item leads to the page where it is done.
 //   ?action=control  GET → { role, name, today, todo: [{ id, title, note, bad }], failed: [module names] }
+//     administrator also: sales { stores: [{ store, net, receipts }], month, goal }, zYesterday { total, missing: [store] }
+//     consultant also: shifts [{ date, store }], tips [{ titlu, sfat }] — no sales figures
 // Administrator: dashboard password, already checked by the router. Consultant: PIN.
 import { addDays, checkStaffPin, dateInZone, json, lockedMessage, readSchedule, staffConfig } from './core.js';
 import { ensureRepairTables } from './repairs.js';
 import { stockTodo } from './stock.js';
 import { ensureTaxTables } from './taxes.js';
+import { tipsFor } from './tips.js';
 import { Z_STORES, ensureZTables, zMissingStores } from './z.js';
 
 const Z_DAYS = 7; // how far back a missing Z report is searched
@@ -127,6 +130,69 @@ async function repairs({ DB: db }, now) {
   return out;
 }
 
+// Sales of today per store and of the month, next to the month goal.
+async function sales({ DB: db }, today) {
+  const month = today.slice(0, 7);
+  const list = await rows(
+    db,
+    'SELECT s.name AS store, SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END) AS month, ' +
+      'SUM(CASE WHEN d.document_date <> ?1 THEN 0 WHEN d.is_return = 1 THEN -d.total ELSE d.total END) AS net, ' +
+      'SUM(CASE WHEN d.document_date = ?1 AND d.is_return = 0 THEN 1 ELSE 0 END) AS receipts ' +
+      'FROM sales_documents d JOIN stores s ON s.store_id = d.store_id WHERE d.document_date >= ?2 AND d.document_date <= ?1 GROUP BY s.name',
+    today,
+    month + '-01'
+  );
+  // Same rule as in Plan: the goal of this month, otherwise the default one. The table appears with the first goal.
+  const goals = Object.fromEntries(
+    (await rows(db, 'SELECT period, amount FROM sales_goals').catch(() => [])).map((g) => [g.period, Number(g.amount)])
+  );
+  const names = Object.values(Z_STORES);
+  const round = (v) => Math.round(Number(v) || 0);
+  return {
+    stores: names.map((store) => {
+      const r = list.find((x) => x.store === store);
+      return { store, net: round(r?.net), receipts: round(r?.receipts) };
+    }),
+    month: round(list.filter((r) => names.includes(r.store)).reduce((sum, r) => sum + Number(r.month), 0)),
+    goal: names.reduce((sum, s) => sum + (goals[month + '@' + s] ?? goals['default@' + s] ?? 0), 0),
+  };
+}
+
+// Yesterday's Z reports: how many stores worked and which of them have no report.
+async function zYesterday({ DB: db }, today) {
+  await ensureZTables(db);
+  const date = addDays(today, -1);
+  const list = await rows(
+    db,
+    'SELECT s.name AS store, EXISTS (SELECT 1 FROM z_reports z WHERE z.store_id = s.store_id AND z.report_date = ?1) AS done ' +
+      'FROM stores s WHERE s.name IN (?2, ?3) AND EXISTS (SELECT 1 FROM sales_documents d WHERE d.store_id = s.store_id AND d.document_date = ?1) ORDER BY s.name',
+    date,
+    Z_STORES.M1,
+    Z_STORES.M2
+  );
+  return { total: list.length, missing: list.filter((r) => !r.done).map((r) => r.store) };
+}
+
+const SHIFTS = 5;
+async function nextShifts(env, today, code) {
+  const [y, m] = today.split('-').map(Number);
+  const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+  return [...(await readSchedule(env, today.slice(0, 7))), ...(await readSchedule(env, next))]
+    .filter((s) => s.code === code && s.date >= today)
+    .slice(0, SHIFTS)
+    .map(({ date, store }) => ({ date, store }));
+}
+async function dayTips(env, today, store) {
+  const { tips } = await tipsFor(env.DB, store === Z_STORES.M2 ? 'M2' : 'M1', today);
+  return tips.slice(0, 3).map(({ titlu, sfat }) => ({ titlu, sfat }));
+}
+// The extra cards are not critical: without them the list still answers.
+const optional = (promise) =>
+  promise.catch((e) => {
+    console.error('control card', e);
+    return null;
+  });
+
 // One module that fails must not hide the others, and must not look like "nothing to do".
 async function collect(parts) {
   const todo = [],
@@ -153,7 +219,14 @@ export async function handleControl(request, env, { admin = false, now = new Dat
       ['Stocuri', () => stock(env, now)],
       ['Reparații', () => repairs(env, now)],
     ]);
-    return json({ role: 'admin', name: 'Administrator', today, ...r });
+    return json({
+      role: 'admin',
+      name: 'Administrator',
+      today,
+      ...r,
+      sales: await optional(sales(env, today)),
+      zYesterday: await optional(zYesterday(env, today)),
+    });
   }
   const pin = await checkStaffPin(env, request);
   if (pin.locked) return json({ error: lockedMessage(pin.locked) }, 429);
@@ -163,5 +236,7 @@ export async function handleControl(request, env, { admin = false, now = new Dat
     ['Raport Z', () => todayZ(env, today, pin.code)],
     ['Reparații', () => repairs(env, now)],
   ]);
-  return json({ role: 'consultant', name: me?.name || pin.code, today, ...r });
+  const shifts = (await optional(nextShifts(env, today, pin.code))) || [];
+  const tips = (await optional(dayTips(env, today, shifts[0]?.store))) || [];
+  return json({ role: 'consultant', name: me?.name || pin.code, today, ...r, shifts, tips });
 }
