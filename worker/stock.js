@@ -389,6 +389,29 @@ async function analysis(db, now = new Date()) {
   return { today, items, config, state, warnings, activeDays, complete: isComplete(state, today) };
 }
 
+// For Control: how many important products must be ordered ("Importante" in the page) and how many are urgent.
+// The full analysis runs only when the stock, the sales, an order or a manual minimum changed since the last time.
+export async function stockTodo(db, now = new Date()) {
+  await ensureStockTables(db);
+  const state = await getSetting(db, SYNC_KEY, {});
+  if (!state.stock_at) return { order: 0, urgent: 0 };
+  const v = await db
+    .prepare(
+      "SELECT (SELECT COUNT(*) || '/' || COALESCE(MAX(id), 0) FROM stock_orders WHERE status = 'open') AS orders, (SELECT COUNT(*) || '/' || COALESCE(MAX(updated_at), '') FROM stock_rules) AS rules"
+    )
+    .first();
+  const key = [dateInZone(now.toISOString()), state.stock_at, v.orders, v.rules].join('|');
+  const saved = await getSetting(db, 'stock_todo', null);
+  if (saved?.key === key) return saved;
+  const { items } = await analysis(db, now);
+  const list = items.filter(
+    (i) => i.order[0] + i.order[1] > 0 && (i.sold[0][0] + i.sold[1][0] >= 2 || i.min[0] + i.min[1] > 0)
+  );
+  const result = { key, order: list.length, urgent: list.filter((i) => i.urgent).length };
+  await setSetting(db, 'stock_todo', result);
+  return result;
+}
+
 const bad = (error, status = 400, extra = {}) => json({ error, ...extra }, status);
 const wholeQty = (v) => Number.isInteger(v) && v >= 0 && v <= MAX_QTY;
 const pair = (v) => Array.isArray(v) && v.length === 2 && v.every(wholeQty);

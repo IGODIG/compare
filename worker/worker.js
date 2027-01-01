@@ -1,5 +1,5 @@
 // MAGNET Worker entry: request router, CloudShop sync (cron), sales dashboard API, salary page and the evening Telegram summary.
-// Feature modules: core.js (shared helpers), z.js (Rapoarte Z), repairs.js, taxes.js, stock.js (Stocuri & Aprovizionare), tips.js (Sfaturi).
+// Feature modules: core.js (shared helpers), z.js (Rapoarte Z), repairs.js, taxes.js, stock.js (Stocuri & Aprovizionare), tips.js (Sfaturi), control.js (Control: „De făcut azi”).
 import {
   ALLOWED_ORIGIN,
   SALARY_RULES,
@@ -37,6 +37,7 @@ import {
   repairTicketByPublicQuery,
 } from './repairs.js';
 import { handleTaxes, sendTaxReminders } from './taxes.js';
+import { handleControl } from './control.js';
 import { handleStock, syncStock } from './stock.js';
 import { handleTips, handleTipsAdmin } from './tips.js';
 
@@ -693,7 +694,7 @@ async function handleStaff(request, env) {
   return json({ staff: await staffConfig(env), sellers: sellers.results || [] });
 }
 
-// Prețuri service: the cost of each part (extra.md, level G), only for a logged-in team member.
+// Prețuri reparații: the cost of each part (extra.md, level G), only for a logged-in team member.
 // The public page (servicii/preturi.json) holds only client prices; costs live only in D1.
 async function handleServiceCosts(env) {
   if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
@@ -857,6 +858,9 @@ async function handle(request, env) {
   if (url.searchParams.get('action') === 'repairs') return handleRepairs(request, url, env);
   if (url.searchParams.get('action') === 'z') return handleZConsultant(request, url, env);
   if (url.searchParams.get('action') === 'tips') return handleTips(request, url, env);
+  // Control for a consultant (PIN). With a dashboard password it continues below, after the password check.
+  if (url.searchParams.get('action') === 'control' && !request.headers.get('X-Dashboard-Key'))
+    return handleControl(request, env);
   if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: 'Worker-ul nu este configurat. Lipsesc secretele necesare.' }, 503);
   }
@@ -874,6 +878,7 @@ async function handle(request, env) {
     return json({ error: 'Parolă incorectă.' }, 401);
   }
   if (!internal && url.searchParams.get('action') === 'diagnostics') await loginSucceeded(env, request, 'key');
+  if (url.searchParams.get('action') === 'control') return handleControl(request, env, { admin: true });
   if (url.searchParams.get('action') === 'z-admin') return handleZAdmin(request, url, env);
   if (url.searchParams.get('action') === 'taxes') return handleTaxes(request, url, env);
   if (url.searchParams.get('action') === 'tips-admin') return handleTipsAdmin(request, url, env);
