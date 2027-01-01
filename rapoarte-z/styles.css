@@ -114,7 +114,6 @@
 @media (max-width:520px){.zr-three{grid-template-columns:1fr}.zr-filters select{flex:1 1 100%}}
 /* header and page share the same width and left edge */
 .zr{box-sizing:content-box}
-body:has(.zr.narrow) .team-top-row,body:has(.zr.narrow) .team-greet{max-width:640px}
 @media (max-width:620px){.zr{padding-left:12px;padding-right:12px}}
 /* calendar: fixed small squares, never stretched (month view stays compact) */
 .zr-cal{grid-auto-columns:minmax(10px,18px);justify-content:start}
@@ -151,3 +150,29 @@ body:has(.zr.narrow) .team-top-row,body:has(.zr.narrow) .team-greet{max-width:64
 .zr input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:var(--mg-yellow);border-radius:4px}
 .zr .mg-login-remember{justify-content:flex-start}
 .zr-link{background:none;border:0;color:var(--mg-muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 0}
+
+/* ---------- computer: full width ---------- */
+@media (min-width:860px){
+  .zr{box-sizing:border-box;max-width:none;padding:14px 28px 32px}
+  .zr:not(.narrow) .zr-filters{margin-bottom:12px}
+}
+/* consultant: the form on the left, the last days on the right */
+@media (min-width:860px){
+  .zr.narrow:not(:has(.mg-login-page)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;max-width:none}
+  .zr.narrow>.zr-seg{grid-column:1/-1;max-width:440px;width:100%;margin:0}
+  .zr.narrow>.zr-card{margin:0}
+}
+/* administrator */
+@media (min-width:1200px){
+  .zr:not(.narrow){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:stretch}
+  .zr:not(.narrow)>*{grid-column:1/-1;margin:0}
+  .zr:not(.narrow)>.zr-ceiling,.zr:not(.narrow)>.zr-ceiling+.zr-card{grid-column:span 6}
+  .zr:not(.narrow)>.zr-today{grid-column:span 5;grid-template-columns:1fr 1fr}
+  .zr:not(.narrow)>.zr-kpis{grid-column:span 7;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .zr:not(.narrow) .zr-kpi b{font-size:20px}
+  .zr:not(.narrow)>.zr-card:has(.zr-chart),.zr:not(.narrow)>.zr-card:has(.zr-cal){grid-column:span 6}
+  .zr:not(.narrow) .zr-cal{grid-auto-columns:minmax(7px,18px);gap:2px}
+  .zr:not(.narrow) .zr-cal button{min-width:0}
+  .zr:not(.narrow) .zr-grid2{gap:12px}
+  .zr:not(.narrow) .zr-grid2>.zr-card{margin:0}
+}

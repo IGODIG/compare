@@ -57,7 +57,7 @@ export function teamUser(name, onLogout, sub = 'Bine ai venit!') {
   let card = document.querySelector('.team-greet');
   if (!name) return card?.remove();
   if (!card) {
-    const anchor = document.querySelector('.team-top, header.hero');
+    const anchor = document.querySelector('.team-top') || document.querySelector('header.hero');
     if (!anchor) return;
     card = document.createElement('section');
     card.className = 'team-greet';

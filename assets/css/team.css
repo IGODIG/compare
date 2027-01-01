@@ -54,3 +54,9 @@ html select:not([multiple]){-webkit-appearance:none;appearance:none;background-i
 html select:not([multiple]):hover{border-color:var(--mg-yellow)}
 html select option{background:var(--mg-panel);color:var(--mg-ink)}
 html input[type=checkbox]{accent-color:var(--mg-yellow);width:18px;height:18px;min-height:0;margin:0;flex:0 0 auto}
+
+/* Computer: header, greeting and content of every team page use the whole width, with the same side margins. */
+@media (min-width:860px){
+  html body .team-top-row{max-width:none;padding-inline:28px}
+  html body .team-greet{width:auto;max-width:none;margin:14px 28px 0;padding-block:10px}
+}

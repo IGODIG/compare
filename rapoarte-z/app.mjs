@@ -13,8 +13,8 @@ import {
   ask,
   notify,
   showError,
-} from '../assets/js/common.mjs?v=6e6dd73951';
-import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=5573031c3e';
+} from '../assets/js/common.mjs?v=47af0e0004';
+import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=2f1ac593d7';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');

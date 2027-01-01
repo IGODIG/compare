@@ -500,3 +500,32 @@
   font-size: 13px;
   font-weight: 800;
 }
+
+/* Computer: full width, the models in two or three columns */
+@media (min-width: 1000px) {
+  .svc {
+    width: auto;
+    margin: 0 28px;
+    padding: 14px 0 32px;
+  }
+  .svc-hero {
+    margin-bottom: 10px;
+  }
+  .svc-art {
+    width: 110px;
+  }
+  .svc-layout {
+    gap: 14px;
+  }
+}
+@media (min-width: 1300px) {
+  .svc-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (min-width: 1750px) {
+  .svc-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

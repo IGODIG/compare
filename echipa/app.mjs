@@ -1,7 +1,7 @@
 // Control: greeting, "De făcut azi" and the tools of the person who is logged in.
 // The list comes from the Worker (?action=control); the tools are in index.html, data-for says who sees them.
-import { apiRequest, esc, niceName, secret } from '../assets/js/common.mjs?v=6e6dd73951';
-import { passwordLogin, pinLogin } from '../assets/js/login.mjs?v=5573031c3e';
+import { apiRequest, esc, niceName, secret } from '../assets/js/common.mjs?v=47af0e0004';
+import { passwordLogin, pinLogin } from '../assets/js/login.mjs?v=2f1ac593d7';
 
 const ADMIN_KEY = 'magnet-dashboard-key';
 const PIN_KEY = 'salary-pin';

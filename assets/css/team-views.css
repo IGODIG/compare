@@ -365,9 +365,33 @@
   transition:width .8s ease;
 }
 .dashboard-page .category-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--warn);font-size:12px;font-weight:800;letter-spacing:.1em}
-/* Plan, access page: the plain look and the header of the other modules, in both themes. */
-:root body.glass.glass:has(.home-access){--mg-bg:#0f1012;--mg-panel:#17191d;--mg-panel-2:#1d2025;--mg-line:#2a2d33;--mg-line-2:#373b43;--mg-ink:#f7f7f4;--mg-muted:#a4a9b2;--mg-yellow:#ffd400;color-scheme:dark;background:var(--mg-bg);color:var(--mg-ink)}
-body:has(.home-access) :is(.hero,.mg-aurora,.site-footer){display:none!important}
-body.glass #main.home-main:has(.home-access){width:auto;max-width:none;margin:0;padding:0}
-.home-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0 0 10px;padding:0 14px 0 10px;border:1px solid var(--mg-line-2);border-radius:12px;background:var(--mg-panel);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none}
-.home-back:hover,.home-back:focus-visible{border-color:var(--g-y)}
+/* Plan: the plain look and the header of the other modules, in both themes. */
+#plan-top{display:none}
+body:has(.home-main) #plan-top{display:block}
+body:has(.home-main) :is(.hero,.mg-aurora,.site-footer){display:none!important}
+:root body.glass.glass:has(.home-main){--mg-bg:#0f1012;--mg-panel:#17191d;--mg-panel-2:#1d2025;--mg-line:#2a2d33;--mg-line-2:#373b43;--mg-ink:#f7f7f4;--mg-muted:#a4a9b2;--mg-yellow:#ffd400;color-scheme:dark;background:var(--mg-bg);color:var(--mg-ink)}
+body.glass:has(.home-main) .team-greet{align-self:stretch}
+body.glass #main.home-main{width:auto;max-width:none;margin:0;padding:14px 12px 28px}
+body.glass #main.home-main:has(.mg-login-page){padding:0}
+body.glass #main.home-main :is(.home-store,.home-total){background:var(--mg-panel);border-color:var(--mg-line)}
+@media (min-width:860px){
+  body:has(.home-main) .team-greet{width:auto;max-width:none;margin:14px 28px 0;padding-block:10px}
+  body:has(.home-main) #plan-top .team-top-row{max-width:none;padding-inline:28px}
+  body.glass #main.home-main{padding:14px 28px 28px}
+}
+@media (min-width:1100px){
+  .home-dashboard{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .home-heading{grid-column:1/-1}
+  .home-stores{display:contents}
+  .home-total{display:flex;flex-direction:column}
+  .home-total-month{margin-top:auto}
+}
+/* Phone: in the two narrow store cards the amounts go under their names, so nothing overlaps or is cut. */
+@media (max-width:640px){
+  .home-stores .home-visual-stats>div{grid-template-columns:minmax(0,1fr);row-gap:2px}
+  .home-stores .home-visual-stats b{text-align:left;font-size:14px}
+  .home-stores .home-month-head{display:grid;gap:2px;justify-content:start}
+  .home-stores .home-month-head b{text-align:left;white-space:normal}
+  .home-stores .home-month-foot{flex-wrap:wrap}
+}
+@media (max-width:360px){.home-stores{grid-template-columns:1fr}}

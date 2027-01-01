@@ -262,3 +262,12 @@ body{background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),ra
 .hero .big{max-width:calc(100% - 104px)}}
 .day-plan .dp-store{text-transform:none;letter-spacing:0;font-weight:700;color:var(--ink);opacity:.8;white-space:nowrap}
 .store-tabs:empty{display:none}
+
+/* Computer: salary, today and my shifts side by side; the team schedule below on the whole width. */
+@media (min-width:1100px){
+  html:not(.embed) .wrap:has(>.hero){max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:14px 28px 28px}
+  html:not(.embed) .wrap:has(>.hero)>:nth-child(n+4){grid-column:1/-1}
+  html:not(.embed) .wrap:has(>.hero) .big{font-size:56px}
+  html:not(.embed) .wrap:has(>.hero) .parts{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1100px){html:not(.embed) .wrap:has(>.hero) .today-card{align-content:start}}

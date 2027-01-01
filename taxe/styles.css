@@ -102,5 +102,15 @@ body{margin:0;background:radial-gradient(70% 35% at 100% 0%,#ffd40012,transparen
 .employee-fields{grid-template-columns:minmax(0,1fr)}
 .employee-fields .field{max-width:100%}
 .employee-fields input{width:100%}
-/* Inside Vânzări the page uses the whole width. */
-@media (min-width:860px){.embed .wrap{width:100%;max-width:none;padding:0}.embed :is(#app,.toolbar,.stats,.section){max-width:none}.embed #app>h1{margin-top:4px;font-size:28px}.embed .stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Computer: full width, on its own page and inside Vânzări. */
+@media (min-width:860px){
+  .wrap{width:100%;max-width:none;padding:14px 28px 28px}
+  .embed .wrap{padding:0}
+  :is(#app,.toolbar,.stats,.section){max-width:none}
+  #app>h1{margin:4px 0;font-size:28px}
+  #app>.muted{max-width:none;margin-bottom:0;font-size:14px;line-height:1.5}
+  .toolbar{margin:14px 0}
+  .toolbar select{max-width:none}
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}
+  .employee-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+}
