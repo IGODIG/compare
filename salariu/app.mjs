@@ -7,7 +7,7 @@ import {
   request,
   showError,
 } from '../assets/js/common.mjs?v=6e6dd73951';
-import { pinLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { pinLogin } from '../assets/js/login.mjs?v=5573031c3e';
 import { storeHours } from '../assets/js/store-hours.mjs?v=cacca2e730';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).

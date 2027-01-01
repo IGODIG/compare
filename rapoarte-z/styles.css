@@ -5,12 +5,6 @@
 .zr h2{font-size:17px;margin:0 0 12px}
 .zr .muted{color:var(--mg-muted);font-size:13px}
 .zr-card{background:var(--mg-panel);border:1px solid var(--mg-line);border-radius:18px;padding:16px;margin-bottom:14px}
-.zr-roles{display:grid;gap:12px;max-width:460px;margin:8vh auto 0}
-.zr-role{display:flex;align-items:center;gap:14px;width:100%;padding:18px;border-radius:18px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-ink);font:inherit;text-align:left;cursor:pointer}
-.zr-role:hover,.zr-role:focus-visible{border-color:var(--mg-yellow)}
-.zr-role svg{flex:0 0 auto;color:var(--mg-yellow)}
-.zr-role b{display:block;font-size:18px}
-.zr-role span{color:var(--mg-muted);font-size:13px}
 .zr-btn{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--mg-yellow);color:#111;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .zr-btn.ghost{background:var(--mg-panel-2);color:var(--mg-ink);border:1px solid var(--mg-line-2)}
 .zr-btn.small{min-height:34px;padding:0 12px;font-size:13px}
@@ -99,8 +93,6 @@
 .zr-days .amt{font-size:16px;white-space:nowrap}
 .zr-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1px solid var(--mg-line);color:var(--mg-muted);font-size:14px}
 .zr-total b{color:var(--mg-ink);font-size:20px}
-.zr-roles .zr-role{animation:zrIn .4s ease-out backwards}
-.zr-roles .zr-role+.zr-role{animation-delay:.08s}
 /* Dropdowns: same look as the rest of the page, custom arrow */
 .zr select{-webkit-appearance:none;appearance:none;cursor:pointer;padding:0 40px 0 14px;font-weight:700;color:var(--mg-ink);background:var(--mg-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffd400' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--mg-line-2);border-radius:12px;transition:border-color .15s,background-color .15s}
 .zr select:hover{border-color:var(--mg-yellow);background-color:var(--mg-panel-2)}
@@ -155,13 +147,6 @@ body:has(.zr.narrow) .team-top-row,body:has(.zr.narrow) .team-greet{max-width:64
 @media (max-width:620px){.zr-ceil-nums{grid-template-columns:1fr}.zr-ceil-nums b{font-size:20px}}
 @media (max-width:760px){.zr-actions{flex-wrap:wrap}.zr-actions .zr-btn{flex:1 1 45%;white-space:nowrap}}
 /* role choice: same width/left edge as the header, coloured cards */
-.zr-roles{max-width:none;margin:6vh 0 0}
-.zr-role{padding:20px;gap:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 14%,transparent),transparent 60%),var(--mg-panel);border-color:color-mix(in srgb,var(--rc) 30%,var(--mg-line));box-shadow:0 12px 32px -20px var(--rc);transition:transform .15s,border-color .2s,box-shadow .2s}
-.zr-role:hover,.zr-role:focus-visible{transform:translateY(-2px);border-color:var(--rc);box-shadow:0 16px 40px -16px var(--rc)}
-.zr-role svg{color:var(--rc);width:30px;height:30px;padding:11px;box-sizing:content-box;border-radius:16px;background:color-mix(in srgb,var(--rc) 16%,transparent);border:1px solid color-mix(in srgb,var(--rc) 35%,transparent)}
-.zr-role[data-role=consultant]{--rc:#22e6df}
-.zr-role[data-role=admin]{--rc:#ffd400}
-.zr-role::after{content:"›";margin-left:auto;font-size:28px;color:var(--mg-muted)}
 /* checkboxes must not inherit the big input style */
 .zr input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:var(--mg-yellow);border-radius:4px}
 .zr .mg-login-remember{justify-content:flex-start}

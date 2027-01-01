@@ -10,7 +10,7 @@ import {
   addDays,
   showError,
 } from '../assets/js/common.mjs?v=6e6dd73951';
-import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=5573031c3e';
 
 const $ = (s, root = document) => root.querySelector(s);
 const view = $('#view');
@@ -64,14 +64,12 @@ function login(error = '', asAdmin = false) {
   state.data = null;
   $('#tools').hidden = true;
   view.className = 'sf-login';
-  view.innerHTML = '<div id="card"></div><button type="button" class="sf-switch" id="switch"></button>';
-  $('#switch').textContent = asAdmin ? 'Intră cu PIN' : 'Sunt administrator';
-  $('#switch').addEventListener('click', () => login('', !asAdmin));
+  const roles = { now: asAdmin ? 'admin' : 'consultant', onChange: (role) => login('', role === 'admin') };
   if (asAdmin)
-    passwordLogin($('#card'), {
-      title: 'Administrator',
-      kicker: 'MAGNET · Sfaturi',
-      what: 'Scrii mesajul pentru echipă și alegi formulările sfaturilor.',
+    passwordLogin(view, {
+      page: 'Sfaturi',
+      roles,
+      what: 'Scrii mesajul pentru echipă și alegi sfaturile.',
       error,
       onSubmit: (password, remember) => {
         secret.keep(ADMIN_KEY, password, remember);
@@ -80,8 +78,9 @@ function login(error = '', asAdmin = false) {
       },
     });
   else
-    pinLogin($('#card'), {
+    pinLogin(view, {
       page: 'Sfaturi',
+      roles,
       error,
       onComplete: (pin, remember) => {
         secret.keep(PIN_KEY, pin, remember);

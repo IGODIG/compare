@@ -1,6 +1,9 @@
 // The two login screens of the team pages, written once:
 //   pinLogin()      — consultants: 4-digit PIN (Salariu, Reparații, Raport Z)
-//   passwordLogin() — administrator: dashboard password (Plan, Vânzări, Taxe, Raport Z)
+//   passwordLogin() — administrator: dashboard password (Plan, Vânzări, Stocuri, Taxe, Raport Z)
+// Every module shows the same page: header, card, "Intră", "Înapoi la Control".
+// roles: { now: 'consultant' | 'admin', onChange(role) } adds the Consultant / Administrator switch.
+// back: the address of Control; '' when the card is already inside Control.
 // Styles: assets/css/login.css (.mg-login, the card) and assets/css/pin.css (the 4 PIN boxes).
 import { esc } from './common.mjs?v=6e6dd73951';
 import { setupPinInput } from './pin-input.mjs?v=f681a0020c';
@@ -11,6 +14,25 @@ let uid = 0;
 const head = (logo, kicker, title) =>
   `<div class="mg-login-head"><img src="${esc(logo)}" alt="" width="48" height="48"><div><span class="mg-login-kicker">${esc(kicker)}</span><h1>${esc(title)}</h1></div></div>`;
 
+const BACK_ICON =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+const backLink = (back) =>
+  back ? `<a class="mg-login-back" href="${esc(back)}" target="_top">${BACK_ICON}Înapoi la Control</a>` : '';
+const roleSwitch = (roles) =>
+  roles
+    ? `<div class="mg-login-roles" role="group" aria-label="Cum intri">${[
+        ['consultant', 'Consultant'],
+        ['admin', 'Administrator'],
+      ]
+        .map(([k, name]) => `<button type="button" data-role="${k}" aria-pressed="${k === roles.now}">${name}</button>`)
+        .join('')}</div>`
+    : '';
+const listenRoles = (target, roles) =>
+  target.querySelectorAll('.mg-login-roles [aria-pressed=false]').forEach((b) => {
+    b.addEventListener('click', () => roles.onChange(b.dataset.role));
+  });
+const cardClass = (back, more = '') => `mg-login${more}${back ? ' mg-login-page' : ''}`;
+
 // Renders the PIN card into `target` and calls onComplete(pin, remember) as soon as 4 digits are typed.
 // Returns { setError(message), reset() } so a page can show "PIN greșit" without re-rendering.
 export function pinLogin(
@@ -18,15 +40,18 @@ export function pinLogin(
   {
     page,
     title = 'Introdu PIN-ul tău',
-    note = 'PIN-ul tău din 4 cifre, același pe toate paginile echipei. Intri imediat ce l-ai scris.',
+    note = 'PIN-ul tău din 4 cifre, același pe toate paginile.',
     error = '',
     logo = '../assets/magnet-logo.jpg',
     focus = true,
+    roles = null,
+    back = '../echipa/',
     onComplete,
   }
 ) {
   const id = 'pl' + ++uid;
-  target.innerHTML = `<section class="mg-login pin-login">${head(logo, 'MAGNET · ' + page, title)}
+  target.innerHTML = `<section class="${cardClass(back, ' pin-login')}">${head(logo, 'MAGNET · ' + page, title)}
+    ${roleSwitch(roles)}
     <p class="mg-login-what">${esc(note)}</p>
     <form id="${id}-form" class="pin-form" autocomplete="off" novalidate>
       <label class="pin-box${error ? ' shake' : ''}" for="${id}-pin">
@@ -37,8 +62,10 @@ export function pinLogin(
       <label class="mg-login-remember"><input type="checkbox" id="${id}-remember" checked> Ține-mă minte pe acest dispozitiv</label>
       <button type="submit">Intră</button>
       <p class="mg-login-error" role="alert">${esc(error)}</p>
+      ${backLink(back)}
     </form>
   </section>`;
+  listenRoles(target, roles);
   setupPinInput({
     inputId: id + '-pin',
     cellsId: id + '-cells',
@@ -70,22 +97,23 @@ export function pinLogin(
 export function passwordLogin(
   target,
   {
-    title,
-    kicker = 'MAGNET · ' + title,
+    page,
+    title = 'Parola de administrator',
     what = '',
-    chips = [],
-    button = 'Intră',
     error = '',
     logo = '../assets/magnet-logo.jpg',
+    roles = null,
+    back = '../echipa/',
     onSubmit,
   }
 ) {
-  target.innerHTML = `<section class="mg-login">${head(logo, kicker, title)}
+  target.innerHTML = `<section class="${cardClass(back)}">${head(logo, 'MAGNET · ' + page, title)}
+  ${roleSwitch(roles)}
   ${what ? `<p class="mg-login-what">${esc(what)}</p>` : ''}
-  ${chips.length ? `<ul class="mg-login-chips">${chips.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-  <form autocomplete="on"><input type="password" name="password" placeholder="Parola dashboard-ului" aria-label="Parola dashboard-ului" autocomplete="current-password" required>
+  <form autocomplete="on"><input type="password" name="password" placeholder="Parola" aria-label="Parola de administrator" autocomplete="current-password" required>
   <label class="mg-login-remember"><input type="checkbox" checked> Ține-mă minte pe acest dispozitiv</label>
-  <button type="submit">${esc(button)}</button><p class="mg-login-error" role="alert">${esc(error)}</p></form></section>`;
+  <button type="submit">Intră</button><p class="mg-login-error" role="alert">${esc(error)}</p>${backLink(back)}</form></section>`;
+  listenRoles(target, roles);
   const form = target.querySelector('form'),
     pass = form.querySelector('input[type=password]'),
     keep = form.querySelector('input[type=checkbox]'),

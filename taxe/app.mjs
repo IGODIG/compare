@@ -1,4 +1,4 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { passwordLogin } from '../assets/js/login.mjs?v=5573031c3e';
 import {
   apiRequest,
   ask,
@@ -564,10 +564,8 @@ async function boot() {
   }
 }
 passwordLogin($('#login'), {
-  title: 'Taxe',
-  what: 'Termenele de depunere și plată a taxelor firmei, cu memento pe Telegram.',
-  chips: ['Termene', 'Plăți', 'Memento Telegram'],
-  button: 'Intră în Taxe',
+  page: 'Taxe',
+  what: 'Termenele de depunere și plată a taxelor.',
   onSubmit: async (k, remember) => {
     await apiRequest({ action: 'diagnostics' }, { key: k });
     secret.keep(KEY, k, remember);

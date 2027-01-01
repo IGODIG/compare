@@ -1,7 +1,7 @@
 // Control: greeting, "De făcut azi" and the tools of the person who is logged in.
 // The list comes from the Worker (?action=control); the tools are in index.html, data-for says who sees them.
 import { apiRequest, esc, niceName, secret } from '../assets/js/common.mjs?v=6e6dd73951';
-import { passwordLogin, pinLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { passwordLogin, pinLogin } from '../assets/js/login.mjs?v=5573031c3e';
 
 const ADMIN_KEY = 'magnet-dashboard-key';
 const PIN_KEY = 'salary-pin';
@@ -48,6 +48,7 @@ function drawPin(error = '') {
   setRole('n');
   pinLogin(box, {
     page: 'Control',
+    back: '',
     error,
     onComplete: (pin, remember) => {
       secret.keep(PIN_KEY, pin, remember);
@@ -58,9 +59,9 @@ function drawPin(error = '') {
 }
 function drawPassword() {
   passwordLogin(box, {
-    title: 'Administrator',
-    kicker: 'MAGNET · Control',
-    what: 'Raport Z, taxe, stocuri și reparații, într-un singur loc.',
+    page: 'Control',
+    back: '',
+    what: 'Raport Z, taxe, stocuri și reparații.',
     onSubmit: async (key, remember) => {
       const data = await apiRequest({ action: 'control' }, { key });
       secret.keep(ADMIN_KEY, key, remember);

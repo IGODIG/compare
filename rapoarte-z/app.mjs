@@ -14,7 +14,7 @@ import {
   notify,
   showError,
 } from '../assets/js/common.mjs?v=6e6dd73951';
-import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=5573031c3e';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -22,7 +22,7 @@ const PIN_KEY = 'salary-pin'; // same personal PIN as Salariu
 const ADMIN_KEY = 'magnet-dashboard-key'; // same password as Vânzări
 
 const state = {
-  role: localStorage.getItem('z-role') || '',
+  role: localStorage.getItem('z-role') === 'admin' ? 'admin' : 'consultant',
   store: localStorage.getItem('z-store') || 'M1',
   data: null,
   error: '',
@@ -126,51 +126,22 @@ function header(name, onLogout, sub) {
   teamUser(name, onLogout, sub);
 }
 
-// ---------- role choice ----------
-const ICON_USER =
-  '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-const ICON_ADMIN =
-  '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9a2 2 0 0 1 4 0v2"/></svg>';
-function renderRoles() {
-  header();
-  backGoesTo('team');
-  view.classList.add('narrow');
-  view.innerHTML = `<div class="zr-roles">
-    <div><h1>Raport Z</h1><p class="muted">Alege cum intri.</p></div>
-    <button class="zr-role" data-role="consultant">${ICON_USER}<div><b>Consultant</b><span>Acces cu PIN · introduci raportul Z de azi</span></div></button>
-    <button class="zr-role" data-role="admin">${ICON_ADMIN}<div><b>Administrator</b><span>Acces cu parola dashboard-ului · vezi și corectezi tot</span></div></button>
-  </div>`;
-  view.querySelectorAll('[data-role]').forEach((b) =>
-    b.addEventListener('click', () => {
-      state.role = b.dataset.role;
-      localStorage.setItem('z-role', state.role);
-      state.error = '';
-      start();
-    })
-  );
-}
-// The header arrow (←) leads one step back: from a login screen to the role choice,
-// from the role choice or a logged-in view to Echipă.
-const backLink = document.querySelector('.team-back');
-let backTarget = 'team';
-function backGoesTo(target) {
-  backTarget = target;
-  backLink?.setAttribute(
-    'aria-label',
-    target === 'roles' ? 'Înapoi la alegerea rolului' : 'Înapoi la instrumentele echipei'
-  );
-}
-backLink?.addEventListener('click', (e) => {
-  if (backTarget !== 'roles') return;
-  e.preventDefault();
-  backToRoles();
+// ---------- role choice: the switch in the login card ----------
+const roles = () => ({
+  now: state.role,
+  onChange: (role) => {
+    state.role = role;
+    localStorage.setItem('z-role', role);
+    state.error = '';
+    start();
+  },
 });
-function backToRoles() {
-  state.role = '';
+const logout = (key) => () => {
+  secret.forget(key);
   state.data = null;
-  localStorage.removeItem('z-role');
-  renderRoles();
-}
+  state.error = '';
+  start();
+};
 
 // ---------- consultant ----------
 function renderPin() {
@@ -178,13 +149,13 @@ function renderPin() {
   view.classList.add('narrow');
   pinLogin(view, {
     page: 'Raport Z',
+    roles: roles(),
     error: state.error,
     onComplete: (pin, remember) => {
       secret.keep(PIN_KEY, pin, remember);
       loadConsultant();
     },
   });
-  backGoesTo('roles');
 }
 async function loadConsultant() {
   const pin = secret.read(PIN_KEY);
@@ -204,8 +175,7 @@ async function loadConsultant() {
 }
 function renderConsultant() {
   const d = state.data;
-  backGoesTo('team');
-  header(nice(d.me.name), () => (secret.forget(PIN_KEY), backToRoles()), 'Introdu raportul Z de azi.');
+  header(nice(d.me.name), logout(PIN_KEY), 'Introdu raportul Z de azi.');
   view.classList.add('narrow');
   const storeName = d.stores[state.store];
   const todayRows = d.reports.filter((r) => r.report_date === d.today);
@@ -285,16 +255,15 @@ function renderPassword() {
   header();
   view.classList.add('narrow');
   passwordLogin(view, {
-    title: 'Administrator',
-    kicker: 'MAGNET · Raport Z',
-    what: 'Toate rapoartele Z din ambele magazine, pe ultimele 365 de zile, cu corecturi și istoric.',
+    page: 'Raport Z',
+    roles: roles(),
+    what: 'Toate rapoartele Z din ultimele 365 de zile.',
     error: state.error,
     onSubmit: (password, remember) => {
       secret.keep(ADMIN_KEY, password, remember);
       loadAdmin();
     },
   });
-  backGoesTo('roles');
 }
 async function loadAdmin() {
   const key = secret.read(ADMIN_KEY);
@@ -347,8 +316,7 @@ function groupBy(rows, f) {
 function renderAdmin() {
   const d = state.data;
   view.classList.remove('narrow');
-  backGoesTo('team');
-  header('Administrator', () => (secret.forget(ADMIN_KEY), backToRoles()), 'Rapoartele Z din ultimele 365 de zile.');
+  header('Administrator', logout(ADMIN_KEY), 'Rapoartele Z din ultimele 365 de zile.');
   const [from, to] = periodRange(d.today);
   const rows = filtered();
   const people = [...new Set(d.reports.map((r) => r.consultant_name))].sort();
@@ -763,8 +731,7 @@ async function downloadXlsx() {
 
 // ---------- start ----------
 function start() {
-  if (state.role === 'consultant') return secret.read(PIN_KEY) ? loadConsultant() : renderPin();
   if (state.role === 'admin') return secret.read(ADMIN_KEY) ? loadAdmin() : renderPassword();
-  renderRoles();
+  return secret.read(PIN_KEY) ? loadConsultant() : renderPin();
 }
 start();

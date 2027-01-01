@@ -44,3 +44,16 @@
 .mg-error button{min-height:48px;margin-top:8px;padding:0 22px;border:0;border-radius:14px;background:var(--mg-yellow);color:#111;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .mg-error button:disabled{opacity:.6}
 .mg-error button:focus-visible{outline:2px solid var(--mg-ink);outline-offset:2px}
+/* Header of every team page: back · logo + page name · page actions */
+.team-top{position:sticky;top:0;z-index:30;background:var(--mg-bg);border-bottom:1px solid var(--mg-line);padding-top:env(safe-area-inset-top)}
+.team-top-row{display:flex;align-items:center;gap:10px;max-width:1180px;margin:0 auto;padding:10px 16px}
+.team-back{box-sizing:border-box;flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-muted);text-decoration:none}
+.team-back:hover,.team-back:focus-visible{color:var(--mg-ink)}
+.team-brand{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto;color:var(--mg-ink);text-decoration:none;font-weight:800;font-size:18px}
+.team-brand img{flex:0 0 auto;border-radius:10px}
+.team-brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team-top-end{display:flex;align-items:center;gap:8px;color:var(--mg-muted);font-size:12px}
+.team-top-end .ok{color:var(--mg-up)}
+.team-icon-btn{box-sizing:border-box;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-muted);cursor:pointer}
+.team-icon-btn:hover{color:var(--mg-ink)}
+@media (max-width:620px){.team-top-row{padding:8px 12px}}

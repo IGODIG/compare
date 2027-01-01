@@ -365,3 +365,9 @@
   transition:width .8s ease;
 }
 .dashboard-page .category-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--warn);font-size:12px;font-weight:800;letter-spacing:.1em}
+/* Plan, access page: the plain look and the header of the other modules, in both themes. */
+:root body.glass.glass:has(.home-access){--mg-bg:#0f1012;--mg-panel:#17191d;--mg-panel-2:#1d2025;--mg-line:#2a2d33;--mg-line-2:#373b43;--mg-ink:#f7f7f4;--mg-muted:#a4a9b2;--mg-yellow:#ffd400;color-scheme:dark;background:var(--mg-bg);color:var(--mg-ink)}
+body:has(.home-access) :is(.hero,.mg-aurora,.site-footer){display:none!important}
+body.glass #main.home-main:has(.home-access){width:auto;max-width:none;margin:0;padding:0}
+.home-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0 0 10px;padding:0 14px 0 10px;border:1px solid var(--mg-line-2);border-radius:12px;background:var(--mg-panel);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none}
+.home-back:hover,.home-back:focus-visible{border-color:var(--g-y)}

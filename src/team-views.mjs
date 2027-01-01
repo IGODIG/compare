@@ -1,5 +1,5 @@
 // Plan (?plan=1) and the sales dashboard (?dashboard, shown inside Vânzări).
-import { passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { passwordLogin } from '../assets/js/login.mjs?v=5573031c3e';
 import { notify, request, showError, teamUser } from '../assets/js/common.mjs?v=6e6dd73951';
 // app.js loads this only when one of the two opens, so visitors of the public catalogue never download it.
 // Its styles come with it; app.js waits for them before drawing, so nothing shows unstyled.
@@ -7,7 +7,7 @@ export const styles = new Promise((resolve) => {
   if (document.querySelector('link[data-team-views]')) return resolve();
   const link = Object.assign(document.createElement('link'), {
     rel: 'stylesheet',
-    href: new URL('../assets/css/team-views.css?v=e792ab6991', import.meta.url).href,
+    href: new URL('../assets/css/team-views.css?v=8eac5c89d8', import.meta.url).href,
   });
   link.dataset.teamViews = '';
   link.onload = link.onerror = () => resolve();
@@ -157,11 +157,13 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     homeStop();
     teamUser();
     main.className = 'home-main';
-    passwordLogin(main, {
-      title: 'Plan',
-      what: 'Situația vânzărilor de azi și planul lunii, pe fiecare magazin.',
-      chips: ['Azi, live', 'Plan lunar', 'Pe magazine'],
-      button: 'Intră în Plan',
+    // The access page looks like in the other modules (team-views.css, .home-access).
+    main.innerHTML =
+      '<div class="home-access"><header class="team-top"><div class="team-top-row"><a class="team-back" href="./echipa/" aria-label="Înapoi la Control"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><a class="team-brand" href="./?plan=1"><img src="./assets/magnet-logo.jpg" alt="" width="34" height="34"><span>Plan</span></a></div></header><div></div></div>';
+    passwordLogin(main.querySelector('.home-access > div'), {
+      page: 'Plan',
+      back: './echipa/',
+      what: 'Vânzările de azi și planul lunii.',
       error,
       logo: './assets/magnet-logo.jpg',
       onSubmit: (pin, remember) => homeEnter(pin, remember),
@@ -237,9 +239,10 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
         from = homeAdd(now.date, -56),
         to = homeAdd(now.date, -1),
         month = now.date.slice(0, 7);
+      const goals = await homeApi({ action: 'goals' }, key); // alone and first, for the same reason
       const a = await Promise.all([
         homeApi({ from: now.date, to: now.date }, key),
-        homeApi({ action: 'goals' }, key),
+        goals,
         homeApi({ action: 'daily', from, to }, key),
         homeApi({ action: 'schedule', month }, key),
         homeApi({ action: 'database', from, to }, key),
@@ -265,12 +268,20 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       } else {
         // The saved password is kept: with data on the screen it stays there, otherwise the page offers to try again.
         if (homeData) notify(e.message, { error: true });
-        else showError(main, e.message, () => homeLoad(key));
+        else {
+          showError(main, e.message, () => homeLoad(key));
+          homeBack();
+        }
       }
     } finally {
       homeLoading = false;
     }
   }
+  const homeBack = () =>
+    main.insertAdjacentHTML(
+      'afterbegin',
+      '<a class="home-back" href="./echipa/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Înapoi la Control</a>'
+    );
   function homeRender() {
     teamUser('Administrator', () => api.exitHome(), 'Vânzările de azi și planul lunii.');
     main.className = 'home-main';
@@ -321,8 +332,11 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       '%</span><b>' +
       homeMoney(left) +
       ' rămași</b></div></div></section></div>';
+    homeBack();
   }
   async function homeEnter(pin, remember) {
+    // One request checks the password: the page's five parallel ones would count as five wrong tries and lock the login.
+    await homeApi({ action: 'control' }, pin);
     homeSaveKey(pin, remember);
     homeData = null;
     await homeLoad(pin);

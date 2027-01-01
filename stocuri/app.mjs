@@ -1,7 +1,7 @@
 // Stocuri & aprovizionare: what to buy for MAGNET 1 and MAGNET 2, what to move between them, and the supplier order.
 // All calculations come from the Worker (worker/stock.js); this page shows them and keeps the manual changes.
 import { esc, secret, apiRequest, ask, notify, fmtDate, lei, showError } from '../assets/js/common.mjs?v=6e6dd73951';
-import { passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { passwordLogin } from '../assets/js/login.mjs?v=5573031c3e';
 import { orderXlsx } from './xlsx.mjs?v=49033b39dd';
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -742,8 +742,8 @@ function login(error = '') {
   state.data = null;
   view.className = 'st-login';
   passwordLogin(view, {
-    title: 'Stocuri & aprovizionare',
-    what: 'Ce trebuie comandat, câte bucăți și cât merge în fiecare magazin.',
+    page: 'Stocuri',
+    what: 'Ce trebuie comandat în fiecare magazin.',
     error,
     onSubmit: (password, remember) => {
       secret.keep(KEY, password, remember);

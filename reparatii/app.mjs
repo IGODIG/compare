@@ -1,6 +1,6 @@
 import { API, apiRequest, esc, notify, teamUser, lei, niceName, showError } from '../assets/js/common.mjs?v=6e6dd73951';
 import { storeHours } from '../assets/js/store-hours.mjs?v=cacca2e730';
-import { pinLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { pinLogin } from '../assets/js/login.mjs?v=5573031c3e';
 const KEY_STORAGE = 'magnet-dashboard-key';
 const PIN_STORAGE = 'salary-pin'; // the same personal PIN as Salariu, Raport Z and Sfaturi
 const TAB_STORAGE = 'magnet-repair-active-tab';
