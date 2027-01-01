@@ -1,0 +1,56 @@
+/* Control: greeting, "De făcut azi" and the tools of each role. Colours come from glass.css. */
+body.glass .ct{box-sizing:border-box;display:grid;gap:12px;align-content:start;padding:calc(86px + env(safe-area-inset-top)) 16px 24px;color:var(--ink)}
+.ct-hi{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px}
+.ct-hi h1{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em}
+.ct-hi p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.ct-out,.ct-go{display:grid;place-items:center;flex:none;box-sizing:border-box;min-height:40px;padding:0 14px;border:1px solid var(--mg-line-2);border-radius:12px;background:var(--mg-panel-2);color:var(--ink);font:700 14px/1.2 Manrope,system-ui,sans-serif;cursor:pointer}
+.ct-out[hidden]{display:none}
+.ct-out{min-height:44px}
+/* De făcut azi */
+.ct-todo{padding:14px 14px 6px;border:1px solid var(--mg-line);border-radius:18px;background:var(--mg-panel)}
+.ct-todo>h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:17px;line-height:24px}
+.ct-todo>h2 i{display:grid;place-items:center;box-sizing:border-box;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--g-y);color:#111;font-size:13px;font-style:normal}
+.ct-todo ul{list-style:none;margin:0;padding:0}
+.ct-todo li a{display:flex;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--mg-line);color:inherit;text-decoration:none}
+.ct-todo li:first-child .ct-go,.ct-go.main{border-color:var(--g-y);background:var(--g-y);color:#111}
+.ct-todo small.bad{color:#f87171;font-weight:700}
+:root[data-theme=light] .ct-todo small.bad{color:#b42318}
+.ct-note,.ct-empty{margin:0 0 10px;color:var(--mut);font-size:14px;line-height:1.45}
+.ct-empty{color:var(--ink);font-size:15px;font-weight:700}
+.ct-choice{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.ct-choice .ct-go{flex:1 1 130px;min-height:48px;font-size:15px}
+.ct-back{display:block;min-height:44px;margin:0 auto;padding:0 16px;border:0;background:none;color:var(--mut);font:700 14px/1 Manrope,system-ui,sans-serif;cursor:pointer}
+.ct-todo .mg-login{width:auto;max-width:440px;margin:0 auto;padding:4px 0 0;border:0;background:none;box-shadow:none}
+/* Tools: the text stays next to the icon */
+.ct-ico{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--g-y) 15%,transparent);color:var(--g-y)}
+.ct-ico svg{width:22px;height:22px}
+:root[data-theme=light] .ct-ico{background:color-mix(in srgb,var(--g-y) 35%,transparent);color:#7A5600}
+.ct-tx{flex:1;min-width:0;display:grid;gap:1px}
+.ct-tx b{font-size:15px;line-height:1.25}
+.ct-tx small{color:var(--mut);font-size:13px;line-height:1.3}
+.ct-groups{display:grid;gap:12px}
+.ct-group h2{margin:0 0 6px;color:var(--mut);font-size:14px;line-height:20px}
+.ct-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ct-tile{display:flex;align-items:center;gap:10px;box-sizing:border-box;min-height:60px;padding:9px 10px;border:1px solid var(--mg-line);border-radius:16px;background:var(--mg-panel);color:inherit;text-decoration:none;transition:border-color .15s}
+.ct-tile:hover,.ct-todo a:hover .ct-go,.ct-out:hover{border-color:var(--g-y)}
+.ct-tile:focus-visible,.ct a:focus-visible,.ct button:focus-visible{outline:3px solid var(--g-y);outline-offset:2px}
+/* Who sees what: a = administrator, c = consultant, n = not logged in */
+body[data-role=a] [data-for]:not([data-for*=a]),body[data-role=c] [data-for]:not([data-for*=c]),body[data-role=n] [data-for]:not([data-for*=n]){display:none}
+/* A consultant has few tools: one grid under one title, in the order of the working day */
+body[data-role=c] .ct-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body[data-role=c] .ct-group,body[data-role=c] .ct-tiles{display:contents}
+body[data-role=c] .ct-group h2{display:none}
+body[data-role=c] .ct-groups::before{content:"Instrumentele mele";grid-column:1/-1;margin-bottom:-4px;color:var(--mut);font-size:14px;font-weight:700;line-height:20px}
+body[data-role=c] [data-id=z]{order:1}body[data-role=c] [data-id=repair]{order:2}body[data-role=c] [data-id=prices]{order:3}body[data-role=c] [data-id=tips]{order:4}body[data-role=c] [data-id=salary]{order:5}
+@media(max-width:620px){.ct-tile small{display:none}}
+@media(min-width:1000px){
+  body.glass.team .mg-bar{max-width:none;left:28px;right:28px}
+  body.glass .ct{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px 24px;padding:calc(100px + env(safe-area-inset-top)) 28px 20px}
+  .ct-hi{grid-column:1/-1}
+  .ct-todo{align-self:start;margin-top:26px}
+  .ct-groups{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:20px 10px}
+  .ct-group:first-child{grid-column:1/-1}
+  .ct-group:first-child .ct-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ct-tile{min-height:72px;padding:12px}
+  body[data-role=c] .ct-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

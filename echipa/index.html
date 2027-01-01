@@ -10,8 +10,11 @@
 <link rel="apple-touch-icon" href="../assets/magnet-logo.jpg">
 <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/base.css?v=e664a0e521">
-<link rel="stylesheet" href="../assets/css/team.css?v=356bc43ecf">
-<link rel="stylesheet" href="../assets/css/glass.css?v=3d4b2365b2">
+<link rel="stylesheet" href="../assets/css/team.css?v=0a37ca3496">
+<link rel="stylesheet" href="../assets/css/login.css?v=a001cc801c">
+<link rel="stylesheet" href="../assets/css/pin.css?v=d88a2c3d19">
+<link rel="stylesheet" href="../assets/css/glass.css?v=589d16427a">
+<link rel="stylesheet" href="./styles.css?v=f38a02c2d9">
 <script>(()=>{try{const s=localStorage.getItem("magnet-theme");document.documentElement.dataset.theme=s==="light"||s==="dark"?s:"dark";}catch(e){document.documentElement.dataset.theme="dark";}})();</script>
 </head>
 <body class="team glass">
@@ -26,26 +29,34 @@
   </nav>
   <button class="mg-theme" id="theme-toggle" type="button" aria-label="Activează tema deschisă" title="Schimbă tema"><span class="theme-icon" aria-hidden="true">☀</span></button>
 </header>
-<main class="hub">
-  <span class="mg-kicker">CONTROL</span>
-  <h1>Instrumentele de control</h1>
-  <p>Alege ce vrei să deschizi. Instrumentele echipei cer parola sau PIN-ul tău.</p>
-  <nav class="tiles" aria-label="Instrumente de control și service">
-    <a class="tile mg-glass" href="../vanzari/"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span><b>Vânzări</b><span>Vânzările de azi, rapoarte, angajați și planul lunii.</span></a>
-    <a class="tile mg-glass" href="../?plan=1"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><b>Plan</b><span>Planul de vânzări al lunii și cât mai e până la el.</span></a>
-    <a class="tile mg-glass" href="../sfaturi/"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.5.9.5 1.6h6c0-.7 0-1.2.5-1.6A6 6 0 0 0 12 3z"/></svg></span><b>Sfaturi</b><span>Ce să oferi clientului și cum să pregătești raftul. Intri cu PIN-ul tău.</span></a>
-    <a class="tile mg-glass" href="../stocuri/"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span><b>Stocuri &amp; aprovizionare</b><span>Ce trebuie comandat și câte bucăți merg în fiecare magazin.</span></a>
-    <a class="tile mg-glass" href="../taxe/"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg></span><b>Taxe</b><span>Termene de depunere și plată, cu memento pe Telegram.</span></a>
-    <a class="tile mg-glass" href="../rapoarte-z/"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span><b>Raport Z</b><span>Consultant: introduci raportul Z de azi. Administrator: toate încasările.</span></a>
-    <a class="tile mg-glass" href="../salariu/"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><b>Salariu</b><span>Câștigul tău, turele și graficul. Intri cu PIN-ul tău.</span></a>
-    <a class="tile mg-glass" href="../reparatii/"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><b>Reparații</b><span>Preia un telefon, urmărește statusul și trimite-l clientului.</span></a>
-    <a class="tile mg-glass" href="../servicii/"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/><path d="M9 7h6M9 11h4"/></svg></span><b>Prețuri service</b><span>Cât costă ecranul, bateria sau capacul pentru un model.</span></a>
-    <a class="tile mg-glass" href="../reparatii/status/"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><b>Status reparație</b><span>Pagina clientului: verifică un ticket după număr și telefon.</span></a>
-  </nav>
+<script>(()=>{let r="n";try{const g=k=>localStorage.getItem(k)||sessionStorage.getItem(k);r=g("magnet-dashboard-key")?"a":g("salary-pin")||g("magnet-repair-pin")?"c":"n";}catch(e){}document.body.dataset.role=r;})();</script>
+<main class="ct" id="control">
+  <div class="ct-hi"><div><h1 id="ct-hello">Control</h1><p id="ct-date"></p></div><button type="button" class="ct-out" id="ct-out" hidden>Ieși</button></div>
+  <section class="ct-todo" id="ct-todo" aria-live="polite" aria-labelledby="ct-todo-h"><h2 id="ct-todo-h">De făcut azi</h2></section>
+  <div class="ct-groups">
+    <section class="ct-group" aria-labelledby="g-bani"><h2 id="g-bani">Bani</h2><div class="ct-tiles">
+      <a class="ct-tile" href="../vanzari/" data-id="sales" data-for="an"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span><span class="ct-tx"><b>Vânzări</b><small>Azi și rapoarte</small></span></a>
+      <a class="ct-tile" href="../?plan=1" data-id="plan" data-for="an"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><span class="ct-tx"><b>Plan</b><small>Planul lunii</small></span></a>
+      <a class="ct-tile" href="../rapoarte-z/" data-id="z" data-for="acn"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span><span class="ct-tx"><b>Raport Z</b><small>Încasările zilei</small></span></a>
+      <a class="ct-tile" href="../taxe/" data-id="tax" data-for="an"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg></span><span class="ct-tx"><b>Taxe</b><small>Termene și plăți</small></span></a>
+    </div></section>
+    <section class="ct-group" aria-labelledby="g-marfa"><h2 id="g-marfa">Marfă</h2><div class="ct-tiles">
+      <a class="ct-tile" href="../stocuri/" data-id="stock" data-for="an"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span><span class="ct-tx"><b>Stocuri</b><small>Comenzi și mutări</small></span></a>
+      <a class="ct-tile" href="../sfaturi/" data-id="tips" data-for="acn"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.5.9.5 1.6h6c0-.7 0-1.2.5-1.6A6 6 0 0 0 12 3z"/></svg></span><span class="ct-tx"><b>Sfaturi</b><small>Ce oferi clientului</small></span></a>
+    </div></section>
+    <section class="ct-group" aria-labelledby="g-service"><h2 id="g-service">Service</h2><div class="ct-tiles">
+      <a class="ct-tile" href="../reparatii/" data-id="repair" data-for="acn"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><span class="ct-tx"><b>Reparații</b><small>Telefoane în lucru</small></span></a>
+      <a class="ct-tile" href="../servicii/" data-id="prices" data-for="acn"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/><path d="M9 7h6M9 11h4"/></svg></span><span class="ct-tx"><b>Prețuri reparații</b><small>Ecrane, baterii</small></span></a>
+    </div></section>
+    <section class="ct-group" aria-labelledby="g-eu" data-for="cn"><h2 id="g-eu">Consultant</h2><div class="ct-tiles">
+      <a class="ct-tile" href="../salariu/" data-id="salary" data-for="cn"><span class="ct-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><span class="ct-tx"><b>Salariul meu</b><small>Câștig și ture</small></span></a>
+    </div></section>
+  </div>
 </main>
 <footer class="mg-foot">© 2026 GADGET POINT</footer>
 <script>
 (()=>{const root=document.documentElement,b=document.getElementById('theme-toggle'),meta=document.querySelector('meta[name="theme-color"]');const paint=()=>{const light=root.dataset.theme==='light';if(b){b.querySelector('.theme-icon').textContent=light?'☾':'☀';b.setAttribute('aria-label',light?'Activează tema întunecată':'Activează tema deschisă');b.title=light?'Tema întunecată':'Tema deschisă';}if(meta)meta.content=light?'#F4F2EE':'#07080A';};paint();b?.addEventListener('click',()=>{const n=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=n;try{localStorage.setItem('magnet-theme',n);}catch(e){}paint();});})();
 </script>
+<script type="module" src="./app.mjs?v=cafd19cef3"></script>
 </body>
 </html>

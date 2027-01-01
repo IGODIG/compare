@@ -84,7 +84,6 @@ body.glass .hero+#main{min-height:0}
   body.glass{min-height:100dvh}
   body.glass #main.start-main,body.glass #main.category-main{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding-top:16px;padding-bottom:24px}
   body.glass .site-footer{margin-top:auto}
-  body.glass.team .hub{min-height:calc(100dvh - 72px);display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
   body.glass .mg-how{margin-top:28px}
 }
 .mg-hero{display:flex;flex-wrap:wrap;align-items:center;gap:28px 40px}
@@ -143,22 +142,6 @@ body.glass .category-kicker{color:var(--warn)}
 
 /* Control and Reparații hubs */
 body.glass.team{background:var(--bg)}
-body.glass .hub{max-width:1120px;padding:calc(96px + env(safe-area-inset-top)) 16px 32px}
-body.glass .hub>.mg-kicker{display:block;margin:12px 0 10px}
-body.glass .hub>.mg-group{margin:32px 0 14px}
-body.glass .hub h1{margin:0 0 10px;font-size:clamp(34px,5vw,52px);font-weight:700;letter-spacing:-.03em;color:var(--ink)}
-body.glass .hub>p{max-width:620px;color:var(--mut);font-size:15px;line-height:1.55}
-body.glass .hub .tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
-body.glass .hub .tile{gap:8px;min-height:168px;padding:18px;border-radius:26px;align-content:start}
-body.glass .hub .tile .tile-ico{display:grid;place-items:center;width:44px;height:44px;margin-bottom:14px;border-radius:14px;border:1px solid var(--g-border);background:var(--g-soft);box-shadow:inset 0 1px 0 var(--g-hi)}
-body.glass .hub .tile svg{width:20px;height:20px;color:var(--g-y)}
-:root[data-theme=light] body.glass .hub .tile svg{color:#7A5600}
-body.glass .hub .tile b{font-size:17px;color:var(--ink)}
-body.glass .hub .tile span:not(.tile-ico){color:var(--mut);font-size:13px;line-height:1.5}
-body.glass .hub .tile:hover{transform:translateY(-3px)}
-body.glass .hub .tile:focus-visible{outline:3px solid var(--g-y);outline-offset:3px}
-body.glass .hub .tile{transition:transform .2s}
-@media(max-width:420px){body.glass .hub .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}body.glass .hub .tile{min-height:168px}}
 body.glass .mg-foot{display:flex;justify-content:center;padding:28px 16px 24px;color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.08em}
 
 /* Phones without backdrop blur: solid, readable glass */
@@ -200,10 +183,4 @@ body.glass .mg-foot{display:flex;justify-content:center;padding:28px 16px 24px;c
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.mg-install{background:var(--card2)}}
 /* Control on tall screens: bigger tiles */
 @media(orientation:portrait) and (min-width:621px) and (max-width:1200px){
-  body.glass .hub .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-  body.glass .hub .tile{min-height:220px;padding:24px}
-  body.glass .hub .tile b{font-size:22px}
-  body.glass .hub .tile span:not(.tile-ico){font-size:16px}
-  body.glass .hub h1{font-size:56px}
-  body.glass .hub>p{font-size:18px}
 }

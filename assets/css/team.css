@@ -33,17 +33,6 @@ body.team.repair-page .auth-card button[type=submit]{padding:1px 6px;line-height
 body.team.repair-page .store-hours-card h2{font-size:17px;margin:0;line-height:normal}
 body.team.repair-page .store-hours-card .hours-grid{line-height:normal;color:var(--mg-ink)}
 body.team.repair-page #repair-hours{padding:18px;border-radius:20px}
-/* Echipa hub */
-.hub{max-width:760px;margin:0 auto;padding:22px 16px 60px}
-.hub h1{font-size:clamp(28px,6vw,40px);letter-spacing:-.03em;line-height:1.1;margin:8px 0 6px}
-.hub>p{color:var(--mg-muted);margin:0 0 22px;font-size:15px}
-.hub .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.hub .tile{display:grid;gap:6px;padding:18px;border-radius:18px;border:1px solid var(--mg-line);color:var(--mg-ink);text-decoration:none;min-height:118px;align-content:start}
-.hub .tile:hover,.hub .tile:focus-visible{outline:none}
-.hub .tile svg{width:28px;height:28px;color:var(--mg-yellow)}
-.hub .tile b{font-size:17px}
-.hub .tile span{color:var(--mg-muted);font-size:13px;line-height:1.4}
-@media (max-width:420px){.hub .tiles{grid-template-columns:1fr}.hub .tile{min-height:0}}
 /* Client repair status page */
 .status-wrap{max-width:520px;margin:0 auto;padding:22px 16px 60px}
 .status-wrap h1{font-size:clamp(28px,7vw,38px);letter-spacing:-.03em;line-height:1.1;margin:8px 0 6px}
@@ -72,15 +61,6 @@ body.team.repair-page #repair-hours{padding:18px;border-radius:20px}
 .status-wrap .contact a{color:var(--mg-ink)}
 /* A team page shown inside Vânzări keeps only its content. */
 .embed .team-top{display:none}
-/* PC: all tools on one screen, 4 per row, no scrolling */
-@media (min-width:1000px){.hub{max-width:1180px}.hub .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.hub .tile{min-height:150px}}
-/* Echipă: each tool has its own colour, a larger icon and a soft glow */
-.hub .tile{--c:var(--mg-yellow);position:relative;overflow:hidden;background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--c) 14%,transparent),transparent 60%),var(--mg-panel);border-color:color-mix(in srgb,var(--c) 22%,var(--mg-line));box-shadow:0 10px 30px -18px var(--c);transition:transform .15s,box-shadow .2s,border-color .2s}
-.hub .tile:hover,.hub .tile:focus-visible{transform:translateY(-2px);border-color:var(--c);box-shadow:0 14px 40px -14px var(--c)}
-.hub .tile-ico{display:grid;place-items:center;width:52px;height:52px;margin-bottom:6px;border-radius:16px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
-.hub .tile .tile-ico svg{width:30px;height:30px;color:var(--c)}
-.hub .tile span.tile-ico{color:var(--c)}
-@media (prefers-reduced-motion:reduce){.hub .tile{transition:none}.hub .tile:hover{transform:none}}
 /* header greeting + logout, same on every team page (common.mjs teamUser) */
 /* shared form controls on every team page: one dropdown arrow, one checkbox look */
 html select:not([multiple]){-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffd400' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;cursor:pointer}
