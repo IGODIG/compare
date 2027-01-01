@@ -64,7 +64,7 @@ body.team.repair-page #repair-hours{padding:18px;border-radius:20px}
 .status-wrap .steps li.now i{border-color:var(--mg-yellow);color:var(--mg-yellow)}
 .status-wrap .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .status-wrap .facts div{padding:12px;border-radius:14px;background:var(--mg-panel-2)}
-.status-wrap .facts small{display:block;color:var(--mg-muted);font-size:11px;margin-bottom:4px}
+.status-wrap .facts small{display:block;color:var(--mg-muted);font-size:12px;margin-bottom:4px}
 .status-wrap .facts b{font-size:14px}
 .status-wrap .facts .wide{grid-column:1/-1}
 .status-wrap .stopped{padding:12px;border-radius:14px;background:#3a1616;color:#fecaca;font-size:14px;margin:14px 0}

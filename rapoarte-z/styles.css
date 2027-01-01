@@ -43,7 +43,7 @@
 .zr-bar .cols{display:flex;align-items:flex-end;gap:2px;height:120px}
 .zr-bar .cols i{width:9px;border-radius:3px 3px 0 0;background:var(--mg-yellow)}
 .zr-bar .cols i.m2{background:var(--mg-cyan)}
-.zr-bar span{font-size:11px;color:var(--mg-muted)}
+.zr-bar span{font-size:12px;color:var(--mg-muted)}
 .zr-legend{display:flex;gap:14px;font-size:12px;color:var(--mg-muted);margin-top:8px;flex-wrap:wrap}
 .zr-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .zr-cal{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;overflow-x:auto}
@@ -57,7 +57,7 @@
 .zr-table td.n,.zr-table th.n{text-align:right;white-space:nowrap}
 .zr-table tr.rev td{background:#f8717114}
 .zr-scroll{overflow-x:auto}
-.zr-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:var(--mg-panel-2);border:1px solid var(--mg-line-2);color:var(--mg-soft)}
+.zr-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800;background:var(--mg-panel-2);border:1px solid var(--mg-line-2);color:var(--mg-soft)}
 .zr-badge.admin{color:var(--mg-yellow);border-color:#ffd40055}
 .zr-badge.rev{color:var(--mg-down);border-color:#f8717166}
 .zr-grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
@@ -148,10 +148,10 @@ body:has(.zr.narrow) .team-top-row,body:has(.zr.narrow) .team-greet{max-width:64
 .zr-ceil-nums div:first-child b{color:var(--mg-down)}
 .zr-progress{position:relative;height:16px;border-radius:999px;background:var(--mg-panel-2);border:1px solid var(--mg-line);overflow:hidden}
 .zr-progress i{display:block;height:100%;background:linear-gradient(90deg,#f8717199,var(--mg-down));border-radius:999px}
-.zr-progress em{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;font-weight:800;color:var(--mg-ink)}
+.zr-progress em{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;font-weight:800;color:var(--mg-ink)}
 .zr-plan td.ok{color:var(--mg-up)}
 .zr-plan td.bad{color:var(--mg-down);font-weight:800}
-.zr-plan td small{display:block;font-size:11px;font-weight:700}
+.zr-plan td small{display:block;font-size:12px;font-weight:700}
 @media (max-width:620px){.zr-ceil-nums{grid-template-columns:1fr}.zr-ceil-nums b{font-size:20px}}
 @media (max-width:760px){.zr-actions{flex-wrap:wrap}.zr-actions .zr-btn{flex:1 1 45%;white-space:nowrap}}
 /* role choice: same width/left edge as the header, coloured cards */

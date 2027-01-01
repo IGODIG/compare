@@ -1,5 +1,14 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
-import { apiRequest, ask, notify, secret, teamUser, lei, todayLocal } from '../assets/js/common.mjs?v=417c1e8e54';
+import { passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import {
+  apiRequest,
+  ask,
+  notify,
+  secret,
+  teamUser,
+  lei,
+  todayLocal,
+  showError,
+} from '../assets/js/common.mjs?v=6e6dd73951';
 // ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
 const KEY = 'magnet-dashboard-key';
@@ -550,7 +559,7 @@ async function boot() {
       $('#login').hidden = false;
     } else {
       $('#app').hidden = false;
-      $('#app').innerHTML = '<p class="error">' + esc(e.message) + '</p>';
+      showError($('#app'), e.message, () => location.reload());
     }
   }
 }

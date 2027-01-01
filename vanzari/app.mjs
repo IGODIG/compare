@@ -1,5 +1,5 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
-import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=417c1e8e54';
+import { passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=6e6dd73951';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)
@@ -405,7 +405,7 @@ async function mountSales(view) {
   view.replaceChildren(salesHost);
   if (!salesViews) {
     salesHost.innerHTML = '<p class="muted">Se încarcă dashboardul…</p>';
-    const views = await import('../src/team-views.mjs?v=ad7ef65a05');
+    const views = await import('../src/team-views.mjs?v=21a8812be8');
     await views.styles;
     salesViews = views.install({
       main: salesHost,
@@ -660,7 +660,7 @@ function renderEstimates(m) {
 function renderToday() {
   if (!state.live) {
     return state.error
-      ? `<section class="card error-card"><h2>Nu s-au putut încărca datele</h2><p>${esc(state.error)}</p><button type="button" class="btn-primary" data-action="refresh">Reîncearcă</button></section>`
+      ? `<section class="mg-error" role="alert"><h2>Nu s-au putut încărca datele</h2><p>${esc(state.error)}</p><button type="button" data-action="refresh">Încearcă din nou</button></section>`
       : `<section class="card skeleton"><div></div><div></div><div></div></section>`;
   }
   const m = todayModel();

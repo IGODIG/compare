@@ -4,14 +4,14 @@
 .hours-card{display:grid;gap:6px;padding:12px;border-radius:14px;background:linear-gradient(160deg,#1f2228,#181a1e);border:1px solid var(--line);animation:chipIn .5s cubic-bezier(.2,.8,.2,1) .25s backwards}
 .hours-card+.hours-card{animation-delay:.35s}
 .hc-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}.hc-top strong{font-size:14px}
-.st{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px}
+.st{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px}
 .st.on{background:#34d39922;color:#34d399}.st.off{background:#2a2d33;color:var(--muted)}
 .st.on b{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 #34d39999;animation:pulse 1.6s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 7px #34d39900}100%{box-shadow:0 0 0 0 #34d39900}}
 .hc-today{font-size:13px;color:var(--muted)}.hc-today b{color:var(--ink);font-size:16px}
 .hc-rows{display:flex;flex-wrap:wrap;gap:6px}
 .hc-rows span{display:grid;padding:5px 9px;border-radius:9px;background:#0f1012aa;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}
-.hc-rows small{font-size:10px;font-weight:700;color:var(--muted)}
+.hc-rows small{font-size:12px;font-weight:700;color:var(--muted)}
 @media(max-width:360px){.hours-grid{grid-template-columns:1fr}}
 @keyframes popIn{from{transform:scale(.6);opacity:.3}to{transform:none;opacity:1}}
 @keyframes blink{50%{opacity:0}}
@@ -28,18 +28,18 @@
 .tl-open.off{background:repeating-linear-gradient(45deg,#3a1f22 0 6px,#2a1b1d 6px 12px)}
 @keyframes grow{from{transform:scaleX(0)}}
 .tl-now{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 10px #fff9}
-.tl-now::after{content:"acum";position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:800;color:var(--ink);letter-spacing:.04em}
-.tl-ticks{position:relative;height:14px;margin-top:4px}.tl-ticks span{position:absolute;transform:translateX(-50%);font-size:10px;color:var(--muted);font-weight:700}
+.tl-now::after{content:"acum";position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;color:var(--ink);letter-spacing:.04em}
+.tl-ticks{position:relative;height:14px;margin-top:4px}.tl-ticks span{position:absolute;transform:translateX(-50%);font-size:12px;color:var(--muted);font-weight:700}
 .tl-ticks span:first-child{transform:none}.tl-ticks span:last-child{transform:translateX(-100%)}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.wd{display:grid;justify-items:center;gap:1px;padding:5px 0;border-radius:9px;background:#0f1012aa;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;animation:chipIn .4s ease-out backwards;animation-delay:calc(.4s + var(--k)*50ms)}
-.wd small{font-size:9px;color:var(--muted);font-weight:700}
+.wd{display:grid;justify-items:center;gap:1px;padding:5px 0;border-radius:9px;background:#0f1012aa;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;animation:chipIn .4s ease-out backwards;animation-delay:calc(.4s + var(--k)*50ms)}
+.wd small{font-size:12px;color:var(--muted);font-weight:700}
 .wd.past{opacity:.45}.wd.off{color:#f87171;background:#2a1b1d}
 .wd.now{background:#ffd40022;outline:1.5px solid var(--yellow);color:var(--yellow)}
 @media(max-width:420px){.hours-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.hours-card::before{animation:none}}
 .tl{padding-top:18px}
-.tl-now::after{top:-17px;padding:1px 5px;border-radius:5px;background:var(--ink);color:#111;font-size:9px;line-height:1.3}
+.tl-now::after{top:-17px;padding:1px 5px;border-radius:5px;background:var(--ink);color:#111;font-size:12px;line-height:1.3}
 .tl-now::after{white-space:nowrap}
 
 @keyframes chipIn{from{opacity:0;transform:translateY(6px) scale(.95)}to{opacity:1;transform:none}}@keyframes pulse{70%{box-shadow:0 0 0 7px #34d39900}100%{box-shadow:0 0 0 0 #34d39900}}@keyframes popIn{from{transform:scale(.6);opacity:.3}to{transform:none;opacity:1}}@keyframes blink{50%{opacity:0}}@keyframes float{50%{transform:translate(-30px,25px) scale(1.15)}}@keyframes grow{from{transform:scaleX(0)}}

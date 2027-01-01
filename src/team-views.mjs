@@ -1,13 +1,13 @@
 // Plan (?plan=1) and the sales dashboard (?dashboard, shown inside Vânzări).
-import { passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
-import { notify, teamUser } from '../assets/js/common.mjs?v=417c1e8e54';
+import { passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { notify, request, showError, teamUser } from '../assets/js/common.mjs?v=6e6dd73951';
 // app.js loads this only when one of the two opens, so visitors of the public catalogue never download it.
 // Its styles come with it; app.js waits for them before drawing, so nothing shows unstyled.
 export const styles = new Promise((resolve) => {
   if (document.querySelector('link[data-team-views]')) return resolve();
   const link = Object.assign(document.createElement('link'), {
     rel: 'stylesheet',
-    href: new URL('../assets/css/team-views.css?v=0b377180f2', import.meta.url).href,
+    href: new URL('../assets/css/team-views.css?v=e792ab6991', import.meta.url).href,
   });
   link.dataset.teamViews = '';
   link.onload = link.onerror = () => resolve();
@@ -20,7 +20,6 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     HOME_KEY = 'magnet-dashboard-key';
   let homeData = null,
     homeLoading = false,
-    homeError = '',
     homeTimer = null;
   const homeMoney = (v) =>
     new Intl.NumberFormat('ro-MD', { maximumFractionDigits: 0 }).format(Math.round(Number(v) || 0)) + ' lei';
@@ -65,7 +64,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
   async function homeApi(params, key) {
     const u = new URL(HOME_API);
     Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
-    const r = await fetch(u, { headers: { Accept: 'application/json', 'X-Dashboard-Key': key }, cache: 'no-store' });
+    const r = await request(u, { headers: { Accept: 'application/json', 'X-Dashboard-Key': key }, cache: 'no-store' });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) {
       const e = new Error(j.error || 'Parolă incorectă.');
@@ -264,8 +263,9 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
         homeData = null;
         homePin('Parolă incorectă sau sesiune expirată. Încearcă din nou.');
       } else {
-        homeError = e.message;
-        homeRender();
+        // The saved password is kept: with data on the screen it stays there, otherwise the page offers to try again.
+        if (homeData) notify(e.message, { error: true });
+        else showError(main, e.message, () => homeLoad(key));
       }
     } finally {
       homeLoading = false;
@@ -275,7 +275,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     teamUser('Administrator', () => api.exitHome(), 'Vânzările de azi și planul lunii.');
     main.className = 'home-main';
     if (!homeData) {
-      homePin(homeError);
+      homePin();
       return;
     }
     const now = homeNow(),
@@ -325,7 +325,6 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
   async function homeEnter(pin, remember) {
     homeSaveKey(pin, remember);
     homeData = null;
-    homeError = '';
     await homeLoad(pin);
   }
   function homeClick() {
@@ -675,7 +674,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     dashboardGoalsError = '';
   async function dashboardGoalsRequest(body) {
     const key = homeKey() || '';
-    const res = await fetch('https://magnet-sales-api.igdigori.workers.dev/?action=goals', {
+    const res = await request('https://magnet-sales-api.igdigori.workers.dev/?action=goals', {
       method: body ? 'POST' : 'GET',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Dashboard-Key': key },
       body: body ? JSON.stringify(body) : undefined,
@@ -725,7 +724,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
         const dt = new Date(cursor + 'T12:00:00');
         dt.setDate(dt.getDate() + 119);
         const end = [dashboardISO(dt), to].sort()[0];
-        const res = await fetch(
+        const res = await request(
           'https://magnet-sales-api.igdigori.workers.dev/?from=' + cursor + '&to=' + end + '&action=database',
           { headers: { Accept: 'application/json', 'X-Dashboard-Key': key } }
         );
@@ -1997,7 +1996,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     try {
       const all = [];
       const api = (a, b, q) =>
-        fetch(
+        request(
           'https://magnet-sales-api.igdigori.workers.dev/?from=' +
             encodeURIComponent(a) +
             '&to=' +
@@ -2117,7 +2116,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       st = document.querySelector('#dashboard-login-status');
     st.textContent = 'Se verifică parola…';
     try {
-      const res = await fetch('https://magnet-sales-api.igdigori.workers.dev/?action=diagnostics', {
+      const res = await request('https://magnet-sales-api.igdigori.workers.dev/?action=diagnostics', {
         headers: { Accept: 'application/json', 'X-Dashboard-Key': key },
         signal: AbortSignal.timeout(12000),
       });
@@ -2241,7 +2240,6 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     exitHome() {
       homeClearKey();
       homeData = null;
-      homeError = '';
       homeStop();
       homePin();
     },

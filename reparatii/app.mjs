@@ -1,8 +1,8 @@
-import { API, apiRequest, esc, notify, teamUser, lei, niceName } from '../assets/js/common.mjs?v=417c1e8e54';
-import { storeHours } from '../assets/js/store-hours.mjs?v=06e3315213';
-import { pinLogin } from '../assets/js/login.mjs?v=16fc15f09b';
+import { API, apiRequest, esc, notify, teamUser, lei, niceName, showError } from '../assets/js/common.mjs?v=6e6dd73951';
+import { storeHours } from '../assets/js/store-hours.mjs?v=cacca2e730';
+import { pinLogin } from '../assets/js/login.mjs?v=c7cd92c967';
 const KEY_STORAGE = 'magnet-dashboard-key';
-const PIN_STORAGE = 'magnet-repair-pin';
+const PIN_STORAGE = 'salary-pin'; // the same personal PIN as Salariu, Raport Z and Sfaturi
 const TAB_STORAGE = 'magnet-repair-active-tab';
 const tabButtons = [...document.querySelectorAll('.tab')];
 const panels = [...document.querySelectorAll('.panel')];
@@ -99,10 +99,9 @@ const api = async (params, options = {}) => {
     if (error.status === 401) {
       const message = error.data?.error || 'Autentificare necesară.';
       showAuth(message);
-      throw new Error(message);
+      throw Object.assign(new Error(message), { auth: true });
     }
-    if (!error.status) throw new Error('Eroare la conectarea cu serverul.');
-    throw new Error(error.data?.error || 'Eroare la conectarea cu serverul.');
+    throw error;
   }
 };
 const switchTab = (name) => {
@@ -202,20 +201,37 @@ form.addEventListener('submit', async (event) => {
     document.querySelector('#form-message').textContent = error.message;
   }
 });
-const repairPinComplete = (pin, remember) => {
-  state.pin = pin;
+const openWorkspace = () => {
   state.checking = true;
-  const store = remember ? localStorage : sessionStorage;
-  store.setItem(PIN_STORAGE, pin);
-  loadTickets()
+  return loadTickets()
     .then(() => {
+      document.querySelector('#repair-error')?.remove();
       setAccess(true);
       switchTab(sessionStorage.getItem(TAB_STORAGE) || 'add');
     })
-    .catch((error) => showAuth(error.message))
+    .catch((error) => {
+      // A wrong PIN already went back to the login. Too many tries: say so there.
+      if (error.auth) return;
+      if (error.status === 429) return showAuth(error.message);
+      // No internet or a server error: the PIN stays saved and the page offers to try again.
+      authCard.hidden = true;
+      authCard.style.display = 'none';
+      let box = document.querySelector('#repair-error');
+      if (!box) {
+        box = Object.assign(document.createElement('div'), { id: 'repair-error' });
+        authCard.after(box);
+      }
+      showError(box, error.message, openWorkspace);
+    })
     .finally(() => {
       state.checking = false;
     });
+};
+const repairPinComplete = (pin, remember) => {
+  state.pin = pin;
+  const store = remember ? localStorage : sessionStorage;
+  store.setItem(PIN_STORAGE, pin);
+  openWorkspace();
 };
 const pinBox = pinLogin(authCard, { page: 'Reparații', focus: false, onComplete: repairPinComplete });
 const statusFilter = document.querySelector('#status-filter');
@@ -651,11 +667,5 @@ statusFilter.addEventListener('change', loadTickets);
 const publicQuery = new URLSearchParams(location.search);
 if (publicQuery.get('public') === '1') switchTab('status');
 if (/^#(add|devices|status|guide)$/.test(location.hash)) sessionStorage.setItem(TAB_STORAGE, location.hash.slice(1));
-if (state.pin) {
-  loadTickets()
-    .then(() => {
-      setAccess(true);
-      switchTab(sessionStorage.getItem(TAB_STORAGE) || 'add');
-    })
-    .catch(() => showAuth());
-} else showAuth();
+if (state.pin) openWorkspace();
+else showAuth();

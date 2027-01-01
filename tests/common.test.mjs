@@ -13,7 +13,7 @@ globalThis.localStorage = {
     delete this.d[k];
   },
 };
-const { forgetOldLogins, esc } = await import('../assets/js/common.mjs');
+const { forgetOldLogins, joinPins, request, esc } = await import('../assets/js/common.mjs');
 const DAY = 86400000;
 
 test('a remembered PIN or password is forgotten after 30 days', () => {
@@ -30,10 +30,35 @@ test('a remembered PIN or password is forgotten after 30 days', () => {
 test('logging in again starts a new 30 days', () => {
   localStorage.d = {};
   forgetOldLogins(0);
-  localStorage.setItem('magnet-repair-pin', '4321');
+  localStorage.setItem('salary-pin', '4321');
   forgetOldLogins(40 * DAY);
   forgetOldLogins(69 * DAY);
-  assert.equal(localStorage.getItem('magnet-repair-pin'), '4321');
+  assert.equal(localStorage.getItem('salary-pin'), '4321');
+});
+
+test('the PIN saved by the old Reparații page moves to the common one, without replacing a newer PIN', () => {
+  localStorage.d = { 'magnet-repair-pin': '4321', 'magnet-repair-pin:since': '5' };
+  joinPins();
+  assert.deepEqual(localStorage.d, { 'salary-pin': '4321', 'salary-pin:since': '5' });
+  localStorage.d = { 'magnet-repair-pin': '4321', 'salary-pin': '1234' };
+  joinPins();
+  assert.deepEqual(localStorage.d, { 'salary-pin': '1234' });
+});
+
+test('no internet: a Romanian message marked as offline; a timeout stays a timeout', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new TypeError('Failed to fetch');
+  };
+  await assert.rejects(
+    request('https://x'),
+    (e) => e.offline && !e.status && /Încearcă din nou|Nu este internet/.test(e.message)
+  );
+  globalThis.fetch = async () => {
+    throw new DOMException('late', 'TimeoutError');
+  };
+  await assert.rejects(request('https://x'), { name: 'TimeoutError' });
+  globalThis.fetch = real;
 });
 
 test('esc makes text safe for HTML', () => {

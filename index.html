@@ -13,17 +13,17 @@
 <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
 <link rel="preload" href="./assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/fonts/manrope-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./assets/css/base.css?v=cf8622deaa">
-<link rel="stylesheet" href="./assets/css/styles.css?v=c26b22ea3e">
+<link rel="stylesheet" href="./assets/css/base.css?v=e664a0e521">
+<link rel="stylesheet" href="./assets/css/styles.css?v=19526efdb4">
 <link rel="stylesheet" href="./assets/css/login.css?v=a001cc801c">
-<link rel="stylesheet" href="./assets/css/glass.css?v=6afcafa851">
+<link rel="stylesheet" href="./assets/css/glass.css?v=3d4b2365b2">
 <!-- Start every download at once (no waiting for app.js to ask): the catalogue and the modules it imports. -->
 <link rel="preload" href="./data/models.json" as="fetch" crossorigin>
 <link rel="preload" href="./data/phone-images.json" as="fetch" crossorigin>
 <link rel="preload" href="./data/image-fallbacks.json" as="fetch" crossorigin>
 <link rel="preload" href="./data/model-codes.json" as="fetch" crossorigin>
-<link rel="modulepreload" href="./src/app.js?v=73bd33ed23">
-<link rel="modulepreload" href="./assets/js/common.mjs?v=417c1e8e54">
+<link rel="modulepreload" href="./src/app.js?v=d59068f2ce">
+<link rel="modulepreload" href="./assets/js/common.mjs?v=6e6dd73951">
 <link rel="modulepreload" href="./src/matching.mjs?v=30b5180c61">
 <link rel="modulepreload" href="./src/search.mjs?v=63d5b8bc26">
 <link rel="modulepreload" href="./src/model-identity.mjs?v=267d62bb14">
@@ -117,6 +117,6 @@
 <script>
 (()=>{const root=document.documentElement,b=document.getElementById('theme-toggle'),meta=document.querySelector('meta[name="theme-color"]');const paint=()=>{const light=root.dataset.theme==='light';if(b){b.querySelector('.theme-icon').textContent=light?'☾':'☀';b.setAttribute('aria-label',light?'Activează tema întunecată':'Activează tema deschisă');b.title=light?'Tema întunecată':'Tema deschisă';}if(meta)meta.content=light?'#F4F2EE':'#07080A';};paint();b?.addEventListener('click',()=>{const n=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=n;try{localStorage.setItem('magnet-theme',n);}catch(e){}paint();});})();
 </script>
-<script type="module" src="./src/app.js?v=73bd33ed23"></script>
+<script type="module" src="./src/app.js?v=d59068f2ce"></script>
 </body>
 </html>

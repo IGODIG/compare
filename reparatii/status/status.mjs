@@ -1,4 +1,4 @@
-import { API, esc } from '../../assets/js/common.mjs?v=417c1e8e54';
+import { API, esc, request } from '../../assets/js/common.mjs?v=6e6dd73951';
 // Public repair status: the client enters the ticket number and phone number.
 const FLOW = ['Primit', 'În diagnosticare', 'În așteptarea aprobării', 'În reparație', 'Gata', 'Predat'];
 const LABELS = {
@@ -52,7 +52,7 @@ $('#lookup').addEventListener('submit', async (e) => {
     url.searchParams.set('action', 'repair-status');
     url.searchParams.set('ticket', $('#ticket').value.trim());
     url.searchParams.set('phone', $('#phone').value.trim());
-    const r = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    const r = await request(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.ticket) throw new Error(data.error || 'Nu am putut verifica acum. Încearcă din nou.');
     render(data.ticket);

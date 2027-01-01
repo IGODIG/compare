@@ -1,7 +1,16 @@
 // Sfaturi: a few sales tips for the whole team. Consultants enter with their PIN and see only sentences;
 // the administrator (dashboard password) also writes the own message and approves new AI wordings.
-import { esc, secret, apiRequest, ask, notify, fmtDate, addDays } from '../assets/js/common.mjs?v=417c1e8e54';
-import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
+import {
+  esc,
+  secret,
+  apiRequest,
+  ask,
+  notify,
+  fmtDate,
+  addDays,
+  showError,
+} from '../assets/js/common.mjs?v=6e6dd73951';
+import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
 
 const $ = (s, root = document) => root.querySelector(s);
 const view = $('#view');
@@ -94,8 +103,7 @@ async function load() {
     if (loggedOut(e)) return;
     $('#tools').hidden = true;
     view.className = 'sf';
-    view.innerHTML = `<p class="sf-empty" role="alert">${esc(e.message)}</p><button type="button" class="sf-btn sf-more" id="retry">Încearcă din nou</button>`;
-    $('#retry').addEventListener('click', load);
+    showError(view, e.message, load);
     return;
   }
   render();

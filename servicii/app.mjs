@@ -1,7 +1,7 @@
 // Prețuri service: the client price of a screen, battery or back cover, per phone model.
 // Data: preturi.json, built from the extra.md parts list. It holds only client prices;
 // the cost of each part comes from the Worker, and only with the dashboard password.
-import { API, esc } from '../assets/js/common.mjs?v=417c1e8e54';
+import { API, esc, request } from '../assets/js/common.mjs?v=6e6dd73951';
 
 const SERVICES = [
   ['lcd', 'Ecran'],
@@ -257,7 +257,7 @@ function showCostState() {
   $('cost').classList.toggle('is-on', on);
 }
 async function loadCosts(key) {
-  const r = await fetch(API + '?action=service-costs', {
+  const r = await request(API + '?action=service-costs', {
     headers: { Accept: 'application/json', 'X-Dashboard-Key': key },
     cache: 'no-store',
   });

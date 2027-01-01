@@ -12,8 +12,9 @@ import {
   apiRequest,
   ask,
   notify,
-} from '../assets/js/common.mjs?v=417c1e8e54';
-import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
+  showError,
+} from '../assets/js/common.mjs?v=6e6dd73951';
+import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -198,8 +199,7 @@ async function loadConsultant() {
       state.error = e.message || 'PIN greșit.';
       return renderPin();
     }
-    view.innerHTML = `<section class="zr-card"><p class="zr-error">${esc(e.message)}</p><button class="zr-btn ghost" id="retry">Încearcă din nou</button></section>`;
-    $('#retry').addEventListener('click', loadConsultant);
+    showError(view, e.message, loadConsultant);
   }
 }
 function renderConsultant() {
@@ -309,8 +309,7 @@ async function loadAdmin() {
       state.error = e.message;
       return renderPassword();
     }
-    view.innerHTML = `<section class="zr-card"><p class="zr-error">${esc(e.message)}</p><button class="zr-btn ghost" id="retry">Încearcă din nou</button></section>`;
-    $('#retry').addEventListener('click', loadAdmin);
+    showError(view, e.message, loadAdmin);
   }
 }
 function periodRange(today) {

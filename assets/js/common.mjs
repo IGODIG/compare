@@ -9,7 +9,7 @@ export const esc = (value) =>
 
 // "Ține-mă minte" keeps a password or PIN for 30 days, then asks for it again.
 // Each saved value gets a timestamp the first time a page sees it; after 30 days both are removed.
-const REMEMBERED = ['magnet-dashboard-key', 'magnet-repair-pin', 'salary-pin'];
+const REMEMBERED = ['magnet-dashboard-key', 'salary-pin'];
 const REMEMBER_DAYS = 30;
 export function forgetOldLogins(now = Date.now()) {
   try {
@@ -30,6 +30,22 @@ export function forgetOldLogins(now = Date.now()) {
     /* storage blocked: nothing is remembered anyway */
   }
 }
+// Reparații used to keep the same personal PIN under its own name. One PIN now serves every team page.
+export function joinPins() {
+  for (const box of [globalThis.localStorage, globalThis.sessionStorage]) {
+    try {
+      for (const end of ['', ':since']) {
+        const old = box.getItem('magnet-repair-pin' + end);
+        if (old === null) continue;
+        if (box.getItem('salary-pin' + end) === null) box.setItem('salary-pin' + end, old);
+        box.removeItem('magnet-repair-pin' + end);
+      }
+    } catch (_) {
+      /* storage blocked */
+    }
+  }
+}
+joinPins();
 forgetOldLogins();
 
 // One greeting card for every team page after login: "👋 Salut, Masha! · <sub>   [Ieși]".
@@ -107,6 +123,39 @@ export const secret = {
     }
   },
 };
+// fetch() that fails in Romanian: without internet the browser only says "Failed to fetch".
+// The error has .offline = true, so a page can tell it apart from a wrong PIN or password.
+export async function request(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (e) {
+    if (e?.name === 'AbortError' || e?.name === 'TimeoutError') throw e;
+    const err = new Error(
+      globalThis.navigator?.onLine === false
+        ? 'Nu este internet. Verifică conexiunea și încearcă din nou.'
+        : 'Nu am putut ajunge la server. Încearcă din nou.'
+    );
+    err.offline = true;
+    throw err;
+  }
+}
+// The one error card for a page that could not load its data. It retries by itself when the internet is back.
+const ALERT_ICON =
+  '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17.2v.1"/></svg>';
+export function showError(target, message, onRetry) {
+  target.innerHTML = `<section class="mg-error" role="alert">${ALERT_ICON}<h2>Nu s-au putut încărca datele</h2><p>${esc(message)}</p><button type="button">Încearcă din nou</button></section>`;
+  const card = target.firstElementChild;
+  const button = card.querySelector('button');
+  const retry = () => {
+    window.removeEventListener('online', retry);
+    if (!card.isConnected || button.disabled) return;
+    button.disabled = true;
+    button.textContent = 'Se încarcă…';
+    onRetry();
+  };
+  button.addEventListener('click', retry);
+  window.addEventListener('online', retry);
+}
 // One fetch for the Worker: ?params, optional JSON body (POST), dashboard password or staff PIN.
 // Throws an Error with .status and the Worker's message when the answer is not OK.
 export async function apiRequest(params = {}, { body, key, pin } = {}) {
@@ -116,7 +165,7 @@ export async function apiRequest(params = {}, { body, key, pin } = {}) {
   if (key) headers['X-Dashboard-Key'] = key;
   if (pin) headers['X-Staff-Pin'] = pin;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const res = await fetch(url, {
+  const res = await request(url, {
     method: body !== undefined ? 'POST' : 'GET',
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,

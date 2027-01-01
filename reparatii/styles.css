@@ -12,7 +12,7 @@ main{width:min(calc(100% - 40px),1180px);padding:26px 0 56px;max-width:none;marg
 html:has(body.repair-page){background:var(--repair-bg)}
 body.repair-page{background:var(--repair-bg);color:var(--repair-ink);font-family:Manrope,system-ui,sans-serif}
 .repair-main{width:min(calc(100% - 40px),1180px);margin:auto;padding:0 0 80px;background:var(--repair-bg)}
-.kicker{margin:0 0 15px;color:var(--repair-mut);font-size:11px;font-weight:800;letter-spacing:.13em}
+.kicker{margin:0 0 15px;color:var(--repair-mut);font-size:12px;font-weight:800;letter-spacing:.13em}
 .repair-workspace{padding-bottom:80px}
 .repair-workspace:not(.is-authorized) #repair-tabs,.repair-workspace:not(.is-authorized) .panel{display:none}
 .tabbar{display:flex;gap:5px;overflow-x:auto;margin:20px auto;padding:5px;background:#17181a;border:1px solid #2b2c30;border-radius:999px;width:max-content;max-width:100%;scrollbar-width:none}
@@ -44,9 +44,9 @@ body.repair-page{background:var(--repair-bg);color:var(--repair-ink);font-family
 .side-card>p:not(.kicker){color:var(--repair-mut);font-size:14px;line-height:1.55}
 .steps{display:grid;gap:10px;margin:22px 0}
 .steps>div{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:17px;background:var(--repair-card2)}
-.steps b{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--repair-blue);font-size:11px}
+.steps b{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--repair-blue);font-size:12px}
 .steps span{font-size:13px}
-.steps small{color:var(--repair-mut);font-weight:500}
+.steps small{font-size:12px;color:var(--repair-mut);font-weight:500}
 .soft-note{padding:14px;border-radius:16px;background:var(--repair-green);color:var(--repair-mut);font-size:12px;line-height:1.5}
 .auth-card{grid-template-columns:1fr 1fr;gap:28px;margin-bottom:20px;color:var(--repair-ink)}
 .auth-card p{font-size:13px;line-height:1.5}
@@ -61,20 +61,20 @@ body.repair-page{background:var(--repair-bg);color:var(--repair-ink);font-family
 .ticket-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border:1px solid var(--repair-line);background:var(--repair-card2);border-radius:18px;padding:16px;cursor:pointer}
 .ticket-row:hover{border-color:var(--repair-yellow)}
 .ticket-row strong{display:block;font-size:16px}
-.ticket-row small{display:block;color:var(--repair-mut);margin-top:4px}
-.status-pill{border-radius:999px;padding:7px 10px;background:var(--repair-green);font-size:11px;font-weight:800;white-space:nowrap}
+.ticket-row small{font-size:12px;display:block;color:var(--repair-mut);margin-top:4px}
+.status-pill{border-radius:999px;padding:7px 10px;background:var(--repair-green);font-size:12px;font-weight:800;white-space:nowrap}
 .ticket-detail{margin-top:18px;padding-top:20px;border-top:1px solid var(--repair-line)}
 .detail-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .detail-head h3{margin:0;font-size:28px;letter-spacing:-.05em}
 .detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
 .detail-cell{padding:13px;border-radius:15px;background:var(--repair-card2)}
-.detail-cell small{display:block;color:var(--repair-mut);font-size:11px;margin-bottom:5px}
+.detail-cell small{display:block;color:var(--repair-mut);font-size:12px;margin-bottom:5px}
 .detail-cell b{font-size:13px}
 .audit{margin-top:20px}
 .audit summary{cursor:pointer;color:var(--repair-mut);font-size:13px;font-weight:800}
 .audit-list{display:grid;gap:8px;margin-top:12px}
 .audit-item{padding:10px 12px;border-radius:13px;background:var(--repair-card2);font-size:12px}
-.audit-item small{display:block;color:var(--repair-mut);margin-top:3px}
+.audit-item small{font-size:12px;display:block;color:var(--repair-mut);margin-top:3px}
 .site-footer{margin-top:0;color:#9a9ca2}
 .site-footer a{color:#f1f1ef;text-decoration:none}
 .site-footer a:hover{color:var(--repair-yellow)}
@@ -102,14 +102,14 @@ html,body{max-width:100%;overflow-x:hidden}
 /* Device list columns */
 .ticket-table{display:grid;gap:8px;margin-top:20px;min-width:0}
 .ticket-table-head,.ticket-row{display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(110px,1fr) minmax(115px,.9fr) minmax(160px,1.4fr) minmax(130px,1.1fr) 120px 64px;gap:14px;align-items:center}
-.ticket-table-head{padding:0 16px;color:var(--repair-mut);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.ticket-table-head{padding:0 16px;color:var(--repair-mut);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .ticket-row{width:100%;text-align:left}
 .ticket-cell{min-width:0;font-size:13px}
 .ticket-code strong{font-size:15px}
 .ticket-issue{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ticket-status{justify-self:end}
 .ticket-status .status-pill{display:inline-block}
-@media (max-width:760px){.ticket-table-head{display:none}.ticket-row{grid-template-columns:1fr 1fr;gap:12px 16px}.ticket-cell{display:block}.ticket-cell::before{content:attr(data-label);display:block;margin-bottom:3px;color:var(--repair-mut);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.ticket-issue{grid-column:1/-1;white-space:normal;overflow:visible;text-overflow:clip}.ticket-status{justify-self:start}}
+@media (max-width:760px){.ticket-table-head{display:none}.ticket-row{grid-template-columns:1fr 1fr;gap:12px 16px}.ticket-cell{display:block}.ticket-cell::before{content:attr(data-label);display:block;margin-bottom:3px;color:var(--repair-mut);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.ticket-issue{grid-column:1/-1;white-space:normal;overflow:visible;text-overflow:clip}.ticket-status{justify-self:start}}
 /* Shared Salary PIN states */
 @keyframes repairPopIn{from{transform:scale(.6);opacity:.3}to{transform:none;opacity:1}}
 @keyframes repairBlink{50%{opacity:0}}

@@ -1,6 +1,14 @@
-import { API as BASE_API, esc, teamUser, lei, niceName } from '../assets/js/common.mjs?v=417c1e8e54';
-import { pinLogin } from '../assets/js/login.mjs?v=16fc15f09b';
-import { storeHours } from '../assets/js/store-hours.mjs?v=06e3315213';
+import {
+  API as BASE_API,
+  esc,
+  teamUser,
+  lei,
+  niceName,
+  request,
+  showError,
+} from '../assets/js/common.mjs?v=6e6dd73951';
+import { pinLogin } from '../assets/js/login.mjs?v=c7cd92c967';
+import { storeHours } from '../assets/js/store-hours.mjs?v=cacca2e730';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = BASE_API + '?action=salary';
@@ -23,7 +31,7 @@ const state = {
 async function load() {
   try {
     const pin = state.pin || '';
-    const res = await fetch(API, {
+    const res = await request(API, {
       cache: 'no-store',
       headers: pin ? { Accept: 'application/json', 'X-Staff-Pin': pin } : { Accept: 'application/json' },
     });
@@ -232,8 +240,7 @@ function render() {
   const view = $('#view');
   if (!state.data) {
     renderTabs();
-    if (state.error)
-      view.innerHTML = `<section class="card"><h2>Momentan nu se pot afișa datele</h2><p class="muted">${esc(state.error)}</p></section>`;
+    if (state.error) showError(view, state.error, load);
     return;
   }
   const d = state.data;

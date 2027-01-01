@@ -1,7 +1,7 @@
 // Stocuri & aprovizionare: what to buy for MAGNET 1 and MAGNET 2, what to move between them, and the supplier order.
 // All calculations come from the Worker (worker/stock.js); this page shows them and keeps the manual changes.
-import { esc, secret, apiRequest, ask, notify, fmtDate, lei } from '../assets/js/common.mjs?v=417c1e8e54';
-import { passwordLogin } from '../assets/js/login.mjs?v=16fc15f09b';
+import { esc, secret, apiRequest, ask, notify, fmtDate, lei, showError } from '../assets/js/common.mjs?v=6e6dd73951';
+import { passwordLogin } from '../assets/js/login.mjs?v=c7cd92c967';
 import { orderXlsx } from './xlsx.mjs?v=49033b39dd';
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -759,8 +759,7 @@ async function load({ auto = true } = {}) {
     if (loggedOut(e)) return;
     $('#tools').hidden = true;
     view.className = 'st st-doc';
-    view.innerHTML = `<p class="st-warn" role="alert">${esc(e.message)}</p><button type="button" class="st-ghost" id="retry">Încearcă din nou</button>`;
-    $('#retry').addEventListener('click', () => load());
+    showError(view, e.message, () => load());
     return;
   }
   render();
