@@ -1,5 +1,5 @@
 // MAGNET Worker entry: request router, CloudShop sync (cron), sales dashboard API, salary page and the evening Telegram summary.
-// Feature modules: core.js (shared helpers), z.js (Rapoarte Z), repairs.js, taxes.js, stock.js (Stocuri & Aprovizionare).
+// Feature modules: core.js (shared helpers), z.js (Rapoarte Z), repairs.js, taxes.js, stock.js (Stocuri & Aprovizionare), tips.js (Sfaturi).
 import {
   ALLOWED_ORIGIN,
   SALARY_RULES,
@@ -38,6 +38,7 @@ import {
 } from './repairs.js';
 import { handleTaxes, sendTaxReminders } from './taxes.js';
 import { handleStock, syncStock } from './stock.js';
+import { handleTips, handleTipsAdmin } from './tips.js';
 
 const API_BASE = 'https://connect-api.cloudshop.ru/api/v4';
 
@@ -855,6 +856,7 @@ async function handle(request, env) {
   }
   if (url.searchParams.get('action') === 'repairs') return handleRepairs(request, url, env);
   if (url.searchParams.get('action') === 'z') return handleZConsultant(request, url, env);
+  if (url.searchParams.get('action') === 'tips') return handleTips(request, url, env);
   if (!env.CLOUDSHOP_API_TOKEN || !env.DASHBOARD_ACCESS_KEY) {
     return json({ error: 'Worker-ul nu este configurat. Lipsesc secretele necesare.' }, 503);
   }
@@ -874,6 +876,7 @@ async function handle(request, env) {
   if (!internal && url.searchParams.get('action') === 'diagnostics') await loginSucceeded(env, request, 'key');
   if (url.searchParams.get('action') === 'z-admin') return handleZAdmin(request, url, env);
   if (url.searchParams.get('action') === 'taxes') return handleTaxes(request, url, env);
+  if (url.searchParams.get('action') === 'tips-admin') return handleTipsAdmin(request, url, env);
   if (url.searchParams.get('action') === 'stock') return handleStock(request, url, env, cloudshopApi(env));
   if (url.searchParams.get('action') === 'goals') return handleGoals(request, env);
   if (url.searchParams.get('action') === 'payroll') return handlePayroll(url, env);

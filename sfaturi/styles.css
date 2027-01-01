@@ -1,0 +1,50 @@
+/* Sfaturi: one card per tip; phone = one column, PC = the whole width. */
+.sf,.sf *{box-sizing:border-box}
+.sf [hidden],.team-top [hidden]{display:none}
+.sf{max-width:none;margin:0;padding:12px 12px 32px}
+.sf h1{margin:0;font-size:20px;letter-spacing:-.01em}
+.sf h2{margin:0 0 8px;font-size:16px}
+.sf .muted{margin:2px 0 0;color:var(--mg-muted);font-size:13px}
+.sf button:focus-visible,.sf input:focus-visible,.sf textarea:focus-visible{outline:2px solid var(--mg-yellow);outline-offset:1px}
+.sf-stores{display:flex;gap:6px;margin:12px 0 0;max-width:440px}
+.sf-stores button,.sf-btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel);color:var(--mg-soft);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.sf-stores button{flex:1}
+.sf-stores button[aria-pressed=true]{background:var(--mg-yellow);border-color:var(--mg-yellow);color:#111}
+.sf-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--mg-ink)}
+.sf-btn:disabled{opacity:.6}
+.sf-btn svg{width:18px;height:18px;color:var(--mg-yellow)}
+.sf-more{width:100%;margin-top:12px;min-height:48px}
+.sf-list{display:grid;gap:10px;margin:12px 0 0;padding:0;list-style:none}
+.sf-card{display:flex;gap:12px;padding:14px;border:1px solid var(--mg-line);border-radius:16px;background:var(--mg-panel)}
+.sf-card>svg{flex:none;width:26px;height:26px;margin-top:2px;color:var(--mg-yellow)}
+.sf-card div{min-width:0;overflow-wrap:anywhere}
+.sf-card small{display:block;color:var(--mg-muted);font-size:12px;font-weight:700}
+.sf-card b{display:block;margin-top:1px;font-size:17px;line-height:1.3}
+.sf-card p{margin:5px 0 0;color:var(--mg-soft);font-size:15px;line-height:1.45}
+.sf-card .say{margin-top:9px;padding:9px 12px;border-radius:12px;background:var(--mg-panel-2);color:var(--mg-ink);font-weight:700}
+.sf-msg{border-color:#ffd40066;background:linear-gradient(#ffd40012,#ffd40012),var(--mg-panel)}
+.sf-empty{padding:28px 0;color:var(--mg-muted);text-align:center}
+.sf-admin{margin-top:22px;padding-top:18px;border-top:1px solid var(--mg-line)}
+.sf-box{padding:14px;border:1px solid var(--mg-line);border-radius:16px;background:var(--mg-panel);margin-bottom:12px}
+.sf-box label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--mg-soft)}
+.sf-box textarea,.sf-box input{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--mg-line-2);border-radius:12px;background:var(--mg-bg);color:var(--mg-ink);font:inherit;font-size:16px}
+.sf-box textarea{min-height:84px;resize:vertical}
+.sf-row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
+.sf-row label{flex:1 1 150px}
+.sf-row .team-primary{flex:1 1 120px}
+.sf-box .team-error:empty{display:none}
+.sf-box details{border-top:1px solid var(--mg-line)}
+.sf-box summary{display:flex;justify-content:space-between;gap:10px;min-height:46px;align-items:center;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
+.sf-box summary::-webkit-details-marker{display:none}
+.sf-box summary span{flex:none;color:var(--mg-muted);font-size:12px}
+.sf-box summary span.new{color:var(--mg-yellow)}
+.sf-var{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--mg-panel-2);font-size:14px;line-height:1.45}
+.sf-var p{margin:2px 0 0;color:var(--mg-soft)}
+.sf-var.wait{border:1px solid #ffd40066}
+.sf-var .sf-row{margin-top:8px}
+.sf-var .sf-btn{min-height:40px}
+.sf-box details>.sf-btn{margin-bottom:12px}
+.sf-switch{display:block;margin:-24px auto 30px;padding:10px;border:0;background:none;color:var(--mg-muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+@media (min-width:800px){.sf{padding:18px 28px 40px}.sf-list{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-more{width:auto}.sf-msg{grid-column:1/-1}.sf-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}body.team:has(>.sf) .team-top-row{max-width:none;padding-inline:28px}}
+@media (min-width:1300px){.sf-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:480px){.sf-stores button{padding:0 8px}}
