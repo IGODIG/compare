@@ -17,7 +17,7 @@ import { readSchedule, staffConfig } from './staff.js';
 
 // ---------- Rapoarte Z ----------
 // One row per Z report (store + Z number), entered daily by the consultant or corrected by the admin.
-// Consultant: PIN (X-Staff-Pin), adds today's report, sees the current month of the chosen store.
+// Consultant: PIN (X-Staff-Auth), adds today's report, sees the current month of the chosen store.
 // Admin: dashboard password (X-Dashboard-Key), sees everything, corrects rows (history kept by trigger).
 export const Z_STORES = { M1: 'MAGNET 1', M2: 'MAGNET 2' };
 

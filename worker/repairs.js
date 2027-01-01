@@ -1,6 +1,6 @@
 // Repairs: tickets, encrypted unlock codes, client status page, SMS to clients.
 import { TIME_ZONE, ensureSettings, ensureStructure, json } from './core.js';
-import { checkStaffPin, lockedMessage, loginFailed, loginLockedMinutes } from './auth.js';
+import { checkStaffPin, lockedMessage, loginFailed, loginLockedMinutes, loginPassed } from './auth.js';
 import { staffConfig } from './staff.js';
 
 // Client unlock codes (phone passwords) are stored encrypted with AES-GCM.
@@ -550,14 +550,15 @@ export async function handleRepairStatus(request, url, env) {
   if (request.method !== 'GET') return json({ error: 'Metodă nepermisă.' }, 405);
   if (!env.DB) return json({ error: 'Baza D1 nu este conectată la Worker.' }, 503);
   await ensureRepairTables(env.DB);
-  const locked = await loginLockedMinutes(env, request, 'status');
+  const number = repairText(url.searchParams.get('ticket'), 80),
+    phone = repairText(url.searchParams.get('phone'), 40);
+  const locked = await loginLockedMinutes(env, request, 'status', number + '|' + phone);
   if (locked) return json({ error: lockedMessage(locked) }, 429);
-  const ticket = await repairTicketByPublicQuery(
-    env.DB,
-    repairText(url.searchParams.get('ticket'), 80),
-    repairText(url.searchParams.get('phone'), 40)
-  );
-  if (ticket) return json({ ticket });
+  const ticket = await repairTicketByPublicQuery(env.DB, number, phone);
+  if (ticket) {
+    await loginPassed(env, request);
+    return json({ ticket });
+  }
   const lockedNow = await loginFailed(env, request, 'status');
   return json(
     {

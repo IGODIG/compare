@@ -1,7 +1,7 @@
 // Sfaturi: sales tips for the whole team. The numbers stay here; the page only receives finished sentences.
 // Facts come from SQL rules, never from AI. AI only rewords our own sentences, and a new wording is shown
 // to the team after the administrator approves it.
-//   ?action=tips&store=M1   consultant PIN (X-Staff-Pin) → tips for that store
+//   ?action=tips&store=M1   consultant PIN (X-Staff-Auth) → tips for that store
 //   ?action=tips-admin      dashboard password:
 //      GET &store=M1        tips, approved and proposed wordings, own message
 //      POST do=generate     { id } asks AI for new wordings of one tip (they wait for approval)

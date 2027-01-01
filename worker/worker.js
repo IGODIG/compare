@@ -1,7 +1,7 @@
 // MAGNET Worker: checks who is asking and passes the request to the right module.
 // How everything fits together: docs/ARCHITECTURE.md
 import { ALLOWED_ORIGIN, json } from './core.js';
-import { lockedMessage, loginFailed, loginLockedMinutes, loginSucceeded, sameSecret } from './auth.js';
+import { lockedMessage, loginFailed, loginLockedMinutes, loginPassed, loginSucceeded, sameSecret } from './auth.js';
 import { handlePayroll, handleSalary } from './salary.js';
 import { cloudshopApi } from './cloudshop.js';
 import { handleSales } from './sales.js';
@@ -82,14 +82,16 @@ async function diagnostics(request, env) {
 
 // The dashboard password, with the lock after 5 wrong tries. Returns an answer to send, or null when it is right.
 async function passwordProblem(request, url, env) {
-  const locked = await loginLockedMinutes(env, request, 'key');
+  const given = request.headers.get('X-Dashboard-Key') || '';
+  const locked = await loginLockedMinutes(env, request, 'key', given);
   if (locked) return json({ error: lockedMessage(locked) }, 429);
-  if (!(await sameSecret(request.headers.get('X-Dashboard-Key') || '', env.DASHBOARD_ACCESS_KEY))) {
+  if (!(await sameSecret(given, env.DASHBOARD_ACCESS_KEY))) {
     const lockedNow = await loginFailed(env, request, 'key');
     if (lockedNow) return json({ error: lockedMessage(lockedNow) }, 429);
     return json({ error: 'Parolă incorectă.' }, 401);
   }
   if (url.searchParams.get('action') === 'diagnostics') await loginSucceeded(env, request, 'key');
+  else await loginPassed(env, request);
   return null;
 }
 
@@ -104,7 +106,7 @@ async function handle(request, env) {
       headers: {
         'access-control-allow-origin': ALLOWED_ORIGIN,
         'access-control-allow-methods': 'GET, POST, OPTIONS',
-        'access-control-allow-headers': 'Accept, Content-Type, X-Dashboard-Key, X-Staff-Pin',
+        'access-control-allow-headers': 'Accept, Content-Type, X-Dashboard-Key, X-Staff-Auth, X-Staff-Pin',
         'access-control-max-age': '86400',
         vary: 'Origin',
       },

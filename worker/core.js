@@ -13,7 +13,7 @@ export function json(data, status = 200, origin = ALLOWED_ORIGIN) {
       'cache-control': 'no-store',
       'access-control-allow-origin': origin,
       'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': 'Accept, Content-Type, X-Dashboard-Key, X-Staff-Pin',
+      'access-control-allow-headers': 'Accept, Content-Type, X-Dashboard-Key, X-Staff-Auth, X-Staff-Pin',
       vary: 'Origin',
     },
   });
