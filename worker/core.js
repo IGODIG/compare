@@ -116,35 +116,23 @@ export const bar = (part, whole, tone = '🟨') => {
 // sales. A day counts as worked when the store has at least one sale that
 // day (CloudShop opens a shift with the first receipt; the API has no list
 // of shifts). Daily levels are the sales thresholds shown as bonus steps.
-const RULES_FIRST = {
-  'MAGNET 1': { daily: 150, percent: 7 },
-  'MAGNET 2': { daily: 200, percent: 5 },
-};
-
 export const SALARY_STORES = ['MAGNET 1', 'MAGNET 2'];
 
-// The amounts live in D1 (app_settings "salary_rules"). The first call copies them there.
+// The amounts live only in D1 (app_settings "salary_rules": { store: { daily, percent } }), never in the code.
+// Without them the pay must not come out as zero, so the page says what is missing.
 export async function salaryRules(db) {
   const saved = await getSetting(db, 'salary_rules', null);
-  if (saved) return saved;
-  await setSetting(db, 'salary_rules', RULES_FIRST);
-  return RULES_FIRST;
+  if (!SALARY_STORES.every((st) => saved?.[st]))
+    throw Object.assign(new Error('Sumele pentru salarii lipsesc din baza de date.'), { show: true });
+  return saved;
 }
 
 export const SALARY_LEVELS = [2000, 3000, 4000, 5000];
 
 // Staff: one entry per person, linked to the CloudShop seller account that is
-// on every receipt (name + aliases, e.g. the old "CONSULTANT" account for Masha).
+// on every receipt (name + aliases, e.g. an old "CONSULTANT" account).
 // code = letter in the schedule; percent = her share of the store's day sales;
 // role admin = never paid as a consultant. Editable in Setări (app_settings "staff").
-export const STAFF_DEFAULT = [
-  { code: 'D', name: 'DUMITRITA', percent: 7, level: 'middle', role: 'consultant', aliases: [] },
-  { code: 'M', name: 'MASHA', percent: 5, level: 'junior', role: 'consultant', aliases: ['CONSULTANT'], shared: true },
-  { code: 'A', name: 'ALINA DIGORI', percent: 0, level: '', role: 'admin', aliases: [] },
-  // Optional slot in the schedule (no pay) — can be turned into a real person in Setări.
-  { code: 'I', name: 'OPȚIONAL', percent: 0, level: '', role: 'extra', aliases: [] },
-];
-
 export const unpaid = (p) => p.role === 'admin' || p.role === 'extra';
 
 export const normName = (s) =>
@@ -158,7 +146,7 @@ export const normName = (s) =>
 export async function staffConfig(env) {
   // An error must not look like "no staff saved": it would give other letters and roles.
   const saved = await getSetting(env.DB, 'staff', null);
-  const staff = (Array.isArray(saved) && saved.length ? saved : STAFF_DEFAULT).map((p) => ({ ...p }));
+  const staff = (Array.isArray(saved) ? saved : []).map((p) => ({ ...p }));
   if (!staff.some((p) => p.code === 'I'))
     staff.push({ code: 'I', name: 'OPȚIONAL', percent: 0, level: '', role: 'extra', aliases: [] });
   const sellers = await env.DB.prepare(
@@ -198,7 +186,7 @@ export const adminRoles = (staff) =>
   Object.fromEntries(staff.filter(unpaid).map((p) => [p.code, p.role === 'admin' ? 'Admin' : 'Opțional']));
 
 // Pay per store day, by who actually sold (the CloudShop account on the receipts).
-// A shared till account (shared: true, e.g. MAGNET 2's MASHA/CONSULTANT) is used by
+// A shared till account (shared: true, e.g. the CONSULTANT account) is used by
 // whoever stands there, so its days go to the person in the schedule for that store.
 // Fixed + her percent of the store's day sales + level bonus (split if several).
 export function dayPays(rows, staff, cfg, today, schedule = []) {
@@ -271,32 +259,14 @@ export async function ensureSchedule(env) {
   ).run();
 }
 
-// Built-in fallback, one letter per day (X = closed), used until the month is saved in D1.
-export const SCHEDULE_SEED = {
-  '2026-12': { 'MAGNET 1': 'DDADDDDDADDDADDDDADDDADDDDAADDD', 'MAGNET 2': 'MMMAMMXMMMAMMXMMAMMMXMMMAMMXMMA' },
-};
-
-export function seedSchedule(month) {
-  const seed = SCHEDULE_SEED[month] || {},
-    out = [];
-  for (const [store, codes] of Object.entries(seed))
-    [...codes].forEach((code, i) => out.push({ date: `${month}-${String(i + 1).padStart(2, '0')}`, store, code }));
-  return out.sort((a, b) => a.date.localeCompare(b.date));
-}
-
 export async function readSchedule(env, month) {
-  try {
-    await ensureSchedule(env);
-    const r = await env.DB.prepare(
-      'SELECT date, store, code FROM work_schedule WHERE date >= ? AND date <= ? ORDER BY date'
-    )
-      .bind(month + '-01', month + '-31')
-      .all();
-    if (r.results?.length) return r.results;
-  } catch (_) {
-    /* table missing or D1 limit: fall back */
-  }
-  return seedSchedule(month);
+  await ensureSchedule(env);
+  const r = await env.DB.prepare(
+    'SELECT date, store, code FROM work_schedule WHERE date >= ? AND date <= ? ORDER BY date'
+  )
+    .bind(month + '-01', month + '-31')
+    .all();
+  return r.results || [];
 }
 
 // Pay per past shift, computed here so the rates themselves are not published.

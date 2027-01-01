@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 
 import { readFileSync } from 'node:fs';
+import { setSetting } from '../worker/core.js';
 const SCHEMA = readFileSync(new URL('../worker/migrations/0001_sales.sql', import.meta.url), 'utf8');
 
 function fakeD1() {
@@ -40,6 +41,10 @@ function fakeD1() {
 const API = 'https://magnet-sales-api.igdigori.workers.dev/';
 async function makeEnv() {
   const env = { DB: fakeD1(), DASHBOARD_ACCESS_KEY: 'parola-test', CLOUDSHOP_API_TOKEN: 'x' };
+  await setSetting(env.DB, 'salary_rules', {
+    'MAGNET 1': { daily: 100, percent: 3 },
+    'MAGNET 2': { daily: 100, percent: 3 },
+  });
   // a fresh module per test = a fresh Worker isolate (per-isolate caches start empty)
   const worker = (await import('../worker/worker.js?isolate=' + Math.random())).default;
   // one consultant with PIN 1234
@@ -138,6 +143,16 @@ test('salary before the PIN: opening days only, no names, letters or pay', async
   const mine = await (await call({ action: 'salary' }, { headers: { 'X-Staff-Pin': '1234' } })).json();
   assert.equal(mine.schedule.length, 2);
   assert.match(mine.staff.M, /masha/i);
+});
+
+test('salary amounts missing from the database: a clear error, never a zero pay', async () => {
+  const { env, call } = await makeEnv();
+  await setSetting(env.DB, 'salary_rules', null);
+  const r = await call({ action: 'salary' }, { headers: { 'X-Staff-Pin': '1234' } });
+  assert.ok(r.status >= 500);
+  assert.match((await r.json()).error, /lipsesc din baza/);
+  // before the PIN the opening hours still work
+  assert.equal((await call({ action: 'salary' })).status, 200);
 });
 
 test('5 wrong dashboard passwords lock the IP', async () => {

@@ -1187,7 +1187,11 @@ async function syncRecent(env, mode = 'hourly') {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
-    const response = await handle(request, env);
+    // Any unexpected error still gets a readable answer, not Cloudflare's error page.
+    const response = await handle(request, env).catch((e) => {
+      console.error('unexpected', e);
+      return json({ error: e.show ? e.message : 'Eroare pe server. Încearcă din nou.' }, 500);
+    });
     if (origin !== COMPARE_ORIGIN) return response;
     const headers = new Headers(response.headers);
     headers.set('access-control-allow-origin', origin);
