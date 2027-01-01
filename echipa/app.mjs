@@ -30,7 +30,7 @@ function drawList({ todo, failed, role }) {
   const rows = todo.map((t) => {
     const to = tile(t.id);
     const button = role === 'consultant' && t.id === 'z' ? 'Introdu' : 'Vezi';
-    return `<li><a href="${esc(to.getAttribute('href'))}" data-id="${esc(t.id)}"><span class="ct-ico">${to.querySelector('svg').outerHTML}</span>
+    return `<li><a href="${esc(to.getAttribute('href') + (t.id === 'repair' ? '#devices' : ''))}" data-id="${esc(t.id)}"><span class="ct-ico">${to.querySelector('svg').outerHTML}</span>
       <span class="ct-tx"><b>${esc(t.title)}</b><small${t.bad ? ' class="bad"' : ''}>${esc(t.note)}</small></span><span class="ct-go">${button}</span></a></li>`;
   });
   const empty = failed.length ? '' : '<p class="ct-empty">✓ Nimic de făcut acum.</p>';
