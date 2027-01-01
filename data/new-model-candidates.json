@@ -1,4 +1,121 @@
 {
   "schema_version": 1,
-  "candidates": []
+  "candidates": [
+    {
+      "id": "official-oppo-reno17",
+      "brand": "Oppo",
+      "name": "OPPO Reno17",
+      "source": "OPPO Global catalog",
+      "source_url": "https://www.oppo.com/en/smartphones/series-reno/reno17/",
+      "market": "global_source_check_exact_sales_region",
+      "status": "needs_market_specs_and_image_review"
+    },
+    {
+      "id": "official-oppo-findx10promax",
+      "brand": "Oppo",
+      "name": "OPPO Find X10 Pro Max",
+      "source": "OPPO Global catalog",
+      "source_url": "https://www.oppo.com/en/smartphones/series-find-x/find-x10-pro-max/",
+      "market": "global_source_check_exact_sales_region",
+      "status": "needs_market_specs_and_image_review"
+    },
+    {
+      "id": "official-oppo-a7c",
+      "brand": "Oppo",
+      "name": "OPPO A7c",
+      "source": "OPPO Global catalog",
+      "source_url": "https://www.oppo.com/en/smartphones/series-a/a7c/",
+      "market": "global_source_check_exact_sales_region",
+      "status": "needs_market_specs_and_image_review"
+    },
+    {
+      "id": "official-honor-magic9promax",
+      "brand": "Honor",
+      "name": "HONOR Magic9 Pro Max",
+      "source": "HONOR Global News",
+      "source_url": "https://www.hihonor.com/global/phones/honor-magic9-pro-max/",
+      "market": "global_source_check_exact_sales_region",
+      "status": "needs_market_specs_and_image_review"
+    },
+    {
+      "id": "official-honor-x9e",
+      "brand": "Honor",
+      "name": "HONOR X9e",
+      "source": "HONOR Global News",
+      "source_url": "https://www.hihonor.com/global/phones/honor-x9e-s/",
+      "market": "global_source_check_exact_sales_region",
+      "status": "needs_market_specs_and_image_review"
+    },
+    {
+      "id": "moldova-retail-samsung-s26",
+      "brand": "Samsung",
+      "name": "Galaxy S26",
+      "market": "Moldova",
+      "status": "needs_market_specs_and_image_review",
+      "retail_sources": [
+        {
+          "name": "Moldcell",
+          "url": "/ro/telefoane/smartphone-uri/samsung-galaxy-s26-12gb-256gb-sky-blue"
+        },
+        {
+          "name": "Moldcell",
+          "url": "/ro/telefoane/smartphone-uri/samsung-galaxy-s26-plus-12gb-256gb-sky-blue"
+        }
+      ]
+    },
+    {
+      "id": "moldova-retail-oppo-reno165g",
+      "brand": "Oppo",
+      "name": "Oppo Reno 16 5G",
+      "market": "Moldova",
+      "status": "needs_market_specs_and_image_review",
+      "retail_sources": [
+        {
+          "name": "Moldcell",
+          "url": "/ro/telefoane/smartphone-uri/oppo-reno-16-5g-8gb-512gb-dream-purple"
+        }
+      ]
+    },
+    {
+      "id": "moldova-retail-samsung-a57",
+      "brand": "Samsung",
+      "name": "Galaxy A57",
+      "market": "Moldova",
+      "status": "needs_market_specs_and_image_review",
+      "retail_sources": [
+        {
+          "name": "Moldcell",
+          "url": "/ro/telefoane/smartphone-uri/samsung-galaxy-a57-8gb-128gb-navy"
+        }
+      ]
+    },
+    {
+      "id": "moldova-retail-apple-air",
+      "brand": "Apple",
+      "name": "iPhone Air",
+      "market": "Moldova",
+      "status": "needs_market_specs_and_image_review",
+      "retail_sources": [
+        {
+          "name": "Moldcell",
+          "url": "/ro/telefoane/smartphone-uri/apple-iphone-air-12gb-256gb-sky-blue"
+        }
+      ]
+    },
+    {
+      "id": "moldova-retail-samsung-s25edge",
+      "brand": "Samsung",
+      "name": "Galaxy S25 Edge",
+      "market": "Moldova",
+      "status": "needs_market_specs_and_image_review",
+      "retail_sources": [
+        {
+          "name": "Moldcell",
+          "url": "/ro/telefoane/smartphone-uri/samsung-galaxy-s25-edge-12gb-256gb-jet-black"
+        }
+      ]
+    }
+  ],
+  "last_official_scan_utc": "2027-01-01T13:44:50+00:00",
+  "last_moldova_retail_scan_utc": "2027-01-01T13:44:53+00:00"
 }
