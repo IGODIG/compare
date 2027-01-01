@@ -48,7 +48,7 @@ export function joinPins() {
 joinPins();
 forgetOldLogins();
 
-// One greeting card for every team page after login: "👋 Salut, Masha! · <sub>   [Ieși]".
+// One greeting card for every team page after login: "👋 Salut, Ana! · <sub>   [Ieși]".
 // It sits right under the page header, outside the page's own content, so re-renders do not remove it.
 // teamUser(name, onLogout, sub) shows or updates it, teamUser() removes it. The button also carries data-logout.
 const OUT_ICON =
@@ -76,7 +76,7 @@ export function teamUser(name, onLogout, sub = 'Bine ai venit!') {
 // Money: 1.234 lei (up to `digits` decimals, none by default).
 export const lei = (value, digits = 0) =>
   (Number(value) || 0).toLocaleString('ro-MD', { maximumFractionDigits: digits }) + ' lei';
-// "ALINA DIGORI" -> "Alina Digori"
+// "ANA POPESCU" -> "Ana Popescu"
 export const niceName = (name) =>
   String(name ?? '')
     .trim()

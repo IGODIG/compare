@@ -6,9 +6,9 @@ import {
   niceName,
   request,
   showError,
-} from '../assets/js/common.mjs?v=47af0e0004';
-import { pinLogin } from '../assets/js/login.mjs?v=2f1ac593d7';
-import { shiftHours, storeHours } from '../assets/js/store-hours.mjs?v=f1f4f81c1e';
+} from '../assets/js/common.mjs?v=d48631614f';
+import { pinLogin } from '../assets/js/login.mjs?v=576cb5802d';
+import { shiftHours, storeHours } from '../assets/js/store-hours.mjs?v=076cb73334';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = BASE_API + '?action=salary';
@@ -204,7 +204,6 @@ function shiftRing(hrs, isToday, closed) {
   const label = frac >= 1 ? '✓' : frac <= 0 ? hhmm(hrs[0]) : (h ? `${h}<i>h</i> ` : '') + `${m}<i>m</i>`;
   return `<div class="ring${frac >= 1 ? ' done' : ''}" title="${Math.round(frac * 100)}% din tură"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="rb"/><circle cx="50" cy="50" r="${r}" class="rf" style="--c:${c.toFixed(1)};--o:${(c * (1 - frac)).toFixed(1)}"/></svg><span><b>${label}</b><small>${frac >= 1 ? 'tură gata' : frac <= 0 ? 'începe' : 'până la final'}</small></span></div>`;
 }
-// "DUMITRITA" → "Dumitrita" for the greeting (the tabs keep the CloudShop name).
 // Two motivating words, chosen by how the day is going (same words all day otherwise).
 // Big face in the salary card, happier as the day goes well.
 function mood(t, levels) {

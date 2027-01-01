@@ -10,9 +10,9 @@ import {
   lei,
   niceName,
   showError,
-} from '../assets/js/common.mjs?v=47af0e0004';
-import { storeHours } from '../assets/js/store-hours.mjs?v=f1f4f81c1e';
-import { pinLogin } from '../assets/js/login.mjs?v=2f1ac593d7';
+} from '../assets/js/common.mjs?v=d48631614f';
+import { storeHours } from '../assets/js/store-hours.mjs?v=076cb73334';
+import { pinLogin } from '../assets/js/login.mjs?v=576cb5802d';
 const KEY_STORAGE = 'magnet-dashboard-key';
 const PIN_STORAGE = 'salary-pin'; // the same personal PIN as Salariu, Raport Z and Sfaturi
 const TAB_STORAGE = 'magnet-repair-active-tab';

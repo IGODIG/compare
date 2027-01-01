@@ -5,7 +5,7 @@
 // roles: { now: 'consultant' | 'admin', onChange(role) } adds the Consultant / Administrator switch.
 // back: the address of Control; '' when the card is already inside Control.
 // Styles: assets/css/login.css (.mg-login, the card) and assets/css/pin.css (the 4 PIN boxes).
-import { esc } from './common.mjs?v=47af0e0004';
+import { esc } from './common.mjs?v=d48631614f';
 import { setupPinInput } from './pin-input.mjs?v=f681a0020c';
 
 let uid = 0;

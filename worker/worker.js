@@ -2,7 +2,7 @@
 // Feature modules: core.js (shared helpers), z.js (Rapoarte Z), repairs.js, taxes.js, stock.js (Stocuri & Aprovizionare), tips.js (Sfaturi), control.js (Control: „De făcut azi”).
 import {
   ALLOWED_ORIGIN,
-  SALARY_RULES,
+  SALARY_STORES,
   TIME_ZONE,
   addDays,
   bonusConfig,
@@ -745,7 +745,7 @@ async function handleSchedule(request, url, env) {
     await ensureSchedule(env);
     const ok = (e) =>
       String(e.date || '').startsWith(month + '-') &&
-      SALARY_RULES[e.store] &&
+      SALARY_STORES.includes(e.store) &&
       (staffNames(staff)[e.code] || e.code === 'X');
     const stmts = [
       env.DB.prepare('DELETE FROM work_schedule WHERE date >= ? AND date <= ?').bind(month + '-01', month + '-31'),

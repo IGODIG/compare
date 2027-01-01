@@ -116,10 +116,20 @@ export const bar = (part, whole, tone = '🟨') => {
 // sales. A day counts as worked when the store has at least one sale that
 // day (CloudShop opens a shift with the first receipt; the API has no list
 // of shifts). Daily levels are the sales thresholds shown as bonus steps.
-export const SALARY_RULES = {
+const RULES_FIRST = {
   'MAGNET 1': { daily: 150, percent: 7 },
   'MAGNET 2': { daily: 200, percent: 5 },
 };
+
+export const SALARY_STORES = ['MAGNET 1', 'MAGNET 2'];
+
+// The amounts live in D1 (app_settings "salary_rules"). The first call copies them there.
+export async function salaryRules(db) {
+  const saved = await getSetting(db, 'salary_rules', null);
+  if (saved) return saved;
+  await setSetting(db, 'salary_rules', RULES_FIRST);
+  return RULES_FIRST;
+}
 
 export const SALARY_LEVELS = [2000, 3000, 4000, 5000];
 
@@ -146,7 +156,8 @@ export const normName = (s) =>
 // last 120 days is a consultant automatically (store percent, own letter).
 // Saved settings only add what CloudShop does not know: percent, level, admin, old names.
 export async function staffConfig(env) {
-  const saved = await getSetting(env.DB, 'staff', null).catch(() => null);
+  // An error must not look like "no staff saved": it would give other letters and roles.
+  const saved = await getSetting(env.DB, 'staff', null);
   const staff = (Array.isArray(saved) && saved.length ? saved : STAFF_DEFAULT).map((p) => ({ ...p }));
   if (!staff.some((p) => p.code === 'I'))
     staff.push({ code: 'I', name: 'OPȚIONAL', percent: 0, level: '', role: 'extra', aliases: [] });
@@ -211,7 +222,7 @@ export function dayPays(rows, staff, cfg, today, schedule = []) {
   const r2 = (v) => Math.round(v * 100) / 100,
     out = {};
   for (const [k, d] of days) {
-    const rule = SALARY_RULES[d.store];
+    const rule = cfg.rules[d.store];
     if (!rule || !d.sellers.size) continue;
     const lvl = cfg.enabled ? cfg.levels.filter((v) => d.net >= v).length : 0,
       n = d.sellers.size;
@@ -248,6 +259,9 @@ export async function bonusConfig(env) {
     amount: Number(c?.amount ?? BONUS_DEFAULT.amount) || 0,
   };
 }
+
+// Everything needed to compute the pay: bonus levels and the amounts per store.
+export const payConfig = async (env) => ({ ...(await bonusConfig(env)), rules: await salaryRules(env.DB) });
 
 // Work schedule (grafic): one consultant code per store and day, or "X" = closed.
 export async function ensureSchedule(env) {

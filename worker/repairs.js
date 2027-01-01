@@ -1,10 +1,9 @@
 // Repairs: tickets, encrypted unlock codes, staff PINs, payroll, SMS to clients.
 import {
-  SALARY_RULES,
+  SALARY_STORES,
   TIME_ZONE,
   addDays,
   adminRoles,
-  bonusConfig,
   checkStaffPin,
   consultantNames,
   dateInZone,
@@ -13,6 +12,7 @@ import {
   getSetting,
   json,
   lockedMessage,
+  payConfig,
   pinHash,
   readSchedule,
   setSetting,
@@ -130,40 +130,7 @@ export async function handleSalary(request, env) {
   if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
   const today = dateInZone(new Date().toISOString());
   const from = today.slice(0, 8) + '01';
-  const sellerRows = await sellerDays(env.DB, from, today);
-  // Store day totals (all sellers together).
-  const totals = new Map();
-  for (const r of sellerRows) {
-    const k = r.date + '|' + r.store,
-      t = totals.get(k) || { date: r.date, store: r.store, net: 0, receipts: 0 };
-    t.net += Number(r.net) || 0;
-    t.receipts += Number(r.receipts) || 0;
-    totals.set(k, t);
-  }
-  const rows = { results: [...totals.values()] };
-  const updated = await env.DB.prepare('SELECT MAX(synced_at) AS at FROM sales_documents WHERE document_date = ?')
-    .bind(today)
-    .first()
-    .catch(() => null);
-  const stores = Object.entries(SALARY_RULES).map(([name, rule]) => {
-    const days = (rows.results || [])
-      .filter((r) => r.store === name)
-      .map((r) => ({
-        date: r.date,
-        net: Number(r.net) || 0,
-        worked: Number(r.receipts) > 0,
-      }));
-    const monthNet = days.reduce((s, d) => s + d.net, 0);
-    const daysWorked = days.filter((d) => d.worked).length;
-    return {
-      store: name,
-      days,
-      monthNet,
-      daysWorked,
-    };
-  });
   const schedule = await readSchedule(env, today.slice(0, 7)).catch(() => []);
-  const cfg = await bonusConfig(env);
   // Next month's schedule, read-only for the consultants (no pay).
   const nm = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7), 1)).toISOString().slice(0, 7);
   const nextSchedule = await readSchedule(env, nm).catch(() => []);
@@ -183,9 +150,47 @@ export async function handleSalary(request, env) {
   if (!code)
     return json({
       ...base,
+      // Before the PIN only the closed days, for the opening hours: no names and no schedule.
+      staff: {},
+      roles: {},
+      schedule: schedule.filter((e) => e.code === 'X'),
+      nextSchedule: nextSchedule.filter((e) => e.code === 'X'),
       locked: true,
       pinError: pinCheck.locked ? lockedMessage(pinCheck.locked) : pinCheck.error || '',
     });
+  const cfg = await payConfig(env);
+  const sellerRows = await sellerDays(env.DB, from, today);
+  // Store day totals (all sellers together).
+  const totals = new Map();
+  for (const r of sellerRows) {
+    const k = r.date + '|' + r.store,
+      t = totals.get(k) || { date: r.date, store: r.store, net: 0, receipts: 0 };
+    t.net += Number(r.net) || 0;
+    t.receipts += Number(r.receipts) || 0;
+    totals.set(k, t);
+  }
+  const rows = { results: [...totals.values()] };
+  const updated = await env.DB.prepare('SELECT MAX(synced_at) AS at FROM sales_documents WHERE document_date = ?')
+    .bind(today)
+    .first()
+    .catch(() => null);
+  const stores = SALARY_STORES.map((name) => {
+    const days = (rows.results || [])
+      .filter((r) => r.store === name)
+      .map((r) => ({
+        date: r.date,
+        net: Number(r.net) || 0,
+        worked: Number(r.receipts) > 0,
+      }));
+    const monthNet = days.reduce((s, d) => s + d.net, 0);
+    const daysWorked = days.filter((d) => d.worked).length;
+    return {
+      store: name,
+      days,
+      monthNet,
+      daysWorked,
+    };
+  });
   // Her days = days she actually sold (CloudShop) + her planned shifts from the schedule.
   const pay = dayPays(sellerRows, staff, cfg, today, schedule)[code] || {};
   const mine = new Set([
@@ -230,12 +235,12 @@ export async function handlePayroll(url, env) {
     .bind(from, to)
     .all();
   const schedule = await readSchedule(env, month).catch(() => []);
-  const cfg = await bonusConfig(env);
+  const cfg = await payConfig(env);
   const staff = await staffConfig(env);
   return json({
     month,
     today,
-    rules: SALARY_RULES,
+    rules: cfg.rules,
     levels: cfg.levels,
     levelBonus: cfg.enabled ? cfg.amount : 0,
     bonusEnabled: cfg.enabled,

@@ -1,4 +1,4 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=2f1ac593d7';
+import { passwordLogin } from '../assets/js/login.mjs?v=576cb5802d';
 import {
   apiRequest,
   ask,
@@ -8,7 +8,7 @@ import {
   lei,
   todayLocal,
   showError,
-} from '../assets/js/common.mjs?v=47af0e0004';
+} from '../assets/js/common.mjs?v=d48631614f';
 // ?embed (inside Vânzări): the Vânzări header is already on screen, so hide this page's own.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
 const KEY = 'magnet-dashboard-key';

@@ -1,5 +1,5 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=2f1ac593d7';
-import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=47af0e0004';
+import { passwordLogin } from '../assets/js/login.mjs?v=576cb5802d';
+import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=d48631614f';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)
@@ -429,7 +429,7 @@ async function mountSales(view) {
   view.replaceChildren(salesHost);
   if (!salesViews) {
     salesHost.innerHTML = '<p class="muted">Se încarcă dashboardul…</p>';
-    const views = await import('../src/team-views.mjs?v=d5fe0e16ca');
+    const views = await import('../src/team-views.mjs?v=206b5c34ea');
     await views.styles;
     salesViews = views.install({
       main: salesHost,
@@ -1031,7 +1031,7 @@ function renderPayroll() {
   <section class="card">
     <div class="pay-total"><span>Total salarii ${esc(p.store)}</span><b>${lei(m.total.pay)}</b><small>${m.paidDays} zile × ${lei(r.daily)} + % din ${lei(m.total.net)}${d.bonusEnabled === false ? '' : ' + bonus ' + lei(m.total.bonus)}</small></div>
     <div class="table-wrap"><table class="pay-table"><thead><tr><th>Consultant</th><th>Zile</th><th>Fix</th><th>%</th><th>Bonus</th><th>De plată</th></tr></thead><tbody>${empRows || `<tr><td colspan="6" class="muted">Nicio tură în luna aceasta.</td></tr>`}</tbody></table></div>
-    <p class="muted pay-note">Cine a lucrat se ia din CloudShop (contul de pe bonuri); la contul comun al casei (Masha) se ia din grafic. ⚠ = graficul arăta altă persoană în ziua aceea. Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(
+    <p class="muted pay-note">Cine a lucrat se ia din CloudShop (contul de pe bonuri); la contul comun al casei se ia din grafic. ⚠ = graficul arăta altă persoană în ziua aceea. Câștigul zilei = ${lei(r.daily)} fix magazin + procentul consultantului (${(
       d.staffList || []
     )
       .filter((q) => q.role !== 'admin' && q.role !== 'extra')
@@ -1099,7 +1099,7 @@ function renderStaff() {
   );
   const unmapped = sellers.filter((x) => x.name && !known.has(String(x.name).toUpperCase()));
   return `<section class="card"><div class="card-head"><h2 class="pay-h">Consultanți</h2></div>
-    <p class="muted pay-note" style="margin:0 0 10px">Lista vine automat din CloudShop: orice cont care vinde apare aici, în pontaj și pe pagina consultanților, cu numele din CloudShop. Aici setezi doar procentul, nivelul, cine e Admin și conturile vechi (ex. CONSULTANT → MASHA).</p>
+    <p class="muted pay-note" style="margin:0 0 10px">Lista vine automat din CloudShop: orice cont care vinde apare aici, în pontaj și pe pagina consultanților, cu numele din CloudShop. Aici setezi doar procentul, nivelul, cine e Admin și conturile vechi (ex. CONSULTANT → ANA).</p>
     <datalist id="cs-sellers">${sellers.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist>
     <form id="staff-form" class="staff-rows">
       ${rows
@@ -1513,7 +1513,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (e.target.closest('[data-sched-copy]') && state.pay.data) {
-    // Copy the previous month day by day (1→1, 2→2…); Alina adjusts what differs, then saves.
+    // Copy the previous month day by day (1→1, 2→2…); the administrator adjusts what differs, then saves.
     const d = state.pay.data,
       [y, m] = d.month.split('-').map(Number),
       prev = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);

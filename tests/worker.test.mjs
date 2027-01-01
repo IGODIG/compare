@@ -118,6 +118,28 @@ test('salary: last month has total, shifts and best shift, only for her and only
   assert.ok(!('lastMonth' in (await get())));
 });
 
+test('salary before the PIN: opening days only, no names, letters or pay', async () => {
+  const { env, call } = await makeEnv();
+  const { ensureSchedule } = await import('../worker/core.js');
+  await ensureSchedule(env);
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Chisinau' });
+  env.DB.raw.exec(
+    `INSERT INTO work_schedule (date, store, code) VALUES ('${today}','MAGNET 1','X'),('${today}','MAGNET 2','M')`
+  );
+  for (const pin of ['', '9999']) {
+    const r = await (await call({ action: 'salary' }, { headers: pin ? { 'X-Staff-Pin': pin } : {} })).json();
+    assert.equal(r.locked, true);
+    assert.deepEqual(
+      r.schedule.map((e) => e.code),
+      ['X']
+    );
+    assert.doesNotMatch(JSON.stringify(r), /masha|"M"|percent|levels/i);
+  }
+  const mine = await (await call({ action: 'salary' }, { headers: { 'X-Staff-Pin': '1234' } })).json();
+  assert.equal(mine.schedule.length, 2);
+  assert.match(mine.staff.M, /masha/i);
+});
+
 test('5 wrong dashboard passwords lock the IP', async () => {
   const { call } = await makeEnv();
   for (let i = 0; i < 4; i++)
