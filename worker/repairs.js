@@ -18,6 +18,7 @@ import {
   setSetting,
   staffConfig,
   staffNames,
+  ensureStructure,
 } from './core.js';
 // Client unlock codes (phone passwords) are stored encrypted with AES-GCM.
 // The key comes from the REPAIR_SECRET Worker secret, or the dashboard key if that is not set.
@@ -118,8 +119,11 @@ const sellerDays = async (db, from, to) =>
 async function previousMonth(env, staff, cfg, today, code) {
   const end = addDays(today.slice(0, 8) + '01', -1),
     month = end.slice(0, 7);
-  const schedule = await readSchedule(env, month).catch(() => []);
-  const pay = dayPays(await sellerDays(env.DB, month + '-01', end), staff, cfg, today, schedule)[code];
+  const [schedule, days] = await Promise.all([
+    readSchedule(env, month).catch(() => []),
+    sellerDays(env.DB, month + '-01', end),
+  ]);
+  const pay = dayPays(days, staff, cfg, today, schedule)[code];
   const list = Object.entries(pay || {}).map(([k, v]) => ({ date: k.slice(0, 10), pay: v.pay }));
   if (!list.length) return null;
   const best = list.reduce((a, b) => (b.pay > a.pay ? b : a));
@@ -130,11 +134,14 @@ export async function handleSalary(request, env) {
   if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
   const today = dateInZone(new Date().toISOString());
   const from = today.slice(0, 8) + '01';
-  const schedule = await readSchedule(env, today.slice(0, 7)).catch(() => []);
   // Next month's schedule, read-only for the consultants (no pay).
   const nm = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7), 1)).toISOString().slice(0, 7);
-  const nextSchedule = await readSchedule(env, nm).catch(() => []);
-  const staff = await staffConfig(env);
+  const [pinCheck, schedule, nextSchedule, staff] = await Promise.all([
+    checkStaffPin(env, request),
+    readSchedule(env, today.slice(0, 7)).catch(() => []),
+    readSchedule(env, nm).catch(() => []),
+    staffConfig(env),
+  ]);
   const base = {
     nextMonth: nm,
     nextSchedule,
@@ -145,7 +152,6 @@ export async function handleSalary(request, env) {
     schedule,
   };
   // Each consultant sees only her own pay, after her own password.
-  const pinCheck = await checkStaffPin(env, request);
   const code = pinCheck.code;
   if (!code)
     return json({
@@ -159,7 +165,14 @@ export async function handleSalary(request, env) {
       pinError: pinCheck.locked ? lockedMessage(pinCheck.locked) : pinCheck.error || '',
     });
   const cfg = await payConfig(env);
-  const sellerRows = await sellerDays(env.DB, from, today);
+  const [sellerRows, updated, lastMonth] = await Promise.all([
+    sellerDays(env.DB, from, today),
+    env.DB.prepare('SELECT MAX(synced_at) AS at FROM sales_documents WHERE document_date = ?')
+      .bind(today)
+      .first()
+      .catch(() => null),
+    previousMonth(env, staff, cfg, today, code).catch(() => null),
+  ]);
   // Store day totals (all sellers together).
   const totals = new Map();
   for (const r of sellerRows) {
@@ -170,10 +183,6 @@ export async function handleSalary(request, env) {
     totals.set(k, t);
   }
   const rows = { results: [...totals.values()] };
-  const updated = await env.DB.prepare('SELECT MAX(synced_at) AS at FROM sales_documents WHERE document_date = ?')
-    .bind(today)
-    .first()
-    .catch(() => null);
   const stores = SALARY_STORES.map((name) => {
     const days = (rows.results || [])
       .filter((r) => r.store === name)
@@ -210,7 +219,7 @@ export async function handleSalary(request, env) {
     bonusEnabled: cfg.enabled,
     pay,
     updatedAt: updated?.at || null,
-    lastMonth: await previousMonth(env, staff, cfg, today, code).catch(() => null),
+    lastMonth,
     stores: myStores,
   });
 }
@@ -252,9 +261,6 @@ export async function handlePayroll(url, env) {
   });
 }
 
-// Per database (one Worker isolate can serve several D1 bindings in tests).
-const repairSchemaReady = new WeakSet();
-
 export const REPAIR_STATUSES = [
   'Primit',
   'În diagnosticare',
@@ -282,8 +288,20 @@ export const REPAIR_FIELDS = [
   ['status', 'status'],
 ];
 
-export async function ensureRepairTables(db) {
-  if (repairSchemaReady.has(db)) return;
+export const ensureRepairTables = (db) =>
+  ensureStructure(
+    db,
+    [
+      'repair_tickets.notes',
+      'repair_audit',
+      'idx_repair_search_imei',
+      'idx_repair_search_phone',
+      'idx_repair_search_code',
+      'idx_repair_audit_ticket',
+    ],
+    () => createRepairTables(db)
+  );
+async function createRepairTables(db) {
   await db
     .prepare(
       'CREATE TABLE IF NOT EXISTS repair_tickets (' +
@@ -315,7 +333,6 @@ export async function ensureRepairTables(db) {
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_repair_search_phone ON repair_tickets(client_phone)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_repair_search_code ON repair_tickets(ticket_code)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_repair_audit_ticket ON repair_audit(ticket_id, created_at)').run();
-  repairSchemaReady.add(db);
 }
 
 // Next ticket number for the year, taken atomically from a counter in app_settings.

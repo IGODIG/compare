@@ -14,6 +14,7 @@ import {
   staffConfig,
   telegram,
   validDate,
+  ensureStructure,
 } from './core.js';
 // ---------- Rapoarte Z ----------
 // One row per Z report (store + Z number), entered daily by the consultant or corrected by the admin.
@@ -21,7 +22,13 @@ import {
 // Admin: dashboard password (X-Dashboard-Key), sees everything, corrects rows (history kept by trigger).
 export const Z_STORES = { M1: 'MAGNET 1', M2: 'MAGNET 2' };
 
-export async function ensureZTables(db) {
+export const ensureZTables = (db) =>
+  ensureStructure(
+    db,
+    ['z_reports', 'z_reports_history', 'ux_z_reports_store_number', 'ix_z_reports_date', 'trg_z_reports_history'],
+    () => createZTables(db)
+  );
+async function createZTables(db) {
   await db.batch([
     db.prepare(
       "CREATE TABLE IF NOT EXISTS z_reports (report_id TEXT PRIMARY KEY, store_id TEXT NOT NULL, report_number INTEGER, report_date TEXT NOT NULL, consultant_name TEXT NOT NULL DEFAULT 'DE VERIFICAT', role TEXT NOT NULL DEFAULT 'CONSULTANT' CHECK (role IN ('ADMIN','CONSULTANT','REVIEW')), amount REAL NOT NULL CHECK (amount >= 0), source_file TEXT NOT NULL, source_page INTEGER, source_row INTEGER, verification_status TEXT NOT NULL DEFAULT 'verified' CHECK (verification_status IN ('verified','needs_review')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, created_by TEXT NOT NULL DEFAULT 'import', updated_at TEXT, signed_by TEXT, person_source TEXT, note TEXT, cumulative_register INTEGER, locked_manual INTEGER NOT NULL DEFAULT 0)"

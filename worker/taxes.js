@@ -10,14 +10,24 @@ import {
   staffConfig,
   telegram,
   validDate,
+  ensureStructure,
 } from './core.js';
 // ---------- Taxes / expenses ----------
 // Stored in the existing D1 database; no separate service or database is used.
-// Per database (one Worker isolate can serve several D1 bindings in tests).
-const taxSchemaReady = new WeakSet();
-
-export async function ensureTaxTables(db) {
-  if (taxSchemaReady.has(db)) return;
+export const ensureTaxTables = (db) =>
+  ensureStructure(
+    db,
+    [
+      'tax_obligations',
+      ...['fiscal_period', 'document_ref', 'submit_due_date', 'payment_due_date'].map((c) => 'tax_obligations.' + c),
+      'tax_payroll.personal_exemption',
+      'idx_tax_obligations_due',
+      'idx_tax_obligations_submit_due',
+      'idx_tax_obligations_payment_due',
+    ],
+    () => createTaxTables(db)
+  );
+async function createTaxTables(db) {
   await db
     .prepare(
       "CREATE TABLE IF NOT EXISTS tax_obligations (id TEXT PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL, frequency TEXT NOT NULL DEFAULT 'once', fiscal_period TEXT NOT NULL DEFAULT '', due_date TEXT NOT NULL, submit_due_date TEXT NOT NULL DEFAULT '', payment_due_date TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT 'all', status TEXT NOT NULL DEFAULT 'todo', submitted_at TEXT, paid_at TEXT, document_ref TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
@@ -51,7 +61,6 @@ export async function ensureTaxTables(db) {
   await db
     .prepare('CREATE INDEX IF NOT EXISTS idx_tax_obligations_payment_due ON tax_obligations(payment_due_date, paid_at)')
     .run();
-  taxSchemaReady.add(db);
 }
 
 export async function handleTaxes(request, url, env) {

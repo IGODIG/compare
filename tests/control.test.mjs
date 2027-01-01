@@ -228,6 +228,53 @@ test('consultant cards: her next shifts over the month end, tips, and no sales f
   assert.ok(!('sales' in r) && !('zYesterday' in r));
 });
 
+test('speed: the database structure is checked with one question per start, and tables are not created again', async () => {
+  const { env, day } = await setup();
+  day(TODAY, 'D', 'M');
+  const counted = () => {
+    const sql = [];
+    const DB = { prepare: (q) => (sql.push(q), env.DB.prepare(q)), batch: (l) => (sql.push('batch'), env.DB.batch(l)) };
+    return { sql, env: { ...env, DB } };
+  };
+  for (const who of [{ admin: true }, { pin: '1234' }]) {
+    await ask(env, who);
+    const c = counted(); // a new object = a new Worker start
+    const r = await ask(c.env, who);
+    assert.deepEqual(r.failed, []);
+    assert.equal(c.sql.filter((q) => /sqlite_master/.test(q)).length, 1);
+    assert.deepEqual(
+      c.sql.filter((q) => /^\s*(CREATE|ALTER)/.test(q) || q === 'batch'),
+      []
+    );
+  }
+});
+
+test('an older database gets the missing column, once, without losing data', async () => {
+  const DB = fakeD1();
+  DB.raw.exec(
+    "CREATE TABLE repair_tickets (id TEXT PRIMARY KEY, ticket_code TEXT, client_phone TEXT, imei TEXT, condition_notes TEXT); INSERT INTO repair_tickets (id, ticket_code) VALUES ('1', 'MAG-1')"
+  );
+  await Promise.all([ensureRepairTables(DB), ensureRepairTables(DB)]);
+  const row = DB.raw.prepare('SELECT ticket_code, notes FROM repair_tickets').get();
+  assert.deepEqual([row.ticket_code, row.notes], ['MAG-1', '']);
+});
+
+test('a structure check that fails is tried again at the next request', async () => {
+  const DB = fakeD1();
+  let broken = true;
+  const flaky = {
+    ...DB,
+    prepare: (q) => {
+      if (broken && /sqlite_master/.test(q)) return { all: async () => Promise.reject(new Error('D1 oprit')) };
+      return DB.prepare(q);
+    },
+  };
+  await assert.rejects(ensureRepairTables(flaky), /D1 oprit/);
+  broken = false;
+  await ensureRepairTables(flaky);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM repair_tickets').get().n, 0);
+});
+
 test('Romanian numbers', () => {
   assert.deepEqual(
     [1, 2, 19, 20, 101, 120].map((n) => count(n, 'zi', 'zile')),

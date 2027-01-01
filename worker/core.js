@@ -53,18 +53,58 @@ export function number(value) {
 // key "telegram_chats"). Linking: the owner writes to the bot, then the
 // dashboard calls ?action=telegram-link, which reads the bot's recent
 // messages and stores those chats.
-// Per database (one Worker isolate can serve several D1 bindings in tests).
-const settingsReady = new WeakSet();
-
-export async function ensureSettings(db) {
-  if (settingsReady.has(db)) return;
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)'
-    )
-    .run();
-  settingsReady.add(db);
+// ---------- database structure ----------
+// One question per Worker start tells which tables, columns and indexes exist; the CREATE / ALTER
+// statements run only when something is really missing (a new database or a new version).
+// Kept per database: one isolate can serve several D1 bindings in tests.
+const structures = new WeakMap();
+function structure(db) {
+  let s = structures.get(db);
+  if (!s) {
+    s = { ready: new Map(), objects: null };
+    structures.set(db, s);
+  }
+  s.objects ||= db
+    .prepare("SELECT name, sql FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')")
+    .all()
+    .then((r) => new Map((r.results || []).map((o) => [o.name, o.sql || ''])))
+    .catch((e) => {
+      s.objects = null; // asked again next time
+      throw e;
+    });
+  return s;
 }
+// needs: names of tables, indexes and triggers, or "table.column" for columns added later.
+export function ensureStructure(db, needs, create) {
+  const s = structure(db),
+    key = needs[0];
+  if (!s.ready.has(key))
+    s.ready.set(
+      key,
+      s.objects
+        .then((objects) => {
+          const has = (need) => {
+            const [table, column] = need.split('.');
+            return objects.has(table) && (!column || new RegExp(`\\b${column}\\b`).test(objects.get(table)));
+          };
+          return needs.every(has) ? undefined : create();
+        })
+        .catch((e) => {
+          s.ready.delete(key); // a failed attempt is repeated, not remembered
+          throw e;
+        })
+    );
+  return s.ready.get(key);
+}
+
+export const ensureSettings = (db) =>
+  ensureStructure(db, ['app_settings'], () =>
+    db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)'
+      )
+      .run()
+  );
 
 export async function getSetting(db, key, fallback) {
   await ensureSettings(db);
@@ -145,17 +185,19 @@ export const normName = (s) =>
 // Saved settings only add what CloudShop does not know: percent, level, admin, old names.
 export async function staffConfig(env) {
   // An error must not look like "no staff saved": it would give other letters and roles.
-  const saved = await getSetting(env.DB, 'staff', null);
+  const [saved, sellers] = await Promise.all([
+    getSetting(env.DB, 'staff', null),
+    env.DB.prepare(
+      "SELECT employee_name AS name, MAX(document_date) AS last FROM sales_documents WHERE document_date >= ? AND employee_name IS NOT NULL AND employee_name <> '' AND employee_name <> '—' GROUP BY employee_name ORDER BY last DESC"
+    )
+      .bind(new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10))
+      .all()
+      .then((r) => r.results || [])
+      .catch(() => []),
+  ]);
   const staff = (Array.isArray(saved) ? saved : []).map((p) => ({ ...p }));
   if (!staff.some((p) => p.code === 'I'))
     staff.push({ code: 'I', name: 'OPȚIONAL', percent: 0, level: '', role: 'extra', aliases: [] });
-  const sellers = await env.DB.prepare(
-    "SELECT employee_name AS name, MAX(document_date) AS last FROM sales_documents WHERE document_date >= ? AND employee_name IS NOT NULL AND employee_name <> '' AND employee_name <> '—' GROUP BY employee_name ORDER BY last DESC"
-  )
-    .bind(new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10))
-    .all()
-    .then((r) => r.results || [])
-    .catch(() => []);
   const known = staffByName(staff),
     used = new Set(staff.map((p) => p.code).concat('X'));
   for (const s of sellers) {
@@ -249,15 +291,19 @@ export async function bonusConfig(env) {
 }
 
 // Everything needed to compute the pay: bonus levels and the amounts per store.
-export const payConfig = async (env) => ({ ...(await bonusConfig(env)), rules: await salaryRules(env.DB) });
+export async function payConfig(env) {
+  const [bonus, rules] = await Promise.all([bonusConfig(env), salaryRules(env.DB)]);
+  return { ...bonus, rules };
+}
 
 // Work schedule (grafic): one consultant code per store and day, or "X" = closed.
-export async function ensureSchedule(env) {
-  await env.DB.prepare(
-    'CREATE TABLE IF NOT EXISTS work_schedule (date TEXT NOT NULL, store TEXT NOT NULL, code TEXT NOT NULL, ' +
-      'updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (date, store))'
-  ).run();
-}
+export const ensureSchedule = (env) =>
+  ensureStructure(env.DB, ['work_schedule'], () =>
+    env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS work_schedule (date TEXT NOT NULL, store TEXT NOT NULL, code TEXT NOT NULL, ' +
+        'updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (date, store))'
+    ).run()
+  );
 
 export async function readSchedule(env, month) {
   await ensureSchedule(env);
@@ -277,22 +323,21 @@ export const LOGIN_MAX_FAILS = 5;
 
 export const LOGIN_LOCK_MS = 60 * 60 * 1000;
 
-// Per database (one Worker isolate can serve several D1 bindings in tests).
-const loginTableReady = new WeakSet();
-
-export async function ensureLoginTable(db) {
-  if (loginTableReady.has(db)) return;
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS login_failures (key TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, locked_until INTEGER NOT NULL DEFAULT 0)'
-    )
-    .run();
-  loginTableReady.add(db);
-}
+export const ensureLoginTable = (db) =>
+  ensureStructure(db, ['login_failures'], () =>
+    db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS login_failures (key TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, locked_until INTEGER NOT NULL DEFAULT 0)'
+      )
+      .run()
+  );
 
 export function loginKey(request, scope) {
   return scope + ':' + (request.headers.get('CF-Connecting-IP') || 'local');
 }
+
+// Requests whose IP had no wrong tries when the lock was checked: nothing to clear after a good login.
+const noFailures = new WeakMap();
 
 // Minutes left on a lock, or 0 when the IP may try again.
 export async function loginLockedMinutes(env, request, scope) {
@@ -301,6 +346,7 @@ export async function loginLockedMinutes(env, request, scope) {
   const row = await env.DB.prepare('SELECT locked_until FROM login_failures WHERE key = ?')
     .bind(loginKey(request, scope))
     .first();
+  if (!row) noFailures.set(request, scope);
   const left = Number(row?.locked_until || 0) - Date.now();
   return left > 0 ? Math.ceil(left / 60000) : 0;
 }
@@ -323,7 +369,7 @@ export async function loginFailed(env, request, scope) {
 }
 
 export async function loginSucceeded(env, request, scope) {
-  if (!env.DB) return;
+  if (!env.DB || noFailures.get(request) === scope) return;
   await ensureLoginTable(env.DB);
   await env.DB.prepare('DELETE FROM login_failures WHERE key = ?').bind(loginKey(request, scope)).run();
 }
@@ -359,8 +405,8 @@ export async function pinHash(env, code, pin) {
 export async function staffFromPin(env, pin) {
   pin = String(pin || '').trim();
   if (!pin) return null;
-  const pins = await getSetting(env.DB, 'staff_pins', {}).catch(() => ({}));
-  for (const code of Object.keys(consultantNames(await staffConfig(env))))
+  const [pins, staff] = await Promise.all([getSetting(env.DB, 'staff_pins', {}).catch(() => ({})), staffConfig(env)]);
+  for (const code of Object.keys(consultantNames(staff)))
     if (pins[code] && pins[code] === (await pinHash(env, code, pin))) return code;
   return null;
 }

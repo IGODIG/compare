@@ -7,7 +7,7 @@
 //   ?action=stock&do=order       POST → { request_id, lines: [{ product_id, qty: [m1, m2] }], accept_warnings }
 //   ?action=stock&do=orders      GET  → generated orders; &id= one order with its lines
 //   ?action=stock&do=close       POST → { id } marks an order as received
-import { addDays, dateInZone, getSetting, json, number, setSetting } from './core.js';
+import { addDays, dateInZone, getSetting, json, number, setSetting, ensureStructure } from './core.js';
 import { Z_STORES, zStoreIds } from './z.js';
 
 // Thresholds and coverage days. Saved overrides: app_settings "stock_config".
@@ -34,9 +34,13 @@ const NOT_GOODS =
   /^\s*(avans|servicii|card de reducere|nr\.?\s+(orange|moldcell|unite)|(re)?[iî]nc[aă]rcare (orange|moldcell|unite|telefon)|aplicare\s)/i;
 export const isGoods = (name) => Boolean(String(name || '').trim()) && !NOT_GOODS.test(name);
 
-const ready = new WeakSet();
-export async function ensureStockTables(db) {
-  if (ready.has(db)) return;
+export const ensureStockTables = (db) =>
+  ensureStructure(
+    db,
+    ['stock_products.price', 'stock_sales_daily', 'stock_rules', 'stock_orders', 'stock_order_lines'],
+    () => createStockTables(db)
+  );
+async function createStockTables(db) {
   await db.batch(
     [
       // Current CloudShop product list with the stock of each store (NULL = never stocked there).
@@ -54,7 +58,6 @@ export async function ensureStockTables(db) {
   const columns = await db.prepare("SELECT name FROM pragma_table_info('stock_products')").all();
   if (!(columns.results || []).some((c) => c.name === 'price'))
     await db.prepare('ALTER TABLE stock_products ADD COLUMN price REAL NOT NULL DEFAULT 0').run();
-  ready.add(db);
 }
 
 // ---------- calculation (pure) ----------

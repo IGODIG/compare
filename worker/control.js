@@ -177,7 +177,8 @@ const SHIFTS = 5;
 async function nextShifts(env, today, code) {
   const [y, m] = today.split('-').map(Number);
   const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
-  return [...(await readSchedule(env, today.slice(0, 7))), ...(await readSchedule(env, next))]
+  return (await Promise.all([readSchedule(env, today.slice(0, 7)), readSchedule(env, next)]))
+    .flat()
     .filter((s) => s.code === code && s.date >= today)
     .slice(0, SHIFTS)
     .map(({ date, store }) => ({ date, store }));
@@ -194,18 +195,19 @@ const optional = (promise) =>
   });
 
 // One module that fails must not hide the others, and must not look like "nothing to do".
+// They run together; the order in the list stays the one given here.
 async function collect(parts) {
-  const todo = [],
-    failed = [];
-  for (const [name, run] of parts) {
-    try {
-      todo.push(...(await run()));
-    } catch (e) {
-      console.error('control', name, e);
-      failed.push(name);
-    }
-  }
-  return { todo, failed };
+  const failed = [];
+  const lists = await Promise.all(
+    parts.map(([name, run]) =>
+      run().catch((e) => {
+        console.error('control', name, e);
+        failed.push(name);
+        return [];
+      })
+    )
+  );
+  return { todo: lists.flat(), failed: parts.map(([name]) => name).filter((name) => failed.includes(name)) };
 }
 
 export async function handleControl(request, env, { admin = false, now = new Date() } = {}) {
@@ -213,30 +215,39 @@ export async function handleControl(request, env, { admin = false, now = new Dat
   if (request.method !== 'GET') return json({ error: 'Metodă nepermisă.' }, 405);
   const today = dateInZone(now.toISOString());
   if (admin) {
-    const r = await collect([
-      ['Raport Z', () => missingZ(env, today)],
-      ['Taxe', () => taxes(env, today)],
-      ['Stocuri', () => stock(env, now)],
-      ['Reparații', () => repairs(env, now)],
+    const [r, salesCard, zCard] = await Promise.all([
+      collect([
+        ['Raport Z', () => missingZ(env, today)],
+        ['Taxe', () => taxes(env, today)],
+        ['Stocuri', () => stock(env, now)],
+        ['Reparații', () => repairs(env, now)],
+      ]),
+      optional(sales(env, today)),
+      optional(zYesterday(env, today)),
     ]);
     return json({
       role: 'admin',
       name: 'Administrator',
       today,
       ...r,
-      sales: await optional(sales(env, today)),
-      zYesterday: await optional(zYesterday(env, today)),
+      sales: salesCard,
+      zYesterday: zCard,
     });
   }
   const pin = await checkStaffPin(env, request);
   if (pin.locked) return json({ error: lockedMessage(pin.locked) }, 429);
   if (!pin.code) return json({ error: pin.error || 'Introdu PIN-ul.' }, 401);
-  const me = (await staffConfig(env)).find((p) => p.code === pin.code);
-  const r = await collect([
-    ['Raport Z', () => todayZ(env, today, pin.code)],
-    ['Reparații', () => repairs(env, now)],
+  const [staff, r, [shifts, tips]] = await Promise.all([
+    staffConfig(env),
+    collect([
+      ['Raport Z', () => todayZ(env, today, pin.code)],
+      ['Reparații', () => repairs(env, now)],
+    ]),
+    optional(nextShifts(env, today, pin.code)).then(async (list) => [
+      list || [],
+      (await optional(dayTips(env, today, list?.[0]?.store))) || [],
+    ]),
   ]);
-  const shifts = (await optional(nextShifts(env, today, pin.code))) || [];
-  const tips = (await optional(dayTips(env, today, shifts[0]?.store))) || [];
+  const me = staff.find((p) => p.code === pin.code);
   return json({ role: 'consultant', name: me?.name || pin.code, today, ...r, shifts, tips });
 }

@@ -25,6 +25,7 @@ import {
   staffNames,
   telegram,
   validDate,
+  ensureStructure,
 } from './core.js';
 import { checkZMilestone, handleZAdmin, handleZConsultant, sendZReminder, sendZSummary, zShortText } from './z.js';
 import {
@@ -698,7 +699,9 @@ async function handleStaff(request, env) {
 // The public page (servicii/preturi.json) holds only client prices; costs live only in D1.
 async function handleServiceCosts(env) {
   if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
-  await env.DB.prepare('CREATE TABLE IF NOT EXISTS service_costs (id INTEGER PRIMARY KEY, cost REAL NOT NULL)').run();
+  await ensureStructure(env.DB, ['service_costs'], () =>
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS service_costs (id INTEGER PRIMARY KEY, cost REAL NOT NULL)').run()
+  );
   const { results } = await env.DB.prepare('SELECT id, cost FROM service_costs').all();
   const costs = {};
   for (const r of results || []) costs[r.id] = r.cost;
@@ -783,10 +786,12 @@ async function sameSecret(a, b) {
 // period is "default" (applies to every month) or a specific "YYYY-MM".
 async function handleGoals(request, env) {
   if (!env.DB) return json({ error: 'Baza D1 nu este conectată la Worker (binding DB).' }, 503);
-  await env.DB.prepare(
-    'CREATE TABLE IF NOT EXISTS sales_goals (period TEXT PRIMARY KEY, amount REAL NOT NULL CHECK (amount > 0), ' +
-      'updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)'
-  ).run();
+  await ensureStructure(env.DB, ['sales_goals'], () =>
+    env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS sales_goals (period TEXT PRIMARY KEY, amount REAL NOT NULL CHECK (amount > 0), ' +
+        'updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)'
+    ).run()
+  );
   if (request.method === 'POST') {
     let body;
     try {
