@@ -8,7 +8,7 @@ import {
   showError,
 } from '../assets/js/common.mjs?v=63def4e7cb';
 import { pinLogin } from '../assets/js/login.mjs?v=63be4ec859';
-import { shiftHours, storeHours } from '../assets/js/store-hours.mjs?v=a092c977e9';
+import { dayLabel, hhmm, shiftHours, storeHours } from '../assets/js/store-hours.mjs?v=d383609340';
 // Public salary page: pay grows with every sale. Data: magnet-sales-api ?action=salary
 // (daily totals per store for the current month; no receipts or products).
 const API = BASE_API + '?action=salary';
@@ -57,10 +57,7 @@ function levelOf(net, levels) {
   });
   return l;
 }
-const dayLabel = (iso, opts) =>
-  new Intl.DateTimeFormat('ro-MD', { timeZone: 'UTC', ...opts }).format(new Date(iso + 'T12:00:00Z'));
 
-const hhmm = (h) => String(h).padStart(2, '0') + ':00';
 const chisinauHour = () =>
   Number(
     new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Chisinau' }).format(
@@ -68,13 +65,6 @@ const chisinauHour = () =>
     )
   );
 const shortStore = (s) => s.replace(/^MAGNET\s*/i, 'M');
-function people() {
-  const d = state.data,
-    staff = d.staff || {};
-  return Object.entries(staff)
-    .filter(([c]) => !(d.roles || {})[c])
-    .filter(([c]) => (d.schedule || []).some((e) => e.code === c));
-}
 function renderTabs() {
   const d = state.data,
     me = d?.me;

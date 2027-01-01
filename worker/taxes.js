@@ -2,16 +2,17 @@
 import {
   addDays,
   dateInZone,
+  ensureStructure,
   escHtml,
   getSetting,
   json,
   money,
   setSetting,
-  staffConfig,
   telegram,
   validDate,
-  ensureStructure,
 } from './core.js';
+import { staffConfig } from './staff.js';
+
 // ---------- Taxes / expenses ----------
 // Stored in the existing D1 database; no separate service or database is used.
 export const ensureTaxTables = (db) =>

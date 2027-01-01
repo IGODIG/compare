@@ -7,7 +7,8 @@
 //      POST do=generate     { id } asks AI for new wordings of one tip (they wait for approval)
 //      POST do=review       { id, n, ok } approves or rejects a proposal;  do=drop { id, n } removes an approved one
 //      POST do=message      { text, until } own message shown first ("" removes it);  do=polish { text } AI rewording
-import { addDays, checkStaffPin, dateInZone, getSetting, json, lockedMessage, setSetting, validDate } from './core.js';
+import { addDays, dateInZone, getSetting, json, setSetting, validDate } from './core.js';
+import { checkStaffPin, lockedMessage } from './auth.js';
 import { Z_STORES, zStoreIds } from './z.js';
 import { isGoods } from './stock.js';
 

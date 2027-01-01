@@ -1,25 +1,8 @@
-// Repairs: tickets, encrypted unlock codes, staff PINs, payroll, SMS to clients.
-import {
-  SALARY_STORES,
-  TIME_ZONE,
-  addDays,
-  adminRoles,
-  checkStaffPin,
-  consultantNames,
-  dateInZone,
-  dayPays,
-  ensureSettings,
-  getSetting,
-  json,
-  lockedMessage,
-  payConfig,
-  pinHash,
-  readSchedule,
-  setSetting,
-  staffConfig,
-  staffNames,
-  ensureStructure,
-} from './core.js';
+// Repairs: tickets, encrypted unlock codes, client status page, SMS to clients.
+import { TIME_ZONE, ensureSettings, ensureStructure, json } from './core.js';
+import { checkStaffPin, lockedMessage, loginFailed, loginLockedMinutes } from './auth.js';
+import { staffConfig } from './staff.js';
+
 // Client unlock codes (phone passwords) are stored encrypted with AES-GCM.
 // The key comes from the REPAIR_SECRET Worker secret, or the dashboard key if that is not set.
 // One key per secret (cached for the isolate).
@@ -69,198 +52,6 @@ export async function openUnlock(env, value) {
 // Statuses after which the phone is no longer in the shop: the unlock code is erased.
 export const REPAIR_CLOSED = ['Predat', 'Anulat', 'Arhivat'];
 
-export async function handleStaffPins(request, env) {
-  if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
-  const pins = await getSetting(env.DB, 'staff_pins', {}).catch(() => ({}));
-  if (request.method === 'POST') {
-    let b;
-    try {
-      b = await request.json();
-    } catch (_) {
-      return json({ error: 'Date invalide.' }, 400);
-    }
-    const code = String(b.code || ''),
-      pin = String(b.pin || '').trim();
-    if (!consultantNames(await staffConfig(env))[code]) return json({ error: 'Consultant necunoscut.' }, 400);
-    if (b.remove) delete pins[code];
-    else {
-      if (!/^\d{4,8}$/.test(pin)) return json({ error: 'PIN-ul trebuie să aibă 4–8 cifre.' }, 400);
-      for (const c of Object.keys(pins))
-        if (c !== code && pins[c] === (await pinHash(env, c, pin)))
-          return json({ error: 'PIN-ul e deja folosit de alt consultant.' }, 400);
-      pins[code] = await pinHash(env, code, pin);
-    }
-    try {
-      await setSetting(env.DB, 'staff_pins', pins);
-    } catch (err) {
-      return json({ error: 'Nu s-a salvat: ' + (err.message || err) }, 503);
-    }
-  }
-  const names = consultantNames(await staffConfig(env));
-  return json({ staff: names, set: Object.fromEntries(Object.keys(names).map((c) => [c, !!pins[c]])) });
-}
-
-// Net sales and receipts per day, store and seller.
-const sellerDays = async (db, from, to) =>
-  (
-    await db
-      .prepare(
-        "SELECT d.document_date AS date, COALESCE(st.name, '') AS store, COALESCE(d.employee_name, '') AS employee, " +
-          'ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, ' +
-          'SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE 1 END) AS receipts ' +
-          'FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id ' +
-          'WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id, d.employee_name ORDER BY d.document_date'
-      )
-      .bind(from, to)
-      .all()
-  ).results || [];
-
-// Her previous month, with the same rules as this one: total, shifts and the best shift. null = she did not work.
-async function previousMonth(env, staff, cfg, today, code) {
-  const end = addDays(today.slice(0, 8) + '01', -1),
-    month = end.slice(0, 7);
-  const [schedule, days] = await Promise.all([
-    readSchedule(env, month).catch(() => []),
-    sellerDays(env.DB, month + '-01', end),
-  ]);
-  const pay = dayPays(days, staff, cfg, today, schedule)[code];
-  const list = Object.entries(pay || {}).map(([k, v]) => ({ date: k.slice(0, 10), pay: v.pay }));
-  if (!list.length) return null;
-  const best = list.reduce((a, b) => (b.pay > a.pay ? b : a));
-  return { month, shifts: list.length, total: Math.round(list.reduce((s, x) => s + x.pay, 0) * 100) / 100, best };
-}
-
-export async function handleSalary(request, env) {
-  if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
-  const today = dateInZone(new Date().toISOString());
-  const from = today.slice(0, 8) + '01';
-  // Next month's schedule, read-only for the consultants (no pay).
-  const nm = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7), 1)).toISOString().slice(0, 7);
-  const [pinCheck, schedule, nextSchedule, staff] = await Promise.all([
-    checkStaffPin(env, request),
-    readSchedule(env, today.slice(0, 7)).catch(() => []),
-    readSchedule(env, nm).catch(() => []),
-    staffConfig(env),
-  ]);
-  const base = {
-    nextMonth: nm,
-    nextSchedule,
-    month: today.slice(0, 7),
-    today,
-    staff: { ...consultantNames(staff) },
-    roles: adminRoles(staff),
-    schedule,
-  };
-  // Each consultant sees only her own pay, after her own password.
-  const code = pinCheck.code;
-  if (!code)
-    return json({
-      ...base,
-      // Before the PIN only the closed days, for the opening hours: no names and no schedule.
-      staff: {},
-      roles: {},
-      schedule: schedule.filter((e) => e.code === 'X'),
-      nextSchedule: nextSchedule.filter((e) => e.code === 'X'),
-      locked: true,
-      pinError: pinCheck.locked ? lockedMessage(pinCheck.locked) : pinCheck.error || '',
-    });
-  const cfg = await payConfig(env);
-  const [sellerRows, updated, lastMonth] = await Promise.all([
-    sellerDays(env.DB, from, today),
-    env.DB.prepare('SELECT MAX(synced_at) AS at FROM sales_documents WHERE document_date = ?')
-      .bind(today)
-      .first()
-      .catch(() => null),
-    previousMonth(env, staff, cfg, today, code).catch(() => null),
-  ]);
-  // Store day totals (all sellers together).
-  const totals = new Map();
-  for (const r of sellerRows) {
-    const k = r.date + '|' + r.store,
-      t = totals.get(k) || { date: r.date, store: r.store, net: 0, receipts: 0 };
-    t.net += Number(r.net) || 0;
-    t.receipts += Number(r.receipts) || 0;
-    totals.set(k, t);
-  }
-  const rows = { results: [...totals.values()] };
-  const stores = SALARY_STORES.map((name) => {
-    const days = (rows.results || [])
-      .filter((r) => r.store === name)
-      .map((r) => ({
-        date: r.date,
-        net: Number(r.net) || 0,
-        worked: Number(r.receipts) > 0,
-      }));
-    const monthNet = days.reduce((s, d) => s + d.net, 0);
-    const daysWorked = days.filter((d) => d.worked).length;
-    return {
-      store: name,
-      days,
-      monthNet,
-      daysWorked,
-    };
-  });
-  // Her days = days she actually sold (CloudShop) + her planned shifts from the schedule.
-  const pay = dayPays(sellerRows, staff, cfg, today, schedule)[code] || {};
-  const mine = new Set([
-    ...Object.keys(pay),
-    ...schedule.filter((e) => e.code === code).map((e) => e.date + '|' + e.store),
-  ]);
-  const myStores = stores.map((st) => ({
-    store: st.store,
-    days: st.days.filter((d) => mine.has(d.date + '|' + st.store)),
-  }));
-  return json({
-    ...base,
-    me: code,
-    worked: Object.keys(pay),
-    levels: cfg.levels,
-    levelBonus: cfg.enabled ? cfg.amount : 0,
-    bonusEnabled: cfg.enabled,
-    pay,
-    updatedAt: updated?.at || null,
-    lastMonth,
-    stores: myStores,
-  });
-}
-
-// Protected payroll: per store and day, who sold (pontaj) with first/last receipt
-// time, so the owner can calculate salaries for any month.
-export async function handlePayroll(url, env) {
-  if (!env.DB) return json({ error: 'Baza de date nu este disponibilă.' }, 503);
-  const today = dateInZone(new Date().toISOString());
-  const month = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '')
-    ? url.searchParams.get('month')
-    : today.slice(0, 7);
-  const from = month + '-01',
-    to = month + '-31';
-  const rows = await env.DB.prepare(
-    "SELECT d.document_date AS date, COALESCE(st.name, '') AS store, COALESCE(d.employee_name, '') AS employee, " +
-      'ROUND(SUM(CASE WHEN d.is_return = 1 THEN -d.total ELSE d.total END), 2) AS net, ' +
-      'SUM(CASE WHEN d.is_return = 1 THEN 0 ELSE 1 END) AS receipts, MIN(d.document_time) AS first, MAX(d.document_time) AS last ' +
-      'FROM sales_documents d LEFT JOIN stores st ON st.store_id = d.store_id ' +
-      'WHERE d.document_date >= ? AND d.document_date <= ? GROUP BY d.document_date, d.store_id, d.employee_name ORDER BY d.document_date'
-  )
-    .bind(from, to)
-    .all();
-  const schedule = await readSchedule(env, month).catch(() => []);
-  const cfg = await payConfig(env);
-  const staff = await staffConfig(env);
-  return json({
-    month,
-    today,
-    rules: cfg.rules,
-    levels: cfg.levels,
-    levelBonus: cfg.enabled ? cfg.amount : 0,
-    bonusEnabled: cfg.enabled,
-    staff: staffNames(staff),
-    staffList: staff,
-    roles: adminRoles(staff),
-    schedule,
-    rows: rows.results || [],
-  });
-}
-
 export const REPAIR_STATUSES = [
   'Primit',
   'În diagnosticare',
@@ -301,6 +92,7 @@ export const ensureRepairTables = (db) =>
     ],
     () => createRepairTables(db)
   );
+
 async function createRepairTables(db) {
   await db
     .prepare(
@@ -751,4 +543,26 @@ export async function handleRepairs(request, url, env) {
     console.error('repairs request failed', error);
     return json({ error: 'Eroare internă Reparații: ' + String(error?.message || error).slice(0, 240) }, 500);
   }
+}
+
+// Public: a client finds the repair by ticket and phone. No names, notes or codes are given.
+export async function handleRepairStatus(request, url, env) {
+  if (request.method !== 'GET') return json({ error: 'Metodă nepermisă.' }, 405);
+  if (!env.DB) return json({ error: 'Baza D1 nu este conectată la Worker.' }, 503);
+  await ensureRepairTables(env.DB);
+  const locked = await loginLockedMinutes(env, request, 'status');
+  if (locked) return json({ error: lockedMessage(locked) }, 429);
+  const ticket = await repairTicketByPublicQuery(
+    env.DB,
+    repairText(url.searchParams.get('ticket'), 80),
+    repairText(url.searchParams.get('phone'), 40)
+  );
+  if (ticket) return json({ ticket });
+  const lockedNow = await loginFailed(env, request, 'status');
+  return json(
+    {
+      error: lockedNow ? lockedMessage(lockedNow) : 'Nu am găsit reparația. Verifică numărul ticketului și telefonul.',
+    },
+    lockedNow ? 429 : 404
+  );
 }

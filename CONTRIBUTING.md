@@ -1,5 +1,14 @@
 # Ghid de contribuție
 
+## Reguli de cod
+
+- Fără secrete, parole, PIN-uri, nume sau procente ale angajaților în cod. Ele stau în Cloudflare și în D1.
+- CloudShop se citește, nu se modifică niciodată.
+- Ce există deja în `assets/js/` și `assets/css/` se refolosește; nu se copiază în pagini.
+- Orice text din afară (client, CloudShop, utilizator) trece prin `esc()` înainte de a ajunge în HTML.
+- O regulă nouă vine cu test, inclusiv pentru cazul în care accesul trebuie refuzat.
+- Textele din interfață sunt în română, cu diacritice, de cel puțin 12 px.
+
 ## Adăugarea unui model
 
 Înainte să apară în site, verifică numele și piața Global/Europa, diagonala și dimensiunile corpului, forma decupajului, curbura ecranului, fotografia și sursele.
@@ -12,14 +21,7 @@ Fonturile locale din `assets/fonts/` sunt Manrope sub licența SIL Open Font Lic
 
 ## Verificări
 
-Rulează înainte de commit:
-
-```bash
-python scripts/validate_project.py
-python scripts/check_image_budget.py
-node --test tests/matching.test.mjs
-python scripts/build_standalone.py
-```
+Înainte de fiecare push: `npm run check`. Rulează regulile de cod, formatarea, versiunile fișierelor, datele, imaginile și toate testele.
 
 Testele folosesc aceleași funcții din `src/matching.mjs` ca pagina și verifică pragurile, camera, curbura și ordinea rezultatelor.
 

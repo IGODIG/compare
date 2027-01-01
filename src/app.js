@@ -120,7 +120,6 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
       };
       next();
     });
-  const getImg = (id, model) => imageUrls(id, model).then((a) => a[0] || PX);
   const io = new IntersectionObserver(
     (es) => {
       for (const e of es) {
@@ -176,10 +175,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   const brandAllowed = (m) => brand === 'Toate' || m[0] === brand;
   const short = (m) => m[1].split(' / ')[0];
   const key = (m) => norm(name(m)).replace(/ /g, '');
-  let DBX = null,
-    UID = null,
-    CANW = null,
-    TI = {},
+  let TI = {},
     TC = {};
   const LOCAL_VOTE_KEY = 'magnet.probe.v1',
     LOCAL_VOTER_KEY = 'magnet.voter.v1';
@@ -757,7 +753,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   }
   function renderSticle() {
     const toks = norm(q.value.trim()).split(' ').filter(Boolean);
-    let g = GL.filter(
+    const g = GL.filter(
       (x) =>
         x[1].some((i) => euMarket(D[i]) && brandAllowed(D[i])) &&
         (!toks.length ||
@@ -1520,7 +1516,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   let TV = null;
   const loadTeamViews = async () => {
     if (TV) return TV;
-    const views = await import('./team-views.mjs?v=8a9f6ea5b4');
+    const views = await import('./team-views.mjs?v=d411d5b4ab');
     await views.styles;
     return (TV ??= views.install({ main, esc, currentSection: () => section, dashboardRestoreScroll: () => {} }));
   };
@@ -1887,10 +1883,6 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   function initDB() {
     refreshVotes();
   }
-  const sid = (x) =>
-    String(x)
-      .replace(/[^A-Za-z0-9_\-.~:@+]/g, '-')
-      .slice(0, 80);
   async function vote(btn) {
     if (btn.id === 'pr1' || btn.id === 'pr0') {
       const v = $('#prm').value.trim().toLowerCase();

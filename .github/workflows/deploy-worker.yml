@@ -1,6 +1,6 @@
 name: Deploy Worker
 
-# Publishes worker/worker.js to Cloudflare after every change merged into main.
+# Publishes the modules in worker/ to Cloudflare after every change merged into main.
 # Only the code is replaced: D1 binding, secrets, variables and cron triggers stay as set in Cloudflare.
 # Needs the repository secret CLOUDFLARE_API_TOKEN (permission: Account > Workers Scripts > Edit).
 
@@ -30,8 +30,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Test the Worker before publishing
-        run: node --test tests/worker.test.mjs
+      - name: Run all tests before publishing
+        run: node --test "tests/*.test.mjs"
 
       - name: Publish to Cloudflare
         env:

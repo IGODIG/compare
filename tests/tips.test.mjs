@@ -6,7 +6,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { TIPS, handleTipsAdmin, storeFacts, wordingProblem } from '../worker/tips.js';
 import { ensureStockTables } from '../worker/stock.js';
-import { setSetting, pinHash } from '../worker/core.js';
+import { setSetting } from '../worker/core.js';
+import { pinHash } from '../worker/auth.js';
 
 const SCHEMA = readFileSync(new URL('../worker/migrations/0001_sales.sql', import.meta.url), 'utf8');
 function fakeD1() {

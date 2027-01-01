@@ -2,15 +2,13 @@
 // same month — scaled by the recent pace (last 8 weeks vs the same weeks in
 // past years). Pure functions; dates are "YYYY-MM-DD" strings.
 
+import { addDays } from '../assets/js/common.mjs?v=63def4e7cb';
+
+export { addDays };
+
 const DAY = 86400000;
 const TREND_DAYS = 56;
 const MAX_YEARS_BACK = 3;
-
-export function addDays(iso, days) {
-  const d = new Date(iso + 'T12:00:00Z');
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 export function isoWeek(iso) {
   const d = new Date(iso + 'T12:00:00Z');

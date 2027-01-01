@@ -3,12 +3,14 @@
 //     administrator also: sales { stores: [{ store, net, receipts }], month, goal }, zYesterday { total, missing: [store] }
 //     consultant also: shifts [{ date, store }], tips [{ titlu, sfat }] — no sales figures
 // Administrator: dashboard password, already checked by the router. Consultant: PIN.
-import { addDays, checkStaffPin, dateInZone, json, lockedMessage, readSchedule, staffConfig } from './core.js';
+import { addDays, dateInZone, json } from './core.js';
+import { checkStaffPin, lockedMessage } from './auth.js';
+import { readSchedule, staffConfig } from './staff.js';
 import { ensureRepairTables } from './repairs.js';
-import { stockTodo } from './stock.js';
 import { ensureTaxTables } from './taxes.js';
-import { tipsFor } from './tips.js';
 import { Z_STORES, ensureZTables, zMissingStores } from './z.js';
+import { stockTodo } from './stock.js';
+import { tipsFor } from './tips.js';
 
 const Z_DAYS = 7; // how far back a missing Z report is searched
 const TAX_DAYS = 7; // a deadline appears this many days before

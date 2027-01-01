@@ -125,7 +125,7 @@ test('salary: last month has total, shifts and best shift, only for her and only
 
 test('salary before the PIN: opening days only, no names, letters or pay', async () => {
   const { env, call } = await makeEnv();
-  const { ensureSchedule } = await import('../worker/core.js');
+  const { ensureSchedule } = await import('../worker/staff.js');
   await ensureSchedule(env);
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Chisinau' });
   env.DB.raw.exec(

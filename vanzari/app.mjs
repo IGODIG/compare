@@ -1,5 +1,5 @@
 import { passwordLogin } from '../assets/js/login.mjs?v=63be4ec859';
-import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=63def4e7cb';
+import { apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=63def4e7cb';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)
@@ -14,7 +14,7 @@ import {
   weekDates,
   monthDates,
   isoWeek,
-} from './estimates.mjs?v=e4c25ee1f1';
+} from './estimates.mjs?v=f44f3b3838';
 
 const HISTORY_START = '2024-01-01';
 const KEY_STORAGE = 'magnet-dashboard-key';
@@ -429,7 +429,7 @@ async function mountSales(view) {
   view.replaceChildren(salesHost);
   if (!salesViews) {
     salesHost.innerHTML = '<p class="muted">Se încarcă dashboardul…</p>';
-    const views = await import('../src/team-views.mjs?v=8a9f6ea5b4');
+    const views = await import('../src/team-views.mjs?v=d411d5b4ab');
     await views.styles;
     salesViews = views.install({
       main: salesHost,
@@ -1094,10 +1094,6 @@ function renderStaff() {
   if (!c) return '';
   const rows = (state.pay.staffDraft ||= c.staff.map((p) => ({ ...p, aliases: (p.aliases || []).join(', ') })));
   const sellers = c.sellers || [];
-  const known = new Set(
-    rows.flatMap((p) => [p.name, ...String(p.aliases).split(',')].map((x) => x.trim().toUpperCase()))
-  );
-  const unmapped = sellers.filter((x) => x.name && !known.has(String(x.name).toUpperCase()));
   return `<section class="card"><div class="card-head"><h2 class="pay-h">Consultanți</h2></div>
     <p class="muted pay-note" style="margin:0 0 10px">Lista vine automat din CloudShop: orice cont care vinde apare aici, în pontaj și pe pagina consultanților, cu numele din CloudShop. Aici setezi doar procentul, nivelul, cine e Admin și conturile vechi (ex. CONSULTANT → ANA).</p>
     <datalist id="cs-sellers">${sellers.map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist>

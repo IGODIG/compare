@@ -44,8 +44,8 @@ jobs:
       - name: Check local image budget
         run: python scripts/check_image_budget.py
 
-      - name: Check compatibility rules
-        run: node --test tests/*.test.mjs
+      - name: Run all tests
+        run: npm test
 
       - name: Build standalone HTML
         run: python scripts/build_standalone.py

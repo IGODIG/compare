@@ -7,7 +7,7 @@
 //   ?action=stock&do=order       POST → { request_id, lines: [{ product_id, qty: [m1, m2] }], accept_warnings }
 //   ?action=stock&do=orders      GET  → generated orders; &id= one order with its lines
 //   ?action=stock&do=close       POST → { id } marks an order as received
-import { addDays, dateInZone, getSetting, json, number, setSetting, ensureStructure } from './core.js';
+import { addDays, dateInZone, ensureStructure, getSetting, json, number, setSetting } from './core.js';
 import { Z_STORES, zStoreIds } from './z.js';
 
 // Thresholds and coverage days. Saved overrides: app_settings "stock_config".

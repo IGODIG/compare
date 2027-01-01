@@ -1,6 +1,6 @@
 // Plan (?plan=1) and the sales dashboard (?dashboard, shown inside Vânzări).
 import { passwordLogin } from '../assets/js/login.mjs?v=63be4ec859';
-import { notify, request, showError, teamUser } from '../assets/js/common.mjs?v=63def4e7cb';
+import { API as HOME_API, notify, request, showError, teamUser } from '../assets/js/common.mjs?v=63def4e7cb';
 // app.js loads this only when one of the two opens, so visitors of the public catalogue never download it.
 // Its styles come with it; app.js waits for them before drawing, so nothing shows unstyled.
 export const styles = new Promise((resolve) => {
@@ -14,10 +14,8 @@ export const styles = new Promise((resolve) => {
   document.head.append(link);
 });
 export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
-  let dashboardSelectedDay = '';
   // ---------- HOME MAGNET: PIN-protected sales overview ----------
-  const HOME_API = 'https://magnet-sales-api.igdigori.workers.dev/',
-    HOME_KEY = 'magnet-dashboard-key';
+  const HOME_KEY = 'magnet-dashboard-key';
   let homeData = null,
     homeLoading = false,
     homeTimer = null;
@@ -123,9 +121,8 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
         elapsed = hs.reduce((s, h) => s + hw.get(h) * Math.max(0, Math.min(1, (mins - h * 60) / 60)), 0);
       expected = (target * elapsed) / total;
       const slots = hs
-          .map((h) => ({ h, f: Math.max(0, Math.min(1, ((h + 1) * 60 - Math.max(mins, h * 60)) / 60)), w: hw.get(h) }))
-          .filter((x) => x.f > 0),
-        left = slots.reduce((s, x) => s + x.f * x.w, 0);
+        .map((h) => ({ h, f: Math.max(0, Math.min(1, ((h + 1) * 60 - Math.max(mins, h * 60)) / 60)), w: hw.get(h) }))
+        .filter((x) => x.f > 0);
       hoursLeft = slots.reduce((s, x) => s + x.f, 0);
       if (hoursLeft > 0) pace = dayLeft / hoursLeft;
     }
@@ -348,10 +345,6 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0')
     );
   };
-  const dashboardDate = (s) =>
-    new Intl.DateTimeFormat('ro-MD', { day: '2-digit', month: 'short', year: 'numeric' }).format(
-      new Date(s + 'T12:00:00')
-    );
   let dashboardRequest = 0,
     dashboardRaw = { transactions: [] },
     dashboardView = 'overview';
@@ -691,7 +684,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     dashboardGoalsError = '';
   async function dashboardGoalsRequest(body) {
     const key = homeKey() || '';
-    const res = await request('https://magnet-sales-api.igdigori.workers.dev/?action=goals', {
+    const res = await request(HOME_API + '?action=goals', {
       method: body ? 'POST' : 'GET',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Dashboard-Key': key },
       body: body ? JSON.stringify(body) : undefined,
@@ -741,10 +734,9 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
         const dt = new Date(cursor + 'T12:00:00');
         dt.setDate(dt.getDate() + 119);
         const end = [dashboardISO(dt), to].sort()[0];
-        const res = await request(
-          'https://magnet-sales-api.igdigori.workers.dev/?from=' + cursor + '&to=' + end + '&action=database',
-          { headers: { Accept: 'application/json', 'X-Dashboard-Key': key } }
-        );
+        const res = await request(HOME_API + '?from=' + cursor + '&to=' + end + '&action=database', {
+          headers: { Accept: 'application/json', 'X-Dashboard-Key': key },
+        });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Eroare la citirea istoricului');
         all.push(...(data.transactions || []));
@@ -1071,8 +1063,8 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
           })(),
       };
     }
-    let y = d.getFullYear(),
-      m = d.getMonth(),
+    const y = d.getFullYear();
+    let m = d.getMonth(),
       len = 1,
       name;
     if (type === 'season') {
@@ -1494,7 +1486,6 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
         );
       })
       .join('');
-    const base = stats.length > 1 ? stats[stats.length - 2] : null;
     const cards = stats
       .map((s, i) => {
         const prev = stats[i - 1],
@@ -1740,10 +1731,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       monthNet = monthRows.reduce(
         (s, t) => s + (t.type === 'return' ? -Math.abs(Number(t.price) || 0) : Math.abs(Number(t.price) || 0)),
         0
-      ),
-      elapsed = Math.max(1, new Date().getDate()),
-      monthDays = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate(),
-      forecast = (monthNet / elapsed) * monthDays;
+      );
     const k = document.querySelector('#dash-kpis');
     if (k)
       k.innerHTML = [
@@ -1777,38 +1765,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     }
     if (dashboardView === 'overview') {
       // Daily trend: every bar fits on screen; dates read day-then-month (7 nov), one label per week.
-      const trendDays = days.slice(-45),
-        max = Math.max(1, ...trendDays.map((d) => d.gross - d.returns)),
-        labelEvery = trendDays.length > 14 ? 7 : 1,
-        dayMonth = (iso) =>
-          Number(iso.slice(8, 10)) +
-          ' ' +
-          new Intl.DateTimeFormat('ro-MD', { month: 'short' }).format(new Date(iso + 'T12:00:00')).replace('.', ''),
-        best = trendDays.reduce((b, d) => (!b || d.gross - d.returns > b.gross - b.returns ? d : b), null),
-        avgDay = trendDays.length ? trendDays.reduce((s, d) => s + d.gross - d.returns, 0) / trendDays.length : 0,
-        bars = trendDays.length
-          ? trendDays
-              .map(
-                (d, i) =>
-                  '<button type="button" class="dashboard-bar-item' +
-                  (best && d.date === best.date ? ' is-best' : '') +
-                  (d.date === dashboardToday() ? ' is-today' : '') +
-                  '" data-dashboard-day="' +
-                  d.date +
-                  '" title="' +
-                  dashboardDate(d.date) +
-                  ': ' +
-                  dashboardMoney(d.gross - d.returns) +
-                  '"><span class="dashboard-bar" style="--bar-height:' +
-                  Math.max(3, ((d.gross - d.returns) / max) * 100) +
-                  '%"></span><span class="bar-label">' +
-                  ((trendDays.length - 1 - i) % labelEvery === 0 ? dayMonth(d.date) : '') +
-                  '</span></button>'
-              )
-              .join('')
-          : '<p>Nu există tranzacții pentru perioada selectată.</p>';
-      const pct = goal ? Math.min(100, (monthNet / goal) * 100) : 0,
-        closedDays = days.filter((d) => d.date < dashboardToday()),
+      const closedDays = days.filter((d) => d.date < dashboardToday()),
         alert =
           closedDays.length > 1 &&
           closedDays[closedDays.length - 1].gross - closedDays[closedDays.length - 1].returns <
@@ -1937,7 +1894,6 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
   }
   function renderDashboard() {
     const today = dashboardToday(),
-      d = new Date(today + 'T12:00:00'),
       recent = new Date(today + 'T12:00:00');
     recent.setDate(recent.getDate() - 29);
     const start = dashboardISO(recent);
@@ -2013,14 +1969,9 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
     try {
       const all = [];
       const api = (a, b, q) =>
-        request(
-          'https://magnet-sales-api.igdigori.workers.dev/?from=' +
-            encodeURIComponent(a) +
-            '&to=' +
-            encodeURIComponent(b) +
-            q,
-          { headers: { Accept: 'application/json', 'X-Dashboard-Key': key } }
-        ).then(async (r) => {
+        request(HOME_API + '?from=' + encodeURIComponent(a) + '&to=' + encodeURIComponent(b) + q, {
+          headers: { Accept: 'application/json', 'X-Dashboard-Key': key },
+        }).then(async (r) => {
           const d = await r.json();
           if (!r.ok) throw new Error(d.error || 'Eroare la încărcarea datelor');
           return d;
@@ -2133,7 +2084,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       st = document.querySelector('#dashboard-login-status');
     st.textContent = 'Se verifică parola…';
     try {
-      const res = await request('https://magnet-sales-api.igdigori.workers.dev/?action=diagnostics', {
+      const res = await request(HOME_API + '?action=diagnostics', {
         headers: { Accept: 'application/json', 'X-Dashboard-Key': key },
         signal: AbortSignal.timeout(12000),
       });
@@ -2260,9 +2211,7 @@ export function install({ main, esc, currentSection, dashboardRestoreScroll }) {
       homeStop();
       homePin();
     },
-    selectDay(day) {
-      dashboardSelectedDay = day;
-    },
+    selectDay(day) {},
   };
   return api;
 }

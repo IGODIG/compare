@@ -11,7 +11,7 @@ import {
   niceName,
   showError,
 } from '../assets/js/common.mjs?v=63def4e7cb';
-import { storeHours } from '../assets/js/store-hours.mjs?v=a092c977e9';
+import { storeHours } from '../assets/js/store-hours.mjs?v=d383609340';
 import { pinLogin } from '../assets/js/login.mjs?v=63be4ec859';
 const KEY_STORAGE = 'magnet-dashboard-key';
 const PIN_STORAGE = 'salary-pin'; // the same personal PIN as Salariu, Raport Z and Sfaturi
@@ -52,18 +52,6 @@ const fmtDate = (value) =>
       )
     : '—';
 const form = document.querySelector('#repair-form');
-const setKey = (key, remember) => {
-  sessionStorage.setItem(KEY_STORAGE, key);
-  sessionStorage.setItem(PIN_STORAGE, state.pin);
-  if (remember) {
-    localStorage.setItem(KEY_STORAGE, key);
-    localStorage.setItem(PIN_STORAGE, state.pin);
-  } else {
-    localStorage.removeItem(KEY_STORAGE);
-    localStorage.removeItem(PIN_STORAGE);
-  }
-  state.key = key;
-};
 const setAccess = (allowed) => {
   const hoursBox = document.querySelector('#repair-hours');
   if (hoursBox && allowed) hoursBox.hidden = true;
@@ -511,7 +499,6 @@ const printTicket = (ticket) => {
     sheet.setAttribute('aria-hidden', 'true');
     document.body.append(sheet);
   }
-  const row = (label, value) => (value ? '<tr><th>' + esc(label) + '</th><td>' + esc(value) + '</td></tr>' : '');
   const created = ticket.createdAt ? new Date(ticket.createdAt) : null;
   const day = created
     ? new Intl.DateTimeFormat('ro-MD', {
@@ -679,7 +666,7 @@ const openSmsDialog = (ticket) => {
     send.textContent = 'Se trimite…';
     err.textContent = '';
     try {
-      const data = await api({ action: 'repairs' }, { body: { action: 'sms', id: ticket.id, text } });
+      await api({ action: 'repairs' }, { body: { action: 'sms', id: ticket.id, text } });
       send.textContent = 'Trimis ✓';
       loadAudit(ticket.id);
       setTimeout(() => dlg.close(), 900);

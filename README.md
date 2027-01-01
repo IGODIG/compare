@@ -1,8 +1,37 @@
-# Magnet — sticle compatibile
+# MAGNET
+
+Aplicația magazinelor MAGNET 1 și MAGNET 2:
+
+- **pentru clienți:** comparatorul de sticle, prețurile la reparații, statusul unei reparații;
+- **pentru echipă:** Control, Raport Z, Reparații, Sfaturi, Salariu;
+- **pentru administrator:** Vânzări, Plan, Stocuri, Taxe, salarii și grafic.
+
+Adresa: [magnet-compare.igdigori.workers.dev](https://magnet-compare.igdigori.workers.dev/)
+
+## Pentru dezvoltare
+
+Nu există pas de construire. Uneltele de verificare se instalează o dată, cu `npm ci` (Node 22 și Python 3).
+
+```bash
+python3 -m http.server 8000   # pornește paginile local
+npm run versions              # după orice schimbare în CSS sau JS
+npm run format                # aranjează codul
+npm run check                 # tot ce verifică și GitHub; obligatoriu înainte de push
+```
+
+| Document | Despre |
+|---|---|
+| [Arhitectura](docs/ARCHITECTURE.md) | paginile, Worker-ul, baza de date, publicarea |
+| [Regulile de compatibilitate](docs/COMPATIBILITY.md) | cum se potrivesc sticlele |
+| [Ghid de contribuție](CONTRIBUTING.md) | reguli de cod, modele noi |
+
+---
+
+# Comparatorul de sticle
 
 Instrument web pentru ateliere de reparații telefoane. Caută un model și vezi telefoane care pot folosi aceeași sticlă, potriviri probabile și recomandarea de protecție pentru ecrane curbate sau pliabile.
 
-Site-ul este static și se publică prin GitHub Pages: [igodig.github.io/compare](https://igodig.github.io/compare/). `index.html` este un shell mic; codul, catalogul și imaginile sunt fișiere separate. Catalogul se încarcă la pornire, sursele la deschiderea fișei, iar imaginile pe măsură ce intră în ecran. Fontul Manrope este găzduit local, iar GitHub Actions limitează fotografiile individuale la 600 KB.
+Comparatorul este static. `index.html` este un shell mic; codul, catalogul și imaginile sunt fișiere separate. Catalogul se încarcă la pornire, sursele la deschiderea fișei, iar imaginile pe măsură ce intră în ecran. Fontul Manrope este găzduit local, iar GitHub Actions limitează fotografiile individuale la 600 KB.
 
 ## Cum se calculează potrivirile
 
@@ -19,7 +48,7 @@ Detalii: [Regulile de compatibilitate](docs/COMPATIBILITY.md).
 
 ```text
 .
-├── index.html                      # Punctul de intrare pentru GitHub Pages
+├── index.html                      # Punctul de intrare
 ├── src/
 │   ├── app.js                      # Interfața și logica aplicației
 │   ├── matching.mjs                # Reguli de potrivire, folosite și în teste
@@ -47,31 +76,12 @@ Detalii: [Regulile de compatibilitate](docs/COMPATIBILITY.md).
 
 Modelele se leagă între ele prin ID-uri stabile, nu prin poziția rândului în listă. Astfel, inserarea sau reordonarea modelelor nu mută perechile compatibile și mapările imaginilor.
 
-## Dezvoltare și verificare
-
-Pornește un server local din rădăcina repository-ului:
-
-```bash
-python -m http.server 8000
-```
-
-Accesează `http://localhost:8000`. Verificările proiectului:
-
-```bash
-python scripts/validate_project.py
-python scripts/check_image_budget.py
-node --test tests/matching.test.mjs
-python scripts/build_standalone.py
-```
-
-Pentru o copie HTML autonomă, rulează `python scripts/build_standalone.py`. Aceasta generează `index-complet.html`; fișierul principal pentru GitHub Pages rămâne modular și mic.
+Pentru o copie într-un singur fișier HTML: `python3 scripts/build_standalone.py` (generează `index-complet.html`).
 
 ## Actualizare și publicare
 
-Adaugă modelul verificat în `data/models.json` cu un ID stabil nou (`m_` și 12 cifre hexazecimale). Relațiile din câmpurile `10`, `13` și grupele `g` folosesc ID-uri stabile. Înregistrează în `data/phone-images.json` numai imagini cu telefonul văzut din față; redimensionează-le pentru interfață și păstrează fișierele locale sub 600 KB. Decupajele pentru fotografiile compozite se salvează în `assets/phones/front/`. GitHub Actions verifică dimensiunea imaginilor, iar GitHub Pages servește direct fișierele statice.
+Adaugă modelul verificat în `data/models.json` cu un ID stabil nou (`m_` și 12 cifre hexazecimale). Relațiile din câmpurile `10`, `13` și grupele `g` folosesc ID-uri stabile. Înregistrează în `data/phone-images.json` numai imagini cu telefonul văzut din față; redimensionează-le pentru interfață și păstrează fișierele locale sub 600 KB. Decupajele pentru fotografiile compozite se salvează în `assets/phones/front/`. GitHub Actions verifică dimensiunea imaginilor, iar fișierele se publică direct, fără construire.
 
 Scanarea lunară compară sursele oficiale, GSMArena și cataloagele Orange Moldova, Moldcell și Darwin, apoi deschide un pull request cu modele-candidat. Magazinele locale indică disponibilitatea și relevanța pe piața Moldovei; ele nu sunt surse de dimensiuni sau de confirmare a compatibilității. Candidații nu apar pe site înainte de verificarea pieței exacte, dimensiunilor, camerei, formei ecranului și fotografiei. Auditul săptămânal verifică imaginile Oppo și OnePlus Global.
 
 Pentru ca workflow-ul să deschidă pull request-uri, repository-ul trebuie să permită GitHub Actions să creeze pull request-uri în **Settings → Actions → General**.
-
-Mai multe instrucțiuni: [CONTRIBUTING.md](CONTRIBUTING.md) și [ghidul de contribuție](CONTRIBUTING.md).

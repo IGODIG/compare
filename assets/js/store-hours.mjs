@@ -1,7 +1,7 @@
 import { esc } from './common.mjs?v=63def4e7cb';
 // Store opening hours cards (MAGNET 1 / MAGNET 2): open now, today's hours, timeline, week.
 // Used by salariu/ and reparatii/. `d` is the public ?action=salary response (today, schedule, nextSchedule).
-const dayLabel = (iso, opts) =>
+export const dayLabel = (iso, opts) =>
   new Intl.DateTimeFormat('ro-MD', { timeZone: 'UTC', ...opts }).format(new Date(iso + 'T12:00:00Z'));
 // MAGNET 2: 10-19 every open day. MAGNET 1: Tue-Fri 9-17; Sat, Sun, Mon 9-15.
 export function shiftHours(store, date) {
@@ -10,7 +10,7 @@ export function shiftHours(store, date) {
   if (store === 'MAGNET 1') return dow >= 2 && dow <= 5 ? [9, 17] : [9, 15];
   return null;
 }
-const hhmm = (h) => String(h).padStart(2, '0') + ':00';
+export const hhmm = (h) => String(h).padStart(2, '0') + ':00';
 export function storeHours(d) {
   const nowD = new Date(),
     parts = Object.fromEntries(
