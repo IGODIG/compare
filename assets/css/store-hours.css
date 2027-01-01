@@ -36,7 +36,7 @@
 .wd small{font-size:12px;color:var(--muted);font-weight:700}
 .wd.past{opacity:.45}.wd.off{color:#f87171;background:#2a1b1d}
 .wd.now{background:#ffd40022;outline:1.5px solid var(--yellow);color:var(--yellow)}
-@media(max-width:420px){.hours-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.hours-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.hours-card::before{animation:none}}
 .tl{padding-top:18px}
 .tl-now::after{top:-17px;padding:1px 5px;border-radius:5px;background:var(--ink);color:#111;font-size:12px;line-height:1.3}
