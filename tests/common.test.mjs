@@ -75,3 +75,14 @@ test('shared helpers: lei, niceName, dates', async () => {
   assert.equal(c.fmtDate('2026-12-17'), '17.12.2026');
   assert.equal(c.todayLocal(new Date('2026-12-17T22:30:00Z')), '2026-12-18');
 });
+
+test('the old address points to the same page on the new one; other addresses show nothing', async () => {
+  const c = await import('../assets/js/common.mjs');
+  assert.equal(
+    c.movedTo('https://igodig.github.io/compare/reparatii/status/?ticket=MAG-1#x'),
+    c.NEW_SITE + 'reparatii/status/?ticket=MAG-1#x'
+  );
+  assert.equal(c.movedTo('https://igodig.github.io/compare/?plan=1'), c.NEW_SITE + '?plan=1');
+  for (const other of [c.NEW_SITE + 'echipa/', 'http://localhost:8123/echipa/', 'https://igodig.github.io/altceva/'])
+    assert.equal(c.movedTo(other), '');
+});

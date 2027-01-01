@@ -1,5 +1,5 @@
-import { passwordLogin } from '../assets/js/login.mjs?v=576cb5802d';
-import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=d48631614f';
+import { passwordLogin } from '../assets/js/login.mjs?v=63be4ec859';
+import { API, apiRequest, esc, teamUser, addDays } from '../assets/js/common.mjs?v=63def4e7cb';
 // Vânzări MAGNET — standalone sales app (tab "Azi" with live mode).
 // Data comes from the magnet-sales-api Worker:
 //   ?from=&to=            live from CloudShop (also saves new receipts to D1)
@@ -429,7 +429,7 @@ async function mountSales(view) {
   view.replaceChildren(salesHost);
   if (!salesViews) {
     salesHost.innerHTML = '<p class="muted">Se încarcă dashboardul…</p>';
-    const views = await import('../src/team-views.mjs?v=206b5c34ea');
+    const views = await import('../src/team-views.mjs?v=8a9f6ea5b4');
     await views.styles;
     salesViews = views.install({
       main: salesHost,

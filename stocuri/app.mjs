@@ -1,7 +1,7 @@
 // Stocuri & aprovizionare: what to buy for MAGNET 1 and MAGNET 2, what to move between them, and the supplier order.
 // All calculations come from the Worker (worker/stock.js); this page shows them and keeps the manual changes.
-import { esc, secret, apiRequest, ask, notify, fmtDate, lei, showError } from '../assets/js/common.mjs?v=d48631614f';
-import { passwordLogin } from '../assets/js/login.mjs?v=576cb5802d';
+import { esc, secret, apiRequest, ask, notify, fmtDate, lei, showError } from '../assets/js/common.mjs?v=63def4e7cb';
+import { passwordLogin } from '../assets/js/login.mjs?v=63be4ec859';
 import { orderXlsx } from './xlsx.mjs?v=49033b39dd';
 
 const $ = (s, root = document) => root.querySelector(s);

@@ -317,7 +317,7 @@ export async function sendZSummary(env) {
 
 // 21:00 reminder: if a store has no Z report for today, tell the Telegram chats once a day.
 // The day already handled is kept in app_settings "z_reminder_date".
-export const Z_PAGE = 'https://igodig.github.io/compare/rapoarte-z/';
+export const Z_PAGE = 'https://magnet-compare.igdigori.workers.dev/rapoarte-z/';
 export async function zMissingStores(env, today) {
   await ensureZTables(env.DB);
   const ids = await zStoreIds(env.DB);

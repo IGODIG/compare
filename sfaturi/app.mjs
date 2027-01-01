@@ -9,8 +9,8 @@ import {
   fmtDate,
   addDays,
   showError,
-} from '../assets/js/common.mjs?v=d48631614f';
-import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=576cb5802d';
+} from '../assets/js/common.mjs?v=63def4e7cb';
+import { pinLogin, passwordLogin } from '../assets/js/login.mjs?v=63be4ec859';
 
 const $ = (s, root = document) => root.querySelector(s);
 const view = $('#view');

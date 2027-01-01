@@ -236,3 +236,38 @@ export function notify(text, { error = false } = {}) {
   clearTimeout(notify.timer);
   notify.timer = setTimeout(() => box.classList.remove('on'), error ? 5000 : 3000);
 }
+
+// The site moved to Cloudflare. On the old address a small card offers the same page there
+// (same path, question and anchor). "×" hides it until the browser is closed.
+const OLD_SITE = /^https:\/\/igodig\.github\.io\/compare\//;
+export const NEW_SITE = 'https://magnet-compare.igdigori.workers.dev/';
+export const movedTo = (href) => (OLD_SITE.test(href) ? href.replace(OLD_SITE, NEW_SITE) : '');
+function movedCard() {
+  const hidden = () => {
+    try {
+      return sessionStorage.getItem('moved-hidden');
+    } catch (_) {
+      return null;
+    }
+  };
+  if (!movedTo(location.href) || hidden()) return;
+  const card = document.createElement('aside');
+  card.className = 'mg-moved';
+  card.setAttribute('aria-label', 'Adresă nouă');
+  card.innerHTML =
+    '<span><b>Ne-am mutat</b><small>Salvează adresa nouă.</small></span><a>Deschide</a><button type="button" aria-label="Închide mesajul">×</button>';
+  const link = card.querySelector('a');
+  link.href = movedTo(location.href);
+  // The page can change its address without reloading, so the link is read again at the click.
+  link.addEventListener('click', () => (link.href = movedTo(location.href)));
+  card.querySelector('button').addEventListener('click', () => {
+    card.remove();
+    try {
+      sessionStorage.setItem('moved-hidden', '1');
+    } catch (_) {
+      /* storage blocked */
+    }
+  });
+  document.body.append(card);
+}
+if (typeof document !== 'undefined' && document.body) movedCard();

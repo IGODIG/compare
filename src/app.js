@@ -1,4 +1,4 @@
-import '../assets/js/common.mjs?v=d48631614f';
+import '../assets/js/common.mjs?v=63def4e7cb';
 import {
   brandRank,
   modelDistance,
@@ -1520,7 +1520,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
   let TV = null;
   const loadTeamViews = async () => {
     if (TV) return TV;
-    const views = await import('./team-views.mjs?v=206b5c34ea');
+    const views = await import('./team-views.mjs?v=8a9f6ea5b4');
     await views.styles;
     return (TV ??= views.install({ main, esc, currentSection: () => section, dashboardRestoreScroll: () => {} }));
   };
