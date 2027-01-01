@@ -660,8 +660,10 @@ export async function handleRepairs(request, url, env) {
       const where = [];
       const binds = [];
       if (query) {
-        where.push('(ticket_code LIKE ? OR imei LIKE ? OR model LIKE ? OR client_phone LIKE ?)');
-        binds.push('%' + query + '%', '%' + query + '%', '%' + query + '%', '%' + query + '%');
+        where.push(
+          '(ticket_code LIKE ? OR imei LIKE ? OR model LIKE ? OR brand LIKE ? OR client_phone LIKE ? OR client_name LIKE ?)'
+        );
+        binds.push(...Array(6).fill('%' + query + '%'));
       }
       if (status && REPAIR_STATUSES.includes(status)) {
         where.push('status = ?');

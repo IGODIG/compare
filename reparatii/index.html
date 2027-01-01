@@ -7,7 +7,7 @@
 <meta name="description" content="Preluare și urmărire reparații MAGNET.">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/css/base.css?v=7ff61a5354">
-<link rel="stylesheet" href="./styles.css?v=3840775fe4">
+<link rel="stylesheet" href="./styles.css?v=097a79cc00">
 <link rel="stylesheet" href="../assets/css/team.css?v=1f20eef79a">
 <link rel="stylesheet" href="../assets/css/store-hours.css?v=965dfbfc71">
 <link rel="stylesheet" href="../assets/css/pin.css?v=d88a2c3d19">
@@ -26,9 +26,8 @@
   
   <section class="repair-workspace" id="repair-workspace">
     <div class="tabbar" id="repair-tabs" role="tablist" hidden aria-label="Reparații">
-      <a class="tab active" data-tab="add" href="#panel-add" role="tab" aria-selected="true">Adaugă dispozitiv</a><a class="tab" data-tab="devices" href="#panel-devices" role="tab" aria-selected="false">Dispozitive</a>
-      <a class="tab" data-tab="status" href="#panel-status" role="tab" aria-selected="false">Verifică statut</a>
-      <a class="tab" data-tab="guide" href="#panel-guide" role="tab" aria-selected="false">Ghid reparații</a>
+      <a class="tab active" data-tab="add" href="#panel-add" role="tab" aria-selected="true">Adaugă</a><a class="tab" data-tab="devices" href="#panel-devices" role="tab" aria-selected="false">Dispozitive</a>
+      <a class="tab" data-tab="guide" href="#panel-guide" role="tab" aria-selected="false">Ghid</a>
     </div>
 
     <div id="auth-card" data-only-tab="add" hidden></div>
@@ -62,21 +61,12 @@
     </section>
 
     <section class="panel" id="panel-devices" data-panel="devices" data-requires-auth hidden>
-      <div class="surface status-card">
-        <div class="section-intro"><p class="kicker">DISPOZITIVE LĂSATE</p><h2>Lista dispozitivelor.</h2><p>Toate dispozitivele preluate în reparație, cu statusul și datele principale.</p></div>
-        <div class="filters"><button class="secondary" id="devices-refresh-button" type="button">Actualizează lista</button></div>
-        <div id="device-list" class="ticket-list"></div>
+      <div class="rp-tools">
+        <div class="rp-days" id="ticket-days" role="group" aria-label="După data preluării"></div>
+        <div class="rp-find"><input id="search-query" type="search" placeholder="Caută client, ticket" aria-label="Caută ticket, client, telefon, model sau IMEI"><select id="status-filter" aria-label="Status"><option value="">Orice status</option></select></div>
       </div>
-    </section>
-
-    <section class="panel" id="panel-status" data-panel="status" data-requires-auth hidden>
-      <div class="surface status-card">
-        <div class="section-intro"><p class="kicker">URMĂREȘTE REPARAȚIA</p><h2>Verifică statutul.</h2><p>Caută după cod ticket, IMEI, model sau numărul de telefon al clientului.</p></div>
-        <div class="searchline"><input id="search-query" placeholder="MAG-2026-0001, IMEI, model sau telefon"><button class="primary" id="search-button" type="button">Caută →</button></div>
-        <div class="filters"><select id="status-filter"><option value="">Toate statutele</option></select><button class="secondary" id="refresh-button" type="button">Actualizează</button></div>
-        <div id="ticket-list" class="ticket-list"></div>
-        <div id="ticket-detail" class="ticket-detail" hidden></div>
-      </div>
+      <div id="ticket-list" class="rp-list"></div>
+      <div id="ticket-detail" class="ticket-detail" hidden></div>
     </section>
 
     <section class="panel" id="panel-guide" data-panel="guide" data-requires-auth hidden>
@@ -90,6 +80,6 @@
   </section>
 </main>
 <footer class="site-footer"><span>GADGET POINT SRL</span><span aria-hidden="true">·</span><span>© 2026</span><span aria-hidden="true">·</span><a href="../">COMPARE</a></footer>
-<script type="module" src="./app.mjs?v=b87ab18127"></script>
+<script type="module" src="./app.mjs?v=48a2621e30"></script>
 </body>
 </html>

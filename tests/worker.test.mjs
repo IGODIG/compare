@@ -188,6 +188,17 @@ test('the repairs list says who is logged in', async () => {
   assert.equal(data.me.name, 'MASHA');
 });
 
+test('repairs are found by client name, brand and ticket; a miss and a wrong PIN give nothing', async () => {
+  const { call } = await makeEnv();
+  await post(call, { action: 'create', ...ticket, clientName: 'Ion Popescu', brand: 'Samsung' });
+  const find = async (q, pin = '1234') => {
+    const r = await call({ action: 'repairs', q }, { headers: { 'X-Staff-Pin': pin } });
+    return (await r.json()).tickets?.length;
+  };
+  assert.deepEqual([await find('popescu'), await find('samsung'), await find('MAG-'), await find('zzz')], [1, 1, 1, 0]);
+  assert.equal(await find('popescu', '0000'), undefined);
+});
+
 test('customers find their repair by ticket and phone in any format', async () => {
   const { call } = await makeEnv();
   const created = (await (await post(call, { action: 'create', ...ticket, clientPhone: '069 123 456' })).json()).ticket;

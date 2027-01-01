@@ -1,4 +1,16 @@
-import { API, apiRequest, esc, notify, teamUser, lei, niceName, showError } from '../assets/js/common.mjs?v=6e6dd73951';
+import {
+  API,
+  addDays,
+  apiRequest,
+  ask,
+  esc,
+  notify,
+  todayLocal,
+  teamUser,
+  lei,
+  niceName,
+  showError,
+} from '../assets/js/common.mjs?v=6e6dd73951';
 import { storeHours } from '../assets/js/store-hours.mjs?v=cacca2e730';
 import { pinLogin } from '../assets/js/login.mjs?v=5573031c3e';
 const KEY_STORAGE = 'magnet-dashboard-key';
@@ -14,6 +26,8 @@ const state = {
   pin: sessionStorage.getItem(PIN_STORAGE) || localStorage.getItem(PIN_STORAGE) || '',
   editingId: '',
   tickets: [],
+  days: 'all',
+  asked: 0,
   selected: null,
   checking: false,
 };
@@ -105,6 +119,7 @@ const api = async (params, options = {}) => {
   }
 };
 const switchTab = (name) => {
+  if (name === 'status') name = 'devices'; // the old second list, still in saved links
   const next = tabButtons.some((button) => button.dataset.tab === name) ? name : 'add';
   sessionStorage.setItem(TAB_STORAGE, next);
   tabButtons.forEach((button) => {
@@ -119,9 +134,9 @@ const switchTab = (name) => {
   });
   if (authCard) authCard.hidden = next !== 'add' || Boolean(state.pin);
   if (repairTabs) repairTabs.hidden = !Boolean(state.pin);
-  if (next === 'status' || next === 'devices') loadTickets();
+  if (next === 'devices') loadTickets();
 };
-// Tabs get their own address (#devices, #status…), so the browser Back button returns to the previous tab.
+// Tabs get their own address (#devices, #guide…), so the browser Back button returns to the previous tab.
 const goTab = (name) => {
   const before = sessionStorage.getItem(TAB_STORAGE) || 'add';
   switchTab(name);
@@ -195,8 +210,8 @@ form.addEventListener('submit', async (event) => {
     state.selected = ticket;
     resetForm();
     renderDetail(ticket);
-    switchTab('status');
-    await loadTickets();
+    state.days = 'all';
+    switchTab('devices');
   } catch (error) {
     document.querySelector('#form-message').textContent = error.message;
   }
@@ -257,17 +272,21 @@ const loadTickets = async () => {
     showAuth();
     return;
   }
+  const asked = ++state.asked;
   try {
     const data = await api({
       action: 'repairs',
       q: document.querySelector('#search-query').value.trim(),
       status: statusFilter.value,
     });
+    if (asked !== state.asked) return;
     state.tickets = data.tickets || [];
     state.sms = !!data.sms;
     showGreeting(data.me, state.tickets.length);
     if (!statusFilter.options.length || statusFilter.options.length === 1) {
-      (data.statuses || []).forEach((status) => statusFilter.add(new Option(status, status)));
+      (data.statuses || []).forEach((status) =>
+        statusFilter.add(new Option(status.replace('În așteptarea aprobării', 'Așteaptă aprobare'), status))
+      );
     }
     renderList();
   } catch (error) {
@@ -277,143 +296,163 @@ const loadTickets = async () => {
 };
 const markSelected = () => {
   const active = state.editingId || state.selected?.id || '';
-  document.querySelectorAll('.ticket-row[data-ticket-id]').forEach((row) => {
+  ticketList.querySelectorAll('.rp-row').forEach((row) => {
     const on = row.dataset.ticketId === active;
     row.classList.toggle('is-selected', on);
     row.classList.toggle('is-editing', on && row.dataset.ticketId === state.editingId);
-    row.setAttribute('aria-pressed', String(on));
   });
 };
-// The open ticket sits right under its row, in the tab on the screen (Dispozitive or Verifică statut).
+// ---------- the list: tabs by the day the phone was received, search, status ----------
 const ticketDetail = document.querySelector('#ticket-detail');
+const ticketList = document.querySelector('#ticket-list');
+const DAYS = [
+  ['today', 'Azi', 0],
+  ['week', '7 zile', 6],
+  ['month', '30 zile', 29],
+  ['all', 'Toate', null],
+];
+// Status → [colour, closed]. Closed repairs no longer count days.
+const STATUS = {
+  Primit: ['#c9ccd2'],
+  'În diagnosticare': ['#a5b4fc'],
+  'În așteptarea aprobării': ['#fbbf24'],
+  'În reparație': ['#22e6df'],
+  Gata: ['#34d399'],
+  Predat: ['#ffd400', true],
+  Anulat: ['#f87171', true],
+  Arhivat: ['#f87171', true],
+};
+const statusPill = (status) =>
+  `<span class="status-pill" style="--c:${STATUS[status]?.[0] || '#c9ccd2'}">${esc(status)}</span>`;
+const received = (ticket) => todayLocal(new Date(ticket.createdAt));
+const shortDay = (iso) =>
+  new Intl.DateTimeFormat('ro-MD', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(iso + 'T12:00:00Z')
+  );
+const ageText = (ticket) => {
+  if (STATUS[ticket.status]?.[1]) return '';
+  const n = Math.round((Date.parse(todayLocal()) - Date.parse(received(ticket))) / 86400000);
+  return n <= 0 ? ' · azi' : n === 1 ? ' · de ieri' : ` · de ${n}${n % 100 === 0 || n % 100 > 19 ? ' de' : ''} zile`;
+};
+const inPeriod = (ticket, back) => back === null || received(ticket) >= addDays(todayLocal(), -back);
 const placeDetail = () => {
-  const row = [...document.querySelectorAll('.panel.active .ticket-row[data-ticket-id]')].find(
+  const row = [...ticketList.querySelectorAll('[data-ticket-id]')].find(
     (item) => item.dataset.ticketId === state.selected?.id
   );
   ticketDetail.hidden = !row;
-  if (row) row.after(ticketDetail);
-  document.querySelectorAll('.ticket-row[data-ticket-id]').forEach((item) => {
-    item.setAttribute('aria-expanded', String(item === row));
+  if (row) row.append(ticketDetail);
+  ticketList.querySelectorAll('[data-do=open]').forEach((button) => {
+    const open = button.closest('[data-ticket-id]') === row;
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Închide' : 'Detalii';
   });
 };
 const renderList = () => {
-  ticketDetail.remove(); // the lists are rewritten below; the open ticket is put back afterwards
-  const lists = [document.querySelector('#ticket-list'), document.querySelector('#device-list')].filter(Boolean);
-  if (!state.tickets.length) {
-    lists.forEach(
-      (list) => (list.innerHTML = '<div class="soft-note">Nu există dispozitive pentru criteriul ales.</div>')
-    );
-    return;
-  }
-  const markup =
-    '<div class="ticket-table" role="table"><div class="ticket-table-head" role="row"><span>Nr. ticket</span><span>Nume client</span><span>Telefon</span><span>Problema</span><span>Model telefon</span><span>Status</span><span></span></div>' +
-    state.tickets
-      .map(
-        (ticket) =>
-          '<div class="ticket-row" role="button" tabindex="0" data-ticket-id="' +
-          esc(ticket.id) +
-          '"><span class="ticket-cell ticket-code" data-label="Nr. ticket"><strong>' +
-          esc(ticket.ticketCode) +
-          '</strong></span><span class="ticket-cell" data-label="Nume client">' +
-          esc(ticket.clientName) +
-          '</span><span class="ticket-cell ticket-phone" data-label="Telefon">' +
-          esc(ticket.clientPhone) +
-          '</span><span class="ticket-cell ticket-issue" data-label="Problema">' +
-          esc(ticket.issue) +
-          '</span><span class="ticket-cell" data-label="Model telefon">' +
-          esc(ticket.brand + ' ' + ticket.model) +
-          '</span><span class="ticket-cell ticket-status" data-label="Status"><span class="status-pill">' +
-          esc(ticket.status) +
-          '</span></span><span class="ticket-cell ticket-sms"><button type="button" class="row-sms" data-sms-id="' +
-          esc(ticket.id) +
-          '" aria-label="Trimite SMS lui ' +
-          esc(ticket.clientName) +
-          '">SMS</button></span></div>'
-      )
-      .join('') +
-    '</div>';
-  lists.forEach((list) => {
-    list.innerHTML = markup;
-    list.querySelectorAll('[data-sms-id]').forEach((button) =>
-      button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        const ticket = state.tickets.find((item) => item.id === button.dataset.smsId);
-        if (ticket) shareTicket(ticket, 'sms');
-      })
-    );
-    list.querySelectorAll('[data-ticket-id]').forEach((button) =>
-      button.addEventListener('keydown', (event) => {
-        if (event.target === button && (event.key === 'Enter' || event.key === ' ')) {
-          event.preventDefault();
-          button.click();
-        }
-      })
-    );
-    list.querySelectorAll('[data-ticket-id]').forEach((button) =>
-      button.addEventListener('click', () => {
-        const ticket = state.tickets.find((item) => item.id === button.dataset.ticketId);
-        if (!ticket) return;
-        if (state.selected?.id === ticket.id && !ticketDetail.hidden) {
-          state.selected = null;
-          placeDetail();
-          markSelected();
-          return;
-        }
-        state.selected = ticket;
-        renderDetail(ticket);
-        markSelected();
-      })
-    );
-  });
-  if (state.selected && !state.tickets.some((item) => item.id === state.selected.id)) {
+  ticketDetail.remove(); // the list is rewritten below; the open ticket is put back afterwards
+  document.querySelector('#ticket-days').innerHTML = DAYS.map(
+    ([key, name, back]) =>
+      `<button type="button" data-days="${key}" aria-pressed="${key === state.days}">${name} <i>${state.tickets.filter((t) => inPeriod(t, back)).length}</i></button>`
+  ).join('');
+  const back = DAYS.find(([key]) => key === state.days)[2];
+  const shown = state.tickets
+    .filter((t) => inPeriod(t, back))
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  ticketList.innerHTML = shown.length
+    ? shown
+        .map(
+          (t) => `<article class="rp-row" data-ticket-id="${esc(t.id)}">
+  <div class="rp-code"><b>${esc(t.ticketCode)}</b><small>${esc(shortDay(received(t)) + ageText(t))}</small></div>
+  <div class="rp-device"><b>${esc(t.brand + ' ' + t.model)}</b><small>${esc(t.issue)}</small></div>
+  <div class="rp-client"><b>${esc(t.clientName)}</b><small>${esc(t.clientPhone)}</small></div>
+  ${statusPill(t.status)}
+  <div class="rp-acts"><button type="button" class="main" data-do="status">Schimbă status</button><button type="button" data-do="sms">SMS</button><button type="button" data-do="open">Detalii</button></div>
+</article>`
+        )
+        .join('')
+    : `<p class="rp-empty">${state.tickets.length ? 'Niciun dispozitiv preluat în această perioadă.' : 'Niciun dispozitiv găsit.'}</p>`;
+  if (state.selected && !shown.some((item) => item.id === state.selected.id)) {
     state.selected = null;
     ticketDetail.innerHTML = '';
   }
   placeDetail();
   markSelected();
 };
+ticketList.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-do]');
+  const ticket = state.tickets.find((t) => t.id === button?.closest('[data-ticket-id]').dataset.ticketId);
+  if (!ticket) return;
+  if (button.dataset.do === 'status') return openStatusDialog(ticket);
+  if (button.dataset.do === 'sms') return shareTicket(ticket, 'sms');
+  const close = state.selected?.id === ticket.id && !ticketDetail.hidden;
+  state.selected = close ? null : ticket;
+  if (close) placeDetail();
+  else renderDetail(ticket);
+  markSelected();
+});
+document.querySelector('#ticket-days').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-days]');
+  if (!button) return;
+  state.days = button.dataset.days;
+  renderList();
+  document.querySelector(`[data-days=${state.days}]`).focus();
+});
 const renderDetail = (ticket) => {
   const detail = ticketDetail;
   detail.innerHTML = `
-<div class="detail-head"><div><p class="kicker">TICKET</p><h3>${esc(ticket.ticketCode)}</h3><p class="form-message">Creat ${esc(fmtDate(ticket.createdAt))} · actualizat ${esc(fmtDate(ticket.updatedAt))}</p></div><span class="status-pill">${esc(ticket.status)}</span></div>
-<div class="detail-actions"><label>Schimbă statutul<select id="detail-status">${stateStatusOptions(ticket.status)}</select></label><button class="primary" id="detail-edit" type="button">Editează</button></div>
+<div class="detail-head"><div><p class="kicker">TICKET</p><h3>${esc(ticket.ticketCode)}</h3><p class="form-message">Creat ${esc(fmtDate(ticket.createdAt))} · actualizat ${esc(fmtDate(ticket.updatedAt))}</p></div></div>
+<div class="detail-actions"><button class="primary" id="detail-status" type="button">Schimbă status</button><button class="secondary" id="detail-edit" type="button">Editează</button></div>
 <div class="detail-grid"><div class="detail-cell"><small>Client</small><b>${esc(ticket.clientName)}</b></div><div class="detail-cell"><small>Telefon</small><b>${esc(ticket.clientPhone)}</b></div><div class="detail-cell"><small>Dispozitiv</small><b>${esc(ticket.brand + ' ' + ticket.model)}</b></div><div class="detail-cell"><small>IMEI</small><b>${esc(ticket.imei)}</b></div><div class="detail-cell"><small>Problemă</small><b>${esc(ticket.issue)}</b></div><div class="detail-cell"><small>Preț aproximativ</small><b>${esc(lei(ticket.priceEstimate))}</b></div></div>
 <div class="share-actions"><button data-share="copy">Copiază</button><button data-share="whatsapp">WhatsApp</button><button data-share="viber">Viber</button><button data-share="sms">SMS clientului</button><button data-share="print">Imprimă / PDF</button></div>
 <details class="audit"><summary>Vezi istoricul acțiunilor</summary><div class="audit-list" id="audit-list">Se încarcă…</div></details>`;
   detail.querySelector('#detail-edit').addEventListener('click', () => fillForm(ticket));
-  detail
-    .querySelector('#detail-status')
-    .addEventListener('change', (event) => changeStatus(ticket, event.target.value));
+  detail.querySelector('#detail-status').addEventListener('click', () => openStatusDialog(ticket));
   detail
     .querySelectorAll('[data-share]')
     .forEach((button) => button.addEventListener('click', () => shareTicket(ticket, button.dataset.share)));
   placeDetail();
   loadAudit(ticket.id);
 };
-const stateStatusOptions = (current) =>
-  ['Primit', 'În diagnosticare', 'În așteptarea aprobării', 'În reparație', 'Gata', 'Predat', 'Anulat', 'Arhivat']
-    .map(
-      (status) =>
-        '<option value="' +
-        esc(status) +
-        '"' +
-        (status === current ? ' selected' : '') +
-        '>' +
-        esc(status) +
-        '</option>'
+// Every status is one tap away; the three that close a repair are confirmed first.
+const CLOSING = {
+  Predat: ['Telefonul a fost predat clientului?', 'Codul de deblocare se șterge din ticket.'],
+  Anulat: ['Anulezi reparația?', 'Codul de deblocare se șterge din ticket.'],
+  Arhivat: ['Arhivezi ticketul?', 'Codul de deblocare se șterge din ticket.'],
+};
+const openStatusDialog = (ticket) => {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'mg-dialog rp-status';
+  dialog.setAttribute('aria-labelledby', 'rp-status-h');
+  const option = (status) =>
+    `<button type="submit" value="${esc(status)}" style="--c:${STATUS[status][0]}"${status === ticket.status ? ' class="now" disabled' : ''}>${esc(status)}</button>`;
+  const all = Object.keys(STATUS);
+  dialog.innerHTML = `<form method="dialog"><h2 id="rp-status-h">Schimbă status</h2><p>${esc([ticket.ticketCode, ticket.brand + ' ' + ticket.model, ticket.clientName].join(' · '))}</p>
+    ${all.slice(0, 6).map(option).join('')}<div>${all.slice(6).map(option).join('')}</div><button type="submit" value="" class="cancel">Renunță</button></form>`;
+  document.body.append(dialog);
+  dialog.addEventListener('click', (event) => event.target === dialog && dialog.close(''));
+  dialog.addEventListener('close', async () => {
+    const status = dialog.returnValue;
+    dialog.remove();
+    if (!STATUS[status]) return;
+    const close = CLOSING[status];
+    if (
+      close &&
+      !(await ask({ title: close[0], text: close[1], ok: 'Da, ' + status.toLowerCase(), danger: status !== 'Predat' }))
     )
-    .join('');
+      return;
+    changeStatus(ticket, status);
+  });
+  dialog.showModal();
+};
 const changeStatus = async (ticket, status) => {
   try {
     const data = await api({ action: 'repairs' }, { body: { action: 'status', id: ticket.id, status } });
-    state.selected = data.ticket;
-    renderDetail(data.ticket);
+    if (state.selected?.id === ticket.id) {
+      state.selected = data.ticket;
+      renderDetail(data.ticket);
+    }
+    notify('Status salvat: ' + data.ticket.status);
     await loadTickets();
-    notify('Statut salvat: ' + data.ticket.status);
   } catch (error) {
-    // The list must not keep showing a status that was not saved.
-    const select = ticketDetail.querySelector('#detail-status');
-    if (select) select.value = ticket.status;
     notify(error.message, { error: true });
   }
 };
@@ -676,15 +715,15 @@ const shareTicket = async (ticket, type) => {
   }
   if (type === 'print') printTicket(ticket);
 };
-document.querySelector('#search-button').addEventListener('click', loadTickets);
-document.querySelector('#refresh-button').addEventListener('click', loadTickets);
-document.querySelector('#devices-refresh-button')?.addEventListener('click', loadTickets);
-document.querySelector('#search-query').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') loadTickets();
+// Search while typing; an older answer never replaces a newer one (see loadTickets).
+let searchTimer = 0;
+document.querySelector('#search-query').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => loadTickets().catch(() => {}), 350);
 });
-statusFilter.addEventListener('change', loadTickets);
+statusFilter.addEventListener('change', () => loadTickets().catch(() => {}));
 const publicQuery = new URLSearchParams(location.search);
-if (publicQuery.get('public') === '1') switchTab('status');
+if (publicQuery.get('public') === '1') switchTab('devices');
 if (/^#(add|devices|status|guide)$/.test(location.hash)) sessionStorage.setItem(TAB_STORAGE, location.hash.slice(1));
 if (state.pin) openWorkspace();
 else showAuth();

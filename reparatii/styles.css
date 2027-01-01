@@ -7,7 +7,6 @@ body{display:flex;min-height:100vh;flex-direction:column;margin:0;background:var
 .site-footer span[aria-hidden=true]{color:var(--warn)}
 main{width:min(calc(100% - 40px),1180px);padding:26px 0 56px;max-width:none;margin:0 auto}
 .steps{padding-left:22px;line-height:1.55}
-.detail-actions{margin:-2px 0 10px}
 :root{--repair-bg:var(--mg-bg);--repair-card:var(--mg-panel);--repair-card2:var(--mg-panel-2);--repair-ink:var(--mg-ink);--repair-mut:var(--mg-muted);--repair-line:var(--mg-line);--repair-yellow:var(--mg-yellow);--repair-dark:var(--mg-bg);--repair-green:#122a1d;--repair-blue:#17243b;--repair-red:#321a1c;--repair-shadow:0 1px 2px rgba(16,17,20,.05),0 12px 30px rgba(16,17,20,.07)}
 html:has(body.repair-page){background:var(--repair-bg)}
 body.repair-page{background:var(--repair-bg);color:var(--repair-ink);font-family:Manrope,system-ui,sans-serif}
@@ -53,16 +52,6 @@ body.repair-page{background:var(--repair-bg);color:var(--repair-ink);font-family
 .remember{display:flex;grid-template-columns:auto 1fr;align-items:center;font-weight:600}
 .remember input{width:auto}
 .form-error{color:#b42318;min-height:18px;margin:0}
-.searchline{margin-top:4px}
-.searchline input{flex:1;min-width:240px}
-.filters{margin-top:12px}
-.filters select{width:auto;min-width:220px}
-.ticket-list{display:grid;gap:10px;margin-top:20px}
-.ticket-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border:1px solid var(--repair-line);background:var(--repair-card2);border-radius:18px;padding:16px;cursor:pointer}
-.ticket-row:hover{border-color:var(--repair-yellow)}
-.ticket-row strong{display:block;font-size:16px}
-.ticket-row small{font-size:12px;display:block;color:var(--repair-mut);margin-top:4px}
-.status-pill{border-radius:999px;padding:7px 10px;background:var(--repair-green);font-size:12px;font-weight:800;white-space:nowrap}
 .ticket-detail{margin-top:18px;padding-top:20px;border-top:1px solid var(--repair-line)}
 .detail-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .detail-head h3{margin:0;font-size:28px;letter-spacing:-.05em}
@@ -99,40 +88,12 @@ html,body{max-width:100%;overflow-x:hidden}
 .auth-card .kicker{color:var(--repair-yellow);margin:0 0 10px}
 .auth-card h2{margin:0 0 16px;font-size:24px;line-height:1.2;letter-spacing:-.035em}
 .repair-page [hidden]{display:none}
-/* Device list columns */
-.ticket-table{display:grid;gap:8px;margin-top:20px;min-width:0}
-.ticket-table-head,.ticket-row{display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(110px,1fr) minmax(115px,.9fr) minmax(160px,1.4fr) minmax(130px,1.1fr) 120px 64px;gap:14px;align-items:center}
-.ticket-table-head{padding:0 16px;color:var(--repair-mut);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-.ticket-row{width:100%;text-align:left}
-.ticket-cell{min-width:0;font-size:13px}
-.ticket-code strong{font-size:15px}
-.ticket-issue{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ticket-status{justify-self:end}
-.ticket-status .status-pill{display:inline-block}
-@media (max-width:760px){.ticket-table-head{display:none}.ticket-row{grid-template-columns:1fr 1fr;gap:12px 16px}.ticket-cell{display:block}.ticket-cell::before{content:attr(data-label);display:block;margin-bottom:3px;color:var(--repair-mut);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.ticket-issue{grid-column:1/-1;white-space:normal;overflow:visible;text-overflow:clip}.ticket-status{justify-self:start}}
 /* Shared Salary PIN states */
 @keyframes repairPopIn{from{transform:scale(.6);opacity:.3}to{transform:none;opacity:1}}
 @keyframes repairBlink{50%{opacity:0}}
-/* Ticket detail actions alignment */
-.detail-actions{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:20px}
-.detail-actions label{display:grid;gap:6px;color:var(--repair-ink);font-size:13px;font-weight:800}
-.detail-actions select{min-width:230px;border:1px solid var(--repair-line);color:var(--repair-ink);font:inherit;font-size:13px}
-.detail-actions .primary{min-height:45px}
 .ticket-detail .share-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .ticket-detail .share-actions button{min-height:43px;white-space:nowrap}
 @media (max-width:620px){.detail-actions{display:grid;grid-template-columns:1fr}.detail-actions label,.detail-actions select,.detail-actions .primary{width:100%}.ticket-detail .share-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ticket-detail .share-actions button{width:100%}}
-.detail-actions select{appearance:auto;-webkit-appearance:auto;border-radius:8px;background:var(--repair-card2);padding:10px 12px}
-/* Final status dropdown alignment */
-.repair-page .detail-actions{align-items:flex-end}
-.repair-page .detail-actions label{min-width:250px}
-.repair-page .detail-actions select{box-sizing:border-box;width:100%;min-height:45px;appearance:none;-webkit-appearance:none;border:1px solid var(--repair-line);border-radius:12px;background-color:var(--repair-card2);background-image:linear-gradient(45deg,transparent 50%,var(--repair-mut) 50%),linear-gradient(135deg,var(--repair-mut) 50%,transparent 50%);background-position:calc(100% - 17px) 19px,calc(100% - 12px) 19px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;color:var(--repair-ink);padding:10px 36px 10px 12px;font:inherit;font-size:13px;line-height:1.2;outline:none}
-.repair-page .detail-actions select:focus{border-color:var(--repair-yellow);box-shadow:0 0 0 3px #ffd40033}
-.repair-page .detail-actions .primary{height:45px}
-@media (max-width:620px){.repair-page .detail-actions label{min-width:0}}
-/* ticket opened or being edited */
-.ticket-row.is-selected{border-color:var(--repair-yellow);background:color-mix(in srgb,var(--repair-yellow) 12%,var(--repair-card2));box-shadow:inset 4px 0 0 var(--repair-yellow)}
-.ticket-row.is-selected .ticket-code strong{color:var(--repair-yellow)}
-.ticket-row.is-editing .ticket-code strong::after{content:" · se editează";font-size:12px;font-weight:700;color:var(--repair-mut)}
 /* Print / PDF: only the selected ticket */
 #print-sheet{display:none}
 @media print{body.printing-ticket>*:not(#print-sheet){display:none!important}body.printing-ticket{background:#fff!important;color:#111!important}@page{size:A4;margin:0}body.printing-ticket #print-sheet{display:block;font:13px Manrope,system-ui,sans-serif;color:#111;padding:14mm 14mm 12mm}#print-sheet .terms{margin-top:28px;border-top:1px solid #111;padding-top:10px;font-size:10.5px;line-height:1.45;color:#222}#print-sheet .terms h2{font-size:12px;margin:0 0 6px}#print-sheet .terms ol{margin:0;padding-left:16px}#print-sheet header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #111;padding-bottom:10px}#print-sheet header img{border-radius:8px}#print-sheet header b{display:block;font-size:16px}#print-sheet header small{color:#555}#print-sheet h1{font-size:26px;margin:18px 0 2px}#print-sheet .when{color:#555;margin:0 0 14px}#print-sheet table{width:100%;border-collapse:collapse}#print-sheet th,#print-sheet td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid #ddd}#print-sheet th{width:34%;color:#555;font-weight:700}#print-sheet .signs{display:flex;justify-content:space-between;gap:30px;margin-top:40px}#print-sheet .signs span{flex:1;border-top:1px solid #111;padding-top:6px;color:#555;font-size:12px}}
@@ -152,13 +113,6 @@ html,body{max-width:100%;overflow-x:hidden}
 .sms-actions button{min-height:44px;padding:0 16px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer}
 .sms-reset,.sms-cancel{border:1px solid var(--repair-line);background:transparent;color:inherit}
 @media (max-width:520px){.sms-actions span{display:none}.sms-actions .primary{flex:1 1 100%;order:-1}}
-.ticket-phone a{color:inherit;text-decoration:none;white-space:nowrap}
-.ticket-phone a:hover{color:var(--repair-yellow)}
-.row-sms{min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--repair-yellow);background:transparent;color:var(--repair-yellow);font:inherit;font-weight:800;font-size:13px;cursor:pointer}
-.row-sms:hover,.row-sms:focus-visible{background:var(--repair-yellow);color:#111;outline:none}
-.ticket-row:focus-visible{outline:2px solid var(--repair-yellow);outline-offset:2px}
-@media (max-width:760px){.ticket-sms{grid-column:1/-1}.row-sms{width:100%;min-height:40px}}
-.ticket-row .ticket-status{justify-self:start;text-align:left}
 /* Guide: 4 big sections that open and close */
 .guide-acc{display:grid;gap:12px}
 .guide-item{border-radius:22px;overflow:hidden;border:1px solid transparent}
@@ -181,5 +135,57 @@ html,body{max-width:100%;overflow-x:hidden}
 @media print{#print-sheet header{gap:10px;padding-bottom:8px}#print-sheet h2{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;margin:12px 0 5px;color:#111}#print-sheet .grid{display:grid;gap:6px;margin-top:6px}#print-sheet .g1{grid-template-columns:1fr}#print-sheet .g2{grid-template-columns:1fr 1fr}#print-sheet .g3{grid-template-columns:1.3fr 1fr 1fr}#print-sheet .f{border:1px solid #999;border-radius:6px;padding:5px 8px;min-height:34px;box-sizing:border-box}#print-sheet .f small{display:block;font-size:9px;color:#666;text-transform:uppercase;letter-spacing:.05em}#print-sheet .f b{display:block;font-size:13px;font-weight:700;min-height:16px;white-space:pre-wrap}#print-sheet .f.tall{min-height:52px}#print-sheet .signs{margin-top:26px}#print-sheet .signs i{font-style:normal;font-size:9.5px}#print-sheet .terms{margin-top:18px}#print-sheet .terms p{margin:6px 0 0;font-weight:700}#print-sheet footer{margin-top:14px;text-align:center;font-size:9.5px;color:#555;letter-spacing:.04em}}
 #sms-send{background:var(--repair-yellow,#ffd400);color:#111;border:0}
 #sms-send:disabled{opacity:.6}
-/* The open ticket, right under its row. */
-.ticket-table .ticket-detail{min-width:0;margin:0 0 10px;padding:6px 4px 20px;border-top:0;border-bottom:1px solid var(--repair-line)}
+/* ---------- Dispozitive ---------- */
+.tabbar{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,560px)}
+.tab{text-align:center}
+.rp-tools{display:grid;gap:8px;margin-bottom:10px}
+.rp-days{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid var(--mg-line);border-radius:14px;background:var(--mg-panel)}
+.rp-days button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 2px;border:0;border-radius:10px;background:none;color:var(--mg-muted);font:700 14px/1.2 Manrope,system-ui,sans-serif;cursor:pointer}
+.rp-days i{font-size:12px;font-style:normal}
+.rp-days [aria-pressed=true]{background:var(--mg-yellow);color:#111}
+.rp-find{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:8px}
+.rp-find input,.rp-find select{min-height:48px;width:100%;border:1px solid var(--mg-line);border-radius:12px;background-color:var(--mg-panel);color:var(--mg-ink);padding:0 12px;font:500 16px Manrope,system-ui,sans-serif}
+.rp-find select{padding-right:32px;font-size:14px;font-weight:700;text-overflow:ellipsis}
+.rp-find input::placeholder{color:var(--mg-muted);font-size:14px}
+.rp-list{display:grid;gap:8px}
+.rp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:start;padding:12px;border:1px solid var(--mg-line);border-radius:16px;background:var(--mg-panel)}
+.rp-row.is-selected{border-color:var(--mg-yellow)}
+.rp-row b{display:block;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.rp-row>div>small{display:block;color:var(--mg-muted);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.rp-row.is-editing .rp-code b::after{content:" · se editează";color:var(--mg-muted);font-size:12px}
+.rp-client{grid-area:2/2;max-width:44vw;text-align:right}
+.rp-device{grid-area:2/1}
+.status-pill{grid-area:1/2;justify-self:end;padding:5px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);font-size:13px;font-weight:700;white-space:nowrap}
+.rp-acts{grid-column:1/-1;display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:8px}
+.rp-acts button,.detail-actions button.primary,.detail-actions button.secondary{min-height:44px;padding:0 8px;border:1px solid var(--mg-line-2);border-radius:12px;background:var(--mg-panel-2);color:var(--mg-ink);font:700 14px/1.2 Manrope,system-ui,sans-serif;cursor:pointer}
+.rp-acts button.main,.detail-actions button.primary{border-color:var(--mg-yellow);background:var(--mg-yellow);color:#111}
+.rp-acts button:hover{border-color:var(--mg-yellow)}
+.rp-tools :focus-visible,.rp-row button:focus-visible,.rp-status button:focus-visible{outline:2px solid var(--mg-yellow);outline-offset:2px}
+.rp-empty{margin:0;padding:24px 14px;border:1px solid var(--mg-line);border-radius:16px;background:var(--mg-panel);color:var(--mg-muted);font-size:15px;text-align:center}
+.ticket-detail{grid-column:1/-1;margin:4px 0 0;padding-top:14px}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:12px 0}
+/* Status: a sheet at the bottom on the phone, a dialog on the computer */
+.rp-status form{gap:8px;padding:18px 16px}
+.rp-status form>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rp-status p{margin-bottom:4px;font-size:14px}
+.rp-status button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid var(--mg-line);border-radius:12px;background:var(--mg-panel-2);color:var(--mg-ink);font:700 15px/1.2 Manrope,system-ui,sans-serif;cursor:pointer}
+.rp-status button::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.rp-status button:hover{border-color:var(--c,var(--mg-line-2))}
+.rp-status button.now{border-color:var(--mg-yellow);cursor:default}
+.rp-status button.now::after{content:"acum";margin-left:auto;color:var(--mg-yellow);font-size:13px}
+.rp-status button.cancel{justify-content:center;background:none}
+.rp-status button.cancel::before{display:none}
+@media (max-width:620px){.rp-status{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0}.rp-status form{padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
+@media (max-width:350px){.rp-acts button{font-size:13px;padding:0 4px}.rp-days button{font-size:13px;gap:3px}}
+@media (min-width:1000px){
+  body.repair-page .repair-main{width:auto;max-width:none;margin:0 28px}
+  body.repair-page .team-top-row{max-width:none;padding-inline:28px}
+  body.repair-page .team-greet{width:auto;max-width:none;margin:14px 28px 0}
+  .rp-tools{grid-template-columns:440px minmax(0,1fr)}
+  .rp-find{grid-template-columns:minmax(0,1fr) 230px}
+  .rp-find input,.rp-find select{min-height:54px}
+  .rp-row{grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1.2fr) 200px auto;align-items:center;padding:10px 14px}
+  .rp-row>.rp-device,.rp-row>.rp-client,.rp-row>.status-pill,.rp-row>.rp-acts{grid-area:auto;max-width:none;text-align:left}
+  .rp-row>.status-pill{justify-self:start}
+  .rp-acts{grid-template-columns:150px 70px 90px}
+}
