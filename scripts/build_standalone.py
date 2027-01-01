@@ -39,7 +39,6 @@ def inline_local_images(value: object) -> object:
 def main() -> None:
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "assets" / "css" / "styles.css").read_text(encoding="utf-8")
-    css += "\n" + (ROOT / "assets" / "css" / "team-views.css").read_text(encoding="utf-8")
     app = (ROOT / "src" / "app.js").read_text(encoding="utf-8")
     matching = (ROOT / "src" / "matching.mjs").read_text(encoding="utf-8")
     search = (ROOT / "src" / "search.mjs").read_text(encoding="utf-8")
@@ -74,12 +73,14 @@ def main() -> None:
     app = "".join(f"const {local} = {name};\n" for name, local in aliases) + app
     core = "\n".join(re.sub(r"\bexport\s+(?=function\s|const\s)", "", module) for module in (common, matching, search, identity))
     app = core + "\n" + app
-    # Plan and the dashboard: a separate module on the site, inlined here (no imports from a file:// page).
-    views = (ROOT / "src" / "team-views.mjs").read_text(encoding="utf-8").replace("export function install", "function install", 1)
-    views = re.sub(r"export const styles\s*=\s*new Promise\(.*?\n\}\);\n", "const styles=Promise.resolve();\n", views, count=1, flags=re.S)
-    app, views_count = re.subn(r"await import\(\s*['\"]\./team-views\.mjs(?:\?v=[^'\"]*)?['\"]\s*\)", lambda _m: "(()=>{" + views + "\nreturn {install,styles}})()", app, count=1)
-    if views_count != 1:
-        raise SystemExit("Nu am putut încorpora team-views.mjs în aplicația autonomă.")
+    # Plan needs the server and the administrator's password, so the offline copy only says where it is.
+    offline = (
+        "({styles:Promise.resolve(),install:({main})=>{const show=()=>{main.textContent='Planul se deschide doar pe site.'};"
+        "return {homeRender:show,homeClick:show,homeStop(){},homeLoad(){},homeKey:()=>'',hasHomeData:()=>false}}})"
+    )
+    app, plan_count = re.subn(r"await import\(\s*['\"]\./plan\.mjs(?:\?v=[^'\"]*)?['\"]\s*\)", lambda _m: offline, app, count=1)
+    if plan_count != 1:
+        raise SystemExit("Nu am găsit încărcarea Planului în app.js.")
     magnet_logo = asset_data_uri("assets/magnet-logo.jpg")
     app = app.replace("./assets/magnet-logo.jpg", magnet_logo)
     brand_logos = {

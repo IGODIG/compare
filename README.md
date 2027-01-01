@@ -51,6 +51,7 @@ Detalii: [Regulile de compatibilitate](docs/COMPATIBILITY.md).
 ├── index.html                      # Punctul de intrare
 ├── src/
 │   ├── app.js                      # Interfața și logica aplicației
+│   ├── plan.mjs                    # Plan, numai pentru administrator
 │   ├── matching.mjs                # Reguli de potrivire, folosite și în teste
 │   ├── model-identity.mjs          # Linkuri și voturi cu ID-uri stabile
 │   └── search.mjs                  # Normalizarea și scorarea căutării

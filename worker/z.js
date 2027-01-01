@@ -97,6 +97,12 @@ export async function zHistoryRow(db, reportId, by, oldRow, newRow) {
 }
 
 // Consultant side (PIN).
+// The stores a person enters Z reports for (Setări → Consultanți). Nothing chosen = all stores.
+export const zStoresOf = (person) => {
+  const own = Object.entries(Z_STORES).filter(([k]) => person?.stores?.includes(k));
+  return own.length ? Object.fromEntries(own) : Z_STORES;
+};
+
 export async function handleZConsultant(request, url, env) {
   if (!env.DB) return json({ error: 'Baza D1 nu este conectată la Worker.' }, 503);
   await ensureZTables(env.DB);
@@ -112,12 +118,13 @@ export async function handleZConsultant(request, url, env) {
   const today = dateInZone(Date.now());
   const from = addDays(today, -2); // consultant: today and the 2 days before
   const ids = await zStoreIds(env.DB);
-  const store = url.searchParams.get('store') || '';
+  const allowed = zStoresOf(me);
   if (request.method === 'POST') {
     const b = await request.json().catch(() => ({}));
     const key = b.store in Z_STORES ? b.store : '';
     const storeId = ids[key];
     if (!storeId) return json({ error: 'Alege magazinul.' }, 400);
+    if (!allowed[key]) return json({ error: `Nu introduci rapoarte pentru ${Z_STORES[key]}.` }, 403);
     const number = zNumber(b.number);
     if (!number) return json({ error: 'Scrie numărul raportului Z (doar cifre).' }, 400);
     const amount = zAmount(b.amount);
@@ -152,7 +159,9 @@ export async function handleZConsultant(request, url, env) {
     await checkZMilestone(env).catch(() => {});
     return json({ ok: true, report: row });
   }
-  const key = store in Z_STORES ? store : '';
+  // Another store than hers is never answered: she gets her own.
+  const asked = url.searchParams.get('store') || '';
+  const key = asked && !Object.hasOwn(allowed, asked) ? Object.keys(allowed)[0] : asked;
   const reports = key
     ? await env.DB.prepare(
         `SELECT ${Z_COLS} FROM z_reports z LEFT JOIN stores s ON s.store_id = z.store_id WHERE z.store_id = ? AND z.report_date >= ? AND z.report_date <= ? ORDER BY z.report_date DESC, z.report_number DESC`
@@ -161,7 +170,7 @@ export async function handleZConsultant(request, url, env) {
         .all()
         .then((r) => r.results || [])
     : [];
-  return json({ me: { code: me.code, name: me.name, role }, today, from, stores: Z_STORES, store: key, reports });
+  return json({ me: { code: me.code, name: me.name, role }, today, from, stores: allowed, store: key, reports });
 }
 
 // Admin side (dashboard password, already checked by the caller).

@@ -1463,8 +1463,8 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
     document.body.classList.toggle('section-plan', section === 'home');
     if (section === 'start') return renderStart();
     if (section === 'home') {
-      if (TV.hasHomeData()) TV.homeRender();
-      else TV.homeClick();
+      if (PLAN.hasHomeData()) PLAN.homeRender();
+      else PLAN.homeClick();
       return;
     }
     if (section === 'guide') return renderGuide();
@@ -1512,15 +1512,15 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
     const next = url.pathname + url.search.replace('dashboard=', 'dashboard') + url.hash;
     if (next !== location.pathname + location.search + location.hash) history.replaceState(null, '', next);
   }
-  // Plan lives in team-views.mjs (shared with the Vânzări app), loaded only when it opens.
-  let TV = null;
-  const loadTeamViews = async () => {
-    if (TV) return TV;
-    const views = await import('./team-views.mjs?v=d411d5b4ab');
+  // Plan lives in plan.mjs, loaded only when it opens.
+  let PLAN = null;
+  const loadPlan = async () => {
+    if (PLAN) return PLAN;
+    const views = await import('./plan.mjs?v=7d199bbec7');
     await views.styles;
-    return (TV ??= views.install({ main, esc, currentSection: () => section, dashboardRestoreScroll: () => {} }));
+    return (PLAN ??= views.install({ main, currentSection: () => section }));
   };
-  if (section === 'home') await loadTeamViews();
+  if (section === 'home') await loadPlan();
   if (!sessionStorage.getItem('magnet-dashboard-key') && localStorage.getItem('magnet-dashboard-key'))
     sessionStorage.setItem('magnet-dashboard-key', localStorage.getItem('magnet-dashboard-key'));
   function sectionFromUrl() {
@@ -1569,11 +1569,11 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
       location.href = 'reparatii/';
       return;
     }
-    if (next === 'home' && !TV) {
-      loadTeamViews().then(() => setSection(next, fromHistory));
+    if (next === 'home' && !PLAN) {
+      loadPlan().then(() => setSection(next, fromHistory));
       return;
     }
-    if (section === 'home' && next !== 'home') TV?.homeStop();
+    if (section === 'home' && next !== 'home') PLAN?.homeStop();
     const changed = section !== next;
     section = next;
     if (!fromHistory) {
@@ -1586,7 +1586,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
       tab = 'cauta';
       setTabUI(tab);
     }
-    if (section === 'home') TV.homeClick();
+    if (section === 'home') PLAN.homeClick();
     render();
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -1608,7 +1608,7 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
     if (button) setSection(button.dataset.section);
   });
   main.addEventListener('click', (e) => {
-    if (e.target.closest('#home-refresh')) TV?.homeLoad(TV.homeKey());
+    if (e.target.closest('#home-refresh')) PLAN?.homeLoad(PLAN.homeKey());
     const toggle = e.target.closest('.home-details-toggle');
     if (toggle) {
       const panel = toggle.nextElementSibling,
@@ -1668,12 +1668,6 @@ import { phoneHash, modelIndexFromHash, migrateStoredVotes } from './model-ident
     } else if (CUR >= 0) {
       CUR = -1;
       renderSearch();
-    }
-  });
-  main.addEventListener('change', (e) => {
-    if (e.target.id === 'sales-from' || e.target.id === 'sales-to') {
-      TV?.selectDay('');
-      return;
     }
   });
   main.addEventListener('input', (e) => {

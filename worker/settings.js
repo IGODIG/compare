@@ -2,6 +2,7 @@
 import { dateInZone, ensureStructure, getSetting, json, setSetting } from './core.js';
 import { pinHash } from './auth.js';
 import { consultantNames, ensureSchedule, normName, readSchedule, staffConfig, staffNames } from './staff.js';
+import { Z_STORES } from './z.js';
 import { SALARY_STORES, bonusConfig } from './salary.js';
 
 export async function handleStaff(request, env) {
@@ -13,6 +14,7 @@ export async function handleStaff(request, env) {
     } catch (_) {
       return json({ error: 'Date invalide.' }, 400);
     }
+    const before = new Map((await staffConfig(env)).map((p) => [p.code, p]));
     const list = (Array.isArray(b.staff) ? b.staff : [])
       .map((p) => ({
         code: String(p.code || '')
@@ -30,6 +32,12 @@ export async function handleStaff(request, env) {
           .filter(Boolean)
           .slice(0, 5),
         shared: !!p.shared,
+        stores: p.stores,
+      }))
+      // Stores for Raport Z; a page that does not send them leaves them as they were.
+      .map((p) => ({
+        ...p,
+        stores: (Array.isArray(p.stores) ? p.stores : before.get(p.code)?.stores || []).filter((k) => Z_STORES[k]),
       }))
       .filter((p) => p.name && /^[A-Z]$/.test(p.code) && p.code !== 'X');
     if (!list.length) return json({ error: 'Adaugă cel puțin o persoană.' }, 400);

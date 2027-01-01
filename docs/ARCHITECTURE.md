@@ -17,9 +17,10 @@ GitHub → Cloudflare                       │  ▲
 
 | Dosar | Pagina | Cine intră |
 |---|---|---|
-| `index.html`, `src/` | Comparatorul de sticle și Plan (`?plan=1`) | public; Plan: parolă |
+| `index.html`, `src/app.js` | Comparatorul de sticle | public |
+| `src/plan.mjs` | Plan (`?plan=1`) | parolă |
 | `echipa/` | Control: „De făcut azi” și modulele | PIN sau parolă |
-| `vanzari/` | Vânzări, salarii, grafic, setări | parolă |
+| `vanzari/` | Vânzări: câte un modul pentru fiecare tab (`today`, `team`, `plan`, `settings`), iar rapoartele în `reports/` | parolă |
 | `rapoarte-z/` | Raport Z | PIN (azi și 2 zile înapoi) sau parolă (tot) |
 | `salariu/` | Salariul consultantului | PIN (doar propriul salariu) |
 | `reparatii/`, `reparatii/status/` | Tickete; statusul pentru client | PIN; public cu ticket și telefon |

@@ -162,6 +162,7 @@ async function loadConsultant() {
   try {
     // The second store is asked only after the PIN was accepted, so a wrong PIN counts once.
     const first = await apiRequest({ action: 'z', store: state.store }, { pin });
+    state.store = first.store; // her own store, when the remembered one is not hers
     const other = Object.keys(first.stores).filter((k) => k !== state.store);
     const more = await Promise.all(other.map((k) => apiRequest({ action: 'z', store: k }, { pin })));
     state.data = { ...first, by: Object.fromEntries([first, ...more].map((d) => [d.store, d.reports])) };
@@ -222,9 +223,13 @@ function renderConsultant() {
   view.classList.add('narrow');
   const typed = drafts();
   view.innerHTML = `
-  <div class="zr-seg" role="group" aria-label="Magazin">${Object.entries(d.stores)
-    .map(([k, n]) => `<button data-store="${k}" aria-pressed="${k === state.store}">${esc(n)}</button>`)
-    .join('')}</div>
+  ${
+    Object.keys(d.stores).length > 1
+      ? `<div class="zr-seg" role="group" aria-label="Magazin">${Object.entries(d.stores)
+          .map(([k, n]) => `<button data-store="${k}" aria-pressed="${k === state.store}">${esc(n)}</button>`)
+          .join('')}</div>`
+      : ''
+  }
   ${Object.keys(d.stores)
     .map((k) => storeHtml(d, k))
     .join('')}`;

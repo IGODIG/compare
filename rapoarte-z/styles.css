@@ -163,6 +163,8 @@
   .zr.narrow>.zr-seg{display:none}
   .zr.narrow .zr-store[data-on]{display:grid;grid-template-rows:auto 1fr;gap:14px}
   .zr-store .zr-card{margin:0;padding:20px}
+  /* one store: the form on the left, the last days on the right */
+  .zr.narrow>.zr-store:only-child{grid-column:1/-1;grid-template:1fr/repeat(2,minmax(0,1fr))}
   .zr-store .zr-form{gap:16px}
   .zr-store :is(input,.zr-btn){min-height:54px}
   .zr-store .zr-status{padding:16px}

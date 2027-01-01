@@ -423,6 +423,34 @@ test('rapoarte Z: consultant saves today with PIN, sees the month; admin correct
   assert.match(h.history[0].new_json, /1300/);
 });
 
+test('rapoarte Z: each person only for her stores; other stores are neither shown nor saved', async () => {
+  const { env, call } = await makeEnv();
+  env.DB.raw.exec("INSERT INTO stores (store_id, name) VALUES ('s1','MAGNET 1'),('s2','MAGNET 2')");
+  const admin = (action, body) =>
+    call({ action }, { method: 'POST', headers: { 'X-Dashboard-Key': 'parola-test' }, body: JSON.stringify(body) });
+  const staff = (stores) => admin('staff', { staff: [{ code: 'M', name: 'MASHA', stores }] });
+  const pin = { 'X-Staff-Pin': '1234' };
+  const see = async (store) => (await call({ action: 'z', store }, { headers: pin })).json();
+  const save = async (store, number) =>
+    (await call({ action: 'z' }, { method: 'POST', headers: pin, body: JSON.stringify({ store, number, amount: 10 }) }))
+      .status;
+  // nothing chosen: both stores
+  assert.deepEqual(Object.keys((await see('M1')).stores), ['M1', 'M2']);
+  assert.equal(await save('M1', 1), 200);
+  // only MAGNET 2
+  await staff(['M2', 'altul']);
+  const r = await see('M1');
+  assert.deepEqual([r.store, Object.keys(r.stores), r.reports], ['M2', ['M2'], []]);
+  assert.doesNotMatch(JSON.stringify(r), /MAGNET 1/);
+  assert.equal(await save('M1', 2), 403);
+  assert.equal(await save('M2', 2), 200);
+  // a page that does not know the field keeps the choice; an empty choice means both again
+  await staff(undefined);
+  assert.equal(await save('M1', 3), 403);
+  await staff([]);
+  assert.equal(await save('M1', 3), 200);
+});
+
 test('Z milestones: 1.000.000 lei, then every 50.000 lei', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../worker/z.js', import.meta.url), 'utf8');
   const code = src
