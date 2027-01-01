@@ -254,6 +254,7 @@ export const REPAIR_FIELDS = [
   ['accessories', 'accessories'],
   ['condition_notes', 'condition'],
   ['issue', 'issue'],
+  ['notes', 'notes'],
   ['price_estimate', 'priceEstimate'],
   ['status', 'status'],
 ];
@@ -270,6 +271,15 @@ export async function ensureRepairTables(db) {
         'created_by TEXT NOT NULL, updated_by TEXT NOT NULL, cancelled_at TEXT, archived_at TEXT)'
     )
     .run();
+  // Added later: internal notes, only for the team (never in the client status page, SMS or print).
+  const columns = await db.prepare("SELECT name FROM pragma_table_info('repair_tickets')").all();
+  if (!(columns.results || []).some((c) => c.name === 'notes'))
+    await db
+      .prepare("ALTER TABLE repair_tickets ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+      .run()
+      .catch((e) => {
+        if (!/duplicate column/i.test(String(e?.message || e))) throw e; // another request was first
+      });
   await db
     .prepare(
       'CREATE TABLE IF NOT EXISTS repair_audit (' +
@@ -347,6 +357,7 @@ export async function repairRow(env, row) {
     accessories: row.accessories || '',
     condition: row.condition_notes || '',
     issue: row.issue,
+    notes: row.notes || '',
     priceEstimate: Number(row.price_estimate || 0),
     status: row.status,
     createdAt: row.created_at,
@@ -527,8 +538,8 @@ export async function handleRepairs(request, url, env) {
         const ticketCode = 'MAG-' + year + '-' + String(await nextTicketNumber(env.DB, year)).padStart(5, '0');
         const id = crypto.randomUUID();
         await env.DB.prepare(
-          'INSERT INTO repair_tickets (id,ticket_code,client_name,client_phone,brand,model,imei,serial,unlock_code,accessories,condition_notes,issue,price_estimate,status,created_at,updated_at,created_by,updated_by) ' +
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'Primit',?,?,?,?)"
+          'INSERT INTO repair_tickets (id,ticket_code,client_name,client_phone,brand,model,imei,serial,unlock_code,accessories,condition_notes,issue,notes,price_estimate,status,created_at,updated_at,created_by,updated_by) ' +
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'Primit',?,?,?,?)"
         )
           .bind(
             id,
@@ -543,6 +554,7 @@ export async function handleRepairs(request, url, env) {
             repairText(body.accessories, 300),
             repairText(body.condition, 500),
             repairText(body.issue, 1000),
+            repairText(body.notes, 1000),
             priceEstimate,
             now,
             now,
@@ -568,7 +580,9 @@ export async function handleRepairs(request, url, env) {
         for (const [column, key] of REPAIR_FIELDS) {
           if (body[key] === undefined) continue;
           const value =
-            key === 'priceEstimate' ? Number(body[key]) : repairText(body[key], key === 'issue' ? 1000 : 500);
+            key === 'priceEstimate'
+              ? Number(body[key])
+              : repairText(body[key], key === 'issue' || key === 'notes' ? 1000 : 500);
           if (key === 'priceEstimate' && (!Number.isFinite(value) || value < 0))
             return json({ error: 'Preț aproximativ invalid.' }, 400);
           if (key === 'status' && !REPAIR_STATUSES.includes(value)) return json({ error: 'Statut invalid.' }, 400);

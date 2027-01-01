@@ -188,6 +188,22 @@ test('the repairs list says who is logged in', async () => {
   assert.equal(data.me.name, 'MASHA');
 });
 
+test('internal notes: saved, changed, kept when not sent, and never shown to the client', async () => {
+  const { call, env } = await makeEnv();
+  // the table as it is on the live site, before notes existed
+  env.DB.raw.exec(
+    "CREATE TABLE repair_tickets (id TEXT PRIMARY KEY, ticket_code TEXT NOT NULL UNIQUE, client_name TEXT NOT NULL, client_phone TEXT NOT NULL, brand TEXT NOT NULL, model TEXT NOT NULL, imei TEXT NOT NULL, serial TEXT NOT NULL DEFAULT '', unlock_code TEXT NOT NULL DEFAULT '', accessories TEXT NOT NULL DEFAULT '', condition_notes TEXT NOT NULL DEFAULT '', issue TEXT NOT NULL, price_estimate REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'Primit', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, created_by TEXT NOT NULL, updated_by TEXT NOT NULL, cancelled_at TEXT, archived_at TEXT); INSERT INTO repair_tickets (id,ticket_code,client_name,client_phone,brand,model,imei,issue,created_by,updated_by) VALUES ('vechi','MAG-2026-00001','Ana','069111111','Apple','X','1','ecran','M','M')"
+  );
+  const send = async (body) => (await (await post(call, body)).json()).ticket;
+  const made = await send({ action: 'create', ...ticket, clientPhone: '069123456', notes: 'Clientul revine luni' });
+  assert.equal(made.notes, 'Clientul revine luni');
+  assert.equal((await send({ action: 'update', id: made.id, notes: 'Sună după 15' })).notes, 'Sună după 15');
+  assert.equal((await send({ action: 'update', id: made.id, model: 'A55' })).notes, 'Sună după 15');
+  assert.equal((await send({ action: 'update', id: 'vechi', model: 'XS' })).clientName, 'Ana');
+  const open = await call({ action: 'repair-status', ticket: made.ticketCode, phone: '069123456' });
+  assert.doesNotMatch(await open.text(), /notes|Sună/);
+});
+
 test('repairs are found by client name, brand and ticket; a miss and a wrong PIN give nothing', async () => {
   const { call } = await makeEnv();
   await post(call, { action: 'create', ...ticket, clientName: 'Ion Popescu', brand: 'Samsung' });

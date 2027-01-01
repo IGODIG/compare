@@ -189,3 +189,5 @@ html,body{max-width:100%;overflow-x:hidden}
   .rp-row>.status-pill{justify-self:start}
   .rp-acts{grid-template-columns:150px 70px 90px}
 }
+.detail-cell.notes{grid-column:1/-1}
+.detail-cell.notes b{white-space:pre-wrap;overflow-wrap:anywhere}

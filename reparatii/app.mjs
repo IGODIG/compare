@@ -42,6 +42,7 @@ const fields = {
   serial: '#serial',
   accessories: '#accessories',
   condition: '#condition',
+  notes: '#notes',
   unlockCode: '#unlock-code',
 };
 const fmtDate = (value) =>
@@ -401,7 +402,7 @@ const renderDetail = (ticket) => {
   detail.innerHTML = `
 <div class="detail-head"><div><p class="kicker">TICKET</p><h3>${esc(ticket.ticketCode)}</h3><p class="form-message">Creat ${esc(fmtDate(ticket.createdAt))} · actualizat ${esc(fmtDate(ticket.updatedAt))}</p></div></div>
 <div class="detail-actions"><button class="primary" id="detail-status" type="button">Schimbă status</button><button class="secondary" id="detail-edit" type="button">Editează</button></div>
-<div class="detail-grid"><div class="detail-cell"><small>Client</small><b>${esc(ticket.clientName)}</b></div><div class="detail-cell"><small>Telefon</small><b>${esc(ticket.clientPhone)}</b></div><div class="detail-cell"><small>Dispozitiv</small><b>${esc(ticket.brand + ' ' + ticket.model)}</b></div><div class="detail-cell"><small>IMEI</small><b>${esc(ticket.imei)}</b></div><div class="detail-cell"><small>Problemă</small><b>${esc(ticket.issue)}</b></div><div class="detail-cell"><small>Preț aproximativ</small><b>${esc(lei(ticket.priceEstimate))}</b></div></div>
+<div class="detail-grid"><div class="detail-cell"><small>Client</small><b>${esc(ticket.clientName)}</b></div><div class="detail-cell"><small>Telefon</small><b>${esc(ticket.clientPhone)}</b></div><div class="detail-cell"><small>Dispozitiv</small><b>${esc(ticket.brand + ' ' + ticket.model)}</b></div><div class="detail-cell"><small>IMEI</small><b>${esc(ticket.imei)}</b></div><div class="detail-cell"><small>Problemă</small><b>${esc(ticket.issue)}</b></div><div class="detail-cell"><small>Preț aproximativ</small><b>${esc(lei(ticket.priceEstimate))}</b></div>${ticket.notes ? `<div class="detail-cell notes"><small>Notițe interne</small><b>${esc(ticket.notes)}</b></div>` : ''}</div>
 <div class="share-actions"><button data-share="copy">Copiază</button><button data-share="whatsapp">WhatsApp</button><button data-share="viber">Viber</button><button data-share="sms">SMS clientului</button><button data-share="print">Imprimă / PDF</button></div>
 <details class="audit"><summary>Vezi istoricul acțiunilor</summary><div class="audit-list" id="audit-list">Se încarcă…</div></details>`;
   detail.querySelector('#detail-edit').addEventListener('click', () => fillForm(ticket));
