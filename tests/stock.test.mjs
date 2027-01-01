@@ -443,6 +443,34 @@ test('a database from the first release gets the price column and keeps its data
   assert.equal((await item(1)).price, 99.5);
 });
 
+test('details of one product: its latest sale days and the open orders that contain it', async () => {
+  const { s, sync, call } = setup();
+  s.product(1, 'Husa', 0, 0);
+  s.product(2, 'Alta', 0, 0);
+  for (let n = 1; n <= 10; n++) s.sell(1, S1, n);
+  s.sell(1, S2, 1, 2);
+  s.sell(2, S1, 1);
+  await sync();
+  const made = await call({ do: 'order' }, order(1, [3, 1]));
+  const r = await call({ do: 'product', id: ID(1) });
+  assert.equal(r.sales.length, 8);
+  assert.deepEqual(
+    r.sales.slice(0, 2).map((x) => [x.date, x.store, x.qty]),
+    [
+      [day(1), 'M1', 1],
+      [day(1), 'M2', 2],
+    ]
+  );
+  assert.deepEqual(
+    r.orders.map((o) => [o.id, o.qty1, o.qty2]),
+    [[made.order.id, 3, 1]]
+  );
+  await call({ do: 'close' }, { id: made.order.id });
+  assert.deepEqual((await call({ do: 'product', id: ID(1) })).orders, []);
+  const none = await call({ do: 'product', id: "x' OR 1=1" });
+  assert.deepEqual([none.sales, none.orders], [[], []]);
+});
+
 test('only GET calls to the expected CloudShop lists', async () => {
   const { s, sync } = setup();
   s.product(1, 'Husa', 1, 1);

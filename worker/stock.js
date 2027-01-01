@@ -1,6 +1,7 @@
 // Stocuri & Aprovizionare: what to buy, how much, and how it is split between MAGNET 1 and MAGNET 2.
 // CloudShop is only read (GET). The module keeps its own stock_* tables and never changes the sales tables.
 //   ?action=stock                GET  → recommendations
+//   ?action=stock&do=product&id= GET  → latest sale days and open orders of one product
 //   ?action=stock&do=sync        POST → refresh stock and sales from CloudShop (one step; repeat while !complete)
 //   ?action=stock&do=rule        POST → { product_id, min: [m1, m2] } manual minimum
 //   ?action=stock&do=order       POST → { request_id, lines: [{ product_id, qty: [m1, m2] }], accept_warnings }
@@ -472,6 +473,23 @@ export async function handleStock(request, url, env, api, now = new Date()) {
         )
         .all();
       return json({ orders: rows.results || [] });
+    }
+    if (what === 'product') {
+      // When it was sold (latest days) and which open orders still contain it.
+      const id = url.searchParams.get('id') || '';
+      const sales = await db
+        .prepare(
+          'SELECT date, store, qty FROM stock_sales_daily WHERE product_id = ? ORDER BY date DESC, store LIMIT 8'
+        )
+        .bind(id)
+        .all();
+      const orders = await db
+        .prepare(
+          "SELECT o.id, o.order_date, l.qty1, l.qty2 FROM stock_order_lines l JOIN stock_orders o ON o.id = l.order_id WHERE l.product_id = ? AND o.status = 'open' ORDER BY o.id DESC LIMIT 5"
+        )
+        .bind(id)
+        .all();
+      return json({ sales: sales.results || [], orders: orders.results || [] });
     }
     if (what) return bad('Acțiune necunoscută.', 404);
     const a = await analysis(db, now);

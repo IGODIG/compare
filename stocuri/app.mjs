@@ -21,6 +21,8 @@ const CLASS = {
 };
 // Outline icons in the style of the Control page.
 const ICON = {
+  why: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 3.8M12 17.2v.1"/></svg>',
+  date: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
   buy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12h11L21 7H6"/></svg>',
   move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M16 4l4 4-4 4M20 16H4M8 12l-4 4 4 4"/></svg>',
   idle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12M7 2v4c0 3 5 4 5 6s-5 3-5 6v4M17 2v4c0 3-5 4-5 6s5 3 5 6v4"/></svg>',
@@ -317,10 +319,10 @@ function render() {
     }
     const i = itemOf(e.target);
     if (!i) return;
-    if (e.target.closest('[data-open]')) return details(i);
     if (e.target.closest('[data-auto]')) setDraft(i, null);
     else if (e.target.closest('[data-off]')) setDraft(i, off(i) ? null : { off: true });
-    else return;
+    // Anywhere else on the row opens the details; the quantity field stays for typing.
+    else return e.target.closest('.st-q') ? undefined : details(i);
     refreshRow(i);
   });
   list.addEventListener('focusin', (e) => e.target.matches('.st-q') && e.target.select());
@@ -349,25 +351,96 @@ function refreshRow(i) {
   paintTotals();
 }
 
-// ---------- one product: picture, explanation, manual minimum ----------
+// ---------- one product: why it is in the list, how it was calculated, when it was sold ----------
+// Plain sentences, in the order a person asks.
+function why(i) {
+  const out = [];
+  for (const k of [0, 1]) {
+    const lack = i.need[k] - Math.max(0, shelf(i, k));
+    if (lack <= 0) continue;
+    const sold = i.sold[k][0];
+    const cause =
+      i.min[k] && i.min[k] === i.need[k]
+        ? `minimul fixat manual este ${i.min[k]}`
+        : `acolo s-${sold === 1 ? 'a vândut' : 'au vândut'} ${pieces(sold)} în 30 de zile`;
+    out.push(
+      (shelf(i, k) <= 0
+        ? `Raftul din ${STORES[k]} este gol`
+        : `În ${STORES[k]} ${lack === 1 ? 'lipsește' : 'lipsesc'} ${pieces(lack)}`) + `; ${cause}.`
+    );
+  }
+  if (i.move) {
+    const from = i.move.from;
+    out.push(
+      `În ${STORES[from]} sunt ${shelf(i, from) - i.need[from]} în plus` +
+        (i.sold[from][0] ? '.' : ', pentru că acolo nu s-a vândut în 30 de zile.')
+    );
+  }
+  if (out.length) return out;
+  if (i.idle >= 90 && !i.last)
+    return [
+      'Este pe stoc, dar nu am găsit nicio vânzare sub acest nume.',
+      `Fișa din CloudShop este creată acum ${plural(i.idle, 'zi', 'zile')}.`,
+    ];
+  if (i.idle >= 90) return [`Este pe stoc, dar nu s-a vândut de ${plural(i.idle, 'zi', 'zile')}.`, lastSale(i) + '.'];
+  if (sum(i.need)) return ['Stocul ajunge în ambele magazine. Nu trebuie comandat.'];
+  if (i.cls.includes('R')) return ['Se vinde rar: nimic în ultimele 30 de zile. Se comandă doar la cerere.'];
+  return ['Nu s-a vândut în ultimele 180 de zile. Nu se comandă.'];
+}
+// What the needed quantity of one store is based on.
+function basis(i, k) {
+  if (i.min[k] && i.min[k] === i.need[k]) return 'Minim fixat manual';
+  const sold = i.sold[k][0];
+  if (sold >= 4) {
+    const daily = i.daily[k].toLocaleString('ro-RO', { maximumFractionDigits: 2 });
+    return `${daily} pe zi × ${plural(state.data.coverage[i.cls[k]] || 0, 'zi', 'zile')}`;
+  }
+  if (sold >= 1) return sold === 1 ? '1 vândută pe lună' : '2–3 vândute pe lună';
+  return i.cls[k] === 'R' ? 'Se vinde rar' : 'Fără vânzări';
+}
 function details(i) {
   const q = qty(i);
   const dlg = document.createElement('dialog');
   dlg.className = 'mg-dialog st-dialog';
-  const r = (label, f) => `<tr><th scope="row">${label}</th><td>${f(0)}</td><td>${f(1)}</td></tr>`;
-  dlg.innerHTML = `<form method="dialog"><div class="st-big">${pic(i)}</div><h2>${esc(i.name)}</h2>
-    <p>${esc(reason(i))}.${i.move ? ` ${esc(moveText(i))}.` : ''}</p>
-    <table><thead><tr><td></td><th scope="col">M1</th><th scope="col">M2</th></tr></thead><tbody>
-      ${r('Vândute în 30 de zile', (k) => i.sold[k][0])}${r('Vândute în 90 de zile', (k) => i.sold[k][1])}${r('Vândute în 180 de zile', (k) => i.sold[k][2])}
-      ${r('Medie pe zi', (k) => i.daily[k].toLocaleString('ro-RO', { maximumFractionDigits: 2 }))}
-      ${r('Stoc curent', (k) => (i.stock[k] === null ? 'fără evidență' : i.stock[k]))}${r('În drum', (k) => i.on_order[k])}
-      ${r('Necesar', (k) => i.need[k])}${r('Comandă', (k) => q[k])}</tbody></table>
-    <p class="st-class">M1: ${CLASS[i.cls[0]]}.<br>M2: ${CLASS[i.cls[1]]}.</p>
-    ${i.stock.some((s) => s < 0) ? '<p class="st-warn">Stoc negativ în CloudShop. Numără produsul pe raft.</p>' : ''}
-    <fieldset><legend>Stoc minim fixat manual (0 = automat)</legend><label>M1<input name="min0" type="text" inputmode="numeric" maxlength="3" value="${i.min[0]}"></label><label>M2<input name="min1" type="text" inputmode="numeric" maxlength="3" value="${i.min[1]}"></label></fieldset>
-    <p class="team-error" role="alert"></p>
-    <div class="mg-dialog-actions"><button value="auto" class="mg-dialog-cancel"${changed(i) && !off(i) ? '' : ' hidden'}>Automat</button><button value="off" class="mg-dialog-cancel">${off(i) ? 'Pune înapoi' : 'Exclude'}</button></div>
+  dlg.setAttribute('aria-label', i.name);
+  const line = (label, value, cls = '') =>
+    `<div class="st-dl"><span>${label}</span><b class="${cls}">${esc(value)}</b></div>`;
+  const store = (k) => {
+    const diff = Math.max(0, shelf(i, k)) + i.on_order[k] - i.need[k];
+    return `<div class="st-box"><b>${STORES[k]}</b>${line('Necesar', i.need[k])}${line('Stoc acum', i.stock[k] === null ? '—' : i.stock[k])}${i.on_order[k] ? line('În drum', i.on_order[k]) : ''}${diff < 0 ? line('Lipsesc', -diff, 'low') : line('În plus', diff, 'fine')}<small>${esc(basis(i, k))}</small></div>`;
+  };
+  const steps = [];
+  if (i.move)
+    steps.push(`<li class="move">Mută ${i.move.qty} buc. din ${STORES[i.move.from]} în ${STORES[i.move.to]}</li>`);
+  for (const k of [0, 1]) if (q[k]) steps.push(`<li class="buy">Comandă ${q[k]} buc. pentru ${STORES[k]}</li>`);
+  const title = (icon, text) => `<h3>${ICON[icon]}${text}</h3>`;
+  const total = (n) => i.sold[0][n] + i.sold[1][n];
+  dlg.innerHTML = `<form method="dialog"><div class="st-top"><div class="st-big">${pic(i)}</div><div><h2>${esc(i.name)}</h2>${i.urgent && !off(i) ? '<em class="st-tag">Urgent</em>' : ''}${i.fresh ? '<em class="st-tag new">Nou</em>' : ''}</div></div>
+    <section>${title('why', 'De ce este în listă')}${off(i) ? '<p>L-ai exclus din această comandă.</p>' : ''}${why(i)
+      .map((t) => `<p>${esc(t)}</p>`)
+      .join('')}${steps.length ? `<ol>${steps.join('')}</ol>` : ''}
+    ${i.stock.some((s) => s < 0) ? '<p class="st-warn">Stoc negativ în CloudShop. Numără produsul pe raft.</p>' : ''}</section>
+    <section>${title('sheet', 'Cum s-a calculat')}<div class="st-two">${store(0)}${store(1)}</div></section>
+    <section>${title('date', 'Când s-a vândut')}<div id="st-sales"><p class="muted">Se încarcă…</p></div><p class="muted">30 de zile: ${total(0)} buc. · 90 de zile: ${total(1)} · 180 de zile: ${total(2)}</p></section>
+    <section><fieldset><legend>Stoc minim fixat manual (0 = automat)</legend><label>M1<input name="min0" type="text" inputmode="numeric" maxlength="3" value="${i.min[0]}"></label><label>M2<input name="min1" type="text" inputmode="numeric" maxlength="3" value="${i.min[1]}"></label></fieldset>
+    <p class="team-error" role="alert"></p></section>
+    ${inBuy(i) ? `<div class="mg-dialog-actions"><button value="auto" class="mg-dialog-cancel"${changed(i) && !off(i) ? '' : ' hidden'}>Automat</button><button value="off" class="mg-dialog-cancel">${off(i) ? 'Pune înapoi' : 'Exclude'}</button></div>` : ''}
     <div class="mg-dialog-actions"><button value="no" class="mg-dialog-cancel" autofocus>Închide</button><button value="save" type="button" class="mg-dialog-ok">Salvează minimul</button></div></form>`;
+  api({ do: 'product', id: i.id })
+    .then(({ sales, orders }) => {
+      const day = (r) =>
+        `<div class="st-dl st-day"><span>${esc(fmtDate(r.date))}</span><span>${STORES[r.store === 'M2' ? 1 : 0]}</span><b>${r.qty < 0 ? 'retur ' : ''}${Math.abs(r.qty)} buc.</b></div>`;
+      const way = orders.map(
+        (o) =>
+          `<p class="st-way">În comanda nr. ${Number(o.id)} din ${esc(fmtDate(o.order_date))}: ${o.qty1} buc. M1, ${o.qty2} buc. M2</p>`
+      );
+      $('#st-sales', dlg).innerHTML =
+        (sales.length ? sales.slice(0, 5).map(day).join('') : `<p>${esc(lastSale(i))}.</p>`) + way.join('');
+    })
+    .catch(() => {
+      const box = $('#st-sales', dlg);
+      if (box) box.innerHTML = '<p class="muted">Zilele de vânzare nu s-au putut încărca.</p>';
+    });
   document.body.appendChild(dlg);
   $('img', dlg)?.addEventListener('error', (e) => e.target.remove());
   $('[value=save]', dlg).addEventListener('click', async (e) => {
