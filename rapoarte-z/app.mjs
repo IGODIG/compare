@@ -165,7 +165,12 @@ async function loadConsultant() {
     state.store = first.store; // her own store, when the remembered one is not hers
     const other = Object.keys(first.stores).filter((k) => k !== state.store);
     const more = await Promise.all(other.map((k) => apiRequest({ action: 'z', store: k }, { pin })));
-    state.data = { ...first, by: Object.fromEntries([first, ...more].map((d) => [d.store, d.reports])) };
+    const all = [first, ...more];
+    state.data = {
+      ...first,
+      by: Object.fromEntries(all.map((d) => [d.store, d.reports])),
+      closed: all.filter((d) => d.closed).map((d) => d.store),
+    };
     state.error = '';
     renderConsultant();
   } catch (e) {
@@ -184,15 +189,21 @@ function storeHtml(d, k) {
   const storeName = d.stores[k];
   const todayRows = reports.filter((r) => r.report_date === d.today);
   const next = reports.length ? Number(reports[0].report_number) + 1 : '';
+  const closed = d.closed.includes(k) && !todayRows.length;
   return `<div class="zr-store" data-on="${k === state.store}">
   <section class="zr-card zr-in zr-hero ${todayRows.length ? 'done' : ''}">
     <span class="kicker">${esc(storeName)} · ${esc(weekday(d.today))} ${esc(fmtDate(d.today))}</span>
     ${
       todayRows.length
         ? `<div class="zr-status ok"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><div><b>Raportul Z de azi e salvat</b><span>${todayRows.map((r) => 'Z ' + esc(r.report_number) + ' · ' + esc(lei(r.amount, 2))).join(' · ')}</span></div></div>`
-        : `<div class="zr-status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Raportul Z de azi nu e încă introdus</b><span>Scoate raportul Z la închidere și scrie-l aici.</span></div></div>`
+        : closed
+          ? '<div class="zr-status off"><div><b>Azi e închis</b><span>Nu e nevoie de Raport Z.</span></div></div>'
+          : `<div class="zr-status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Raportul Z de azi nu e încă introdus</b><span>Scoate raportul Z la închidere și scrie-l aici.</span></div></div>`
     }
-    <form class="zr-form" data-form="${k}" novalidate>
+    ${
+      closed
+        ? ''
+        : `<form class="zr-form" data-form="${k}" novalidate>
       <div class="zr-two">
         <label>Nr. raport Z<input name="number" inputmode="numeric" pattern="[0-9]*" placeholder="${esc(next)}" autocomplete="off"></label>
         <label>Suma (lei)<input name="amount" inputmode="decimal" placeholder="0" autocomplete="off"></label>
@@ -200,7 +211,8 @@ function storeHtml(d, k) {
       <button class="zr-btn" type="submit">${todayRows.length ? 'Adaugă încă un raport Z' : 'Salvează raportul Z'}</button>
       <p class="zr-error" role="alert">${esc(note.error || '')}</p>
       ${note.msg ? `<p class="zr-ok">${esc(note.msg)}</p>` : ''}
-    </form>
+    </form>`
+    }
   </section>
   <section class="zr-card zr-in" style="animation-delay:.08s">
     <div class="zr-head"><h2>Ultimele înregistrări</h2><span class="muted">${esc(storeName)}</span></div>
@@ -219,7 +231,8 @@ function storeHtml(d, k) {
 }
 function renderConsultant() {
   const d = state.data;
-  header(nice(d.me.name), logout(PIN_KEY), 'Introdu raportul Z de azi.');
+  const allClosed = Object.keys(d.stores).every((k) => d.closed.includes(k));
+  header(nice(d.me.name), logout(PIN_KEY), allClosed ? 'Azi e zi liberă.' : 'Introdu raportul Z de azi.');
   view.classList.add('narrow');
   const typed = drafts();
   view.innerHTML = `

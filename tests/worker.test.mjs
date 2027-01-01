@@ -362,9 +362,19 @@ test('service part costs are given only with the dashboard password', async () =
   assert.deepEqual((await r.json()).costs, { 235: 148.4, 28310: 1889.6 });
 });
 
+// A receipt today in both stores: they are open, so these tests pass on a day off too.
+function openToday(env) {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Chisinau' });
+  for (const s of ['s1', 's2'])
+    env.DB.raw.exec(
+      `INSERT INTO sales_documents (document_id, document_date, document_time, store_id, total) VALUES ('open-${s}','${today}','10:00','${s}',10)`
+    );
+}
+
 test('rapoarte Z: consultant saves today with PIN, sees the month; admin corrects with history', async () => {
   const { env, call } = await makeEnv();
   env.DB.raw.exec("INSERT OR IGNORE INTO stores (store_id, name) VALUES ('s1','MAGNET 1'),('s2','MAGNET 2')");
+  openToday(env);
   const pin = { 'X-Staff-Pin': '1234', 'Content-Type': 'application/json' };
   const admin = { 'X-Dashboard-Key': 'parola-test', 'Content-Type': 'application/json' };
   // no PIN: locked
@@ -426,6 +436,7 @@ test('rapoarte Z: consultant saves today with PIN, sees the month; admin correct
 test('rapoarte Z: each person only for her stores; other stores are neither shown nor saved', async () => {
   const { env, call } = await makeEnv();
   env.DB.raw.exec("INSERT INTO stores (store_id, name) VALUES ('s1','MAGNET 1'),('s2','MAGNET 2')");
+  openToday(env);
   const admin = (action, body) =>
     call({ action }, { method: 'POST', headers: { 'X-Dashboard-Key': 'parola-test' }, body: JSON.stringify(body) });
   const staff = (stores) => admin('staff', { staff: [{ code: 'M', name: 'MASHA', stores }] });
@@ -449,6 +460,37 @@ test('rapoarte Z: each person only for her stores; other stores are neither show
   assert.equal(await save('M1', 3), 403);
   await staff([]);
   assert.equal(await save('M1', 3), 200);
+});
+
+test('closed stores: no Z reminder and no Z report, unless something was sold', async () => {
+  const { env, call } = await makeEnv();
+  env.DB.raw.exec("INSERT INTO stores (store_id, name) VALUES ('s1','MAGNET 1'),('s2','MAGNET 2')");
+  const { ensureSchedule } = await import('../worker/staff.js');
+  const { zMissingStores } = await import('../worker/z.js');
+  await ensureSchedule(env);
+  // 1 and 7 January are free every year, without any schedule
+  assert.deepEqual(await zMissingStores(env, '2028-01-01'), []);
+  assert.deepEqual(await zMissingStores(env, '2028-01-07'), []);
+  assert.deepEqual(await zMissingStores(env, '2028-01-08'), ['MAGNET 1', 'MAGNET 2']);
+  // closed in the schedule: only that store is left out
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Chisinau' });
+  env.DB.raw.exec(
+    `INSERT INTO work_schedule (date, store, code) VALUES ('2028-03-10','MAGNET 2','X'),('${today}','MAGNET 2','X')`
+  );
+  assert.deepEqual(await zMissingStores(env, '2028-03-10'), ['MAGNET 1']);
+  const headers = { 'X-Staff-Pin': '1234' };
+  const save = () =>
+    call({ action: 'z' }, { method: 'POST', headers, body: JSON.stringify({ store: 'M2', number: 5, amount: 0 }) });
+  assert.equal((await (await call({ action: 'z', store: 'M2' }, { headers })).json()).closed, true);
+  const refused = await save();
+  assert.equal(refused.status, 400);
+  assert.match((await refused.json()).error, /închis azi/);
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) n FROM z_reports').get().n, 0);
+  // it was open after all: a receipt exists
+  env.DB.raw.exec(
+    `INSERT INTO sales_documents (document_id, document_date, document_time, store_id, total) VALUES ('d','${today}','12:00','s2',10)`
+  );
+  assert.equal((await save()).status, 200);
 });
 
 test('Z milestones: 1.000.000 lei, then every 50.000 lei', async () => {

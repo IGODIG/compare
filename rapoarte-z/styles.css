@@ -78,6 +78,7 @@
 .zr-hero.done{background:linear-gradient(160deg,#34d39914,transparent 55%),var(--mg-panel)}
 .zr-status{display:flex;align-items:center;gap:12px;margin:12px 0 14px;padding:12px;border-radius:14px;background:var(--mg-panel-2);border:1px solid var(--mg-line);color:var(--mg-yellow)}
 .zr-status.ok{color:var(--mg-up);border-color:#34d39955}
+.zr-status.off{margin-bottom:0}
 .zr-status b{display:block;color:var(--mg-ink);font-size:15px}
 .zr-status span{color:var(--mg-muted);font-size:13px}
 .zr-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}

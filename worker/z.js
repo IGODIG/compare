@@ -13,7 +13,7 @@ import {
   validDate,
 } from './core.js';
 import { checkStaffPin, lockedMessage } from './auth.js';
-import { staffConfig } from './staff.js';
+import { readSchedule, staffConfig } from './staff.js';
 
 // ---------- Rapoarte Z ----------
 // One row per Z report (store + Z number), entered daily by the consultant or corrected by the admin.
@@ -125,6 +125,8 @@ export async function handleZConsultant(request, url, env) {
     const storeId = ids[key];
     if (!storeId) return json({ error: 'Alege magazinul.' }, 400);
     if (!allowed[key]) return json({ error: `Nu introduci rapoarte pentru ${Z_STORES[key]}.` }, 403);
+    if ((await zClosedStores(env, today)).includes(key))
+      return json({ error: `${Z_STORES[key]} e închis azi. Nu e nevoie de Raport Z.` }, 400);
     const number = zNumber(b.number);
     if (!number) return json({ error: 'Scrie numărul raportului Z (doar cifre).' }, 400);
     const amount = zAmount(b.amount);
@@ -170,7 +172,15 @@ export async function handleZConsultant(request, url, env) {
         .all()
         .then((r) => r.results || [])
     : [];
-  return json({ me: { code: me.code, name: me.name, role }, today, from, stores: allowed, store: key, reports });
+  return json({
+    me: { code: me.code, name: me.name, role },
+    today,
+    from,
+    stores: allowed,
+    store: key,
+    reports,
+    closed: (await zClosedStores(env, today)).includes(key),
+  });
 }
 
 // Admin side (dashboard password, already checked by the caller).
@@ -261,6 +271,7 @@ export async function zSummaryText(env) {
   await ensureZTables(env.DB);
   const today = dateInZone(Date.now());
   const from = addDays(today, -364);
+  const closed = (await zClosedStores(env, today)).map((k) => Z_STORES[k]);
   const rows = await env.DB.prepare(
     "SELECT COALESCE(s.name, '—') AS store, COUNT(*) AS n, SUM(z.amount) AS total, COUNT(DISTINCT z.report_date) AS days, " +
       'SUM(CASE WHEN z.report_date = ? THEN z.amount ELSE 0 END) AS today_total, SUM(CASE WHEN z.report_date = ? THEN 1 ELSE 0 END) AS today_n ' +
@@ -279,7 +290,11 @@ export async function zSummaryText(env) {
     ...rows.map(
       (r) =>
         `🏬 <b>${escHtml(r.store)}</b>: ${money(r.total)} · ${r.n} rapoarte · media ${money(Number(r.total) / Math.max(1, Number(r.days)))}/zi` +
-        (Number(r.today_n) ? `\n   azi: ${money(r.today_total)}` : '\n   azi: raportul Z nu e încă introdus')
+        (Number(r.today_n)
+          ? `\n   azi: ${money(r.today_total)}`
+          : closed.includes(r.store)
+            ? '\n   azi: închis'
+            : '\n   azi: raportul Z nu e încă introdus')
     ),
     '',
     `💰 <b>Total ambele magazine: ${money(total)}</b> (${n} rapoarte Z)`,
@@ -333,11 +348,32 @@ export async function sendZSummary(env) {
 // 21:00 reminder: if a store has no Z report for today, tell the Telegram chats once a day.
 // The day already handled is kept in app_settings "z_reminder_date".
 export const Z_PAGE = 'https://magnet-compare.igdigori.workers.dev/rapoarte-z/';
+// Nobody works on these days (month-day), every year, even if the schedule of the month is not ready.
+const DAYS_OFF = ['01-01', '01-07'];
+
+// Stores closed on a day: marked „închis” in the schedule or a day off. A store that sold something was open.
+export async function zClosedStores(env, date) {
+  const [schedule, sold] = await Promise.all([
+    readSchedule(env, date.slice(0, 7)),
+    env.DB.prepare(
+      'SELECT DISTINCT s.name AS name FROM sales_documents d JOIN stores s ON s.store_id = d.store_id WHERE d.document_date = ?'
+    )
+      .bind(date)
+      .all(),
+  ]);
+  const open = new Set((sold.results || []).map((r) => r.name));
+  const off = new Set(schedule.filter((e) => e.date === date && e.code === 'X').map((e) => e.store));
+  return Object.keys(Z_STORES).filter(
+    (k) => !open.has(Z_STORES[k]) && (DAYS_OFF.includes(date.slice(5)) || off.has(Z_STORES[k]))
+  );
+}
 export async function zMissingStores(env, today) {
   await ensureZTables(env.DB);
   const ids = await zStoreIds(env.DB);
+  const closed = await zClosedStores(env, today);
   const missing = [];
   for (const [k, id] of Object.entries(ids)) {
+    if (closed.includes(k)) continue;
     const row = await env.DB.prepare('SELECT 1 FROM z_reports WHERE store_id = ? AND report_date = ? LIMIT 1')
       .bind(id, today)
       .first();
