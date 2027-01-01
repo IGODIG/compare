@@ -471,6 +471,24 @@ test('details of one product: its latest sale days and the open orders that cont
   assert.deepEqual([none.sales, none.orders], [[], []]);
 });
 
+test('the whole sales history is read once a day, not at every opening', async () => {
+  const { env, s, sync, call } = setup();
+  s.product(1, 'Husa', 1, 1);
+  await sync();
+  await call();
+  let full = 0;
+  const prepare = env.DB.prepare;
+  env.DB.prepare = (sql) => {
+    if (/FROM sales_(lines|documents)/.test(sql)) full++;
+    return prepare(sql);
+  };
+  await call();
+  await call();
+  assert.equal(full, 0);
+  await call({}, undefined, new Date(NOW.getTime() + 864e5));
+  assert.ok(full > 0);
+});
+
 test('only GET calls to the expected CloudShop lists', async () => {
   const { s, sync } = setup();
   s.product(1, 'Husa', 1, 1);

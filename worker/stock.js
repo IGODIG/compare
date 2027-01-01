@@ -245,6 +245,31 @@ export async function syncStock(env, api, { recheckDays = 3, now = new Date() } 
 
 // ---------- reading ----------
 
+// First sale of each store and the last sale of every product name. This reads the whole sales history,
+// so it is done once a day and kept (D1 has a daily limit of rows read, shared with the sales sync).
+async function salesHistory(db, today, all) {
+  const saved = await getSetting(db, 'stock_history', null);
+  if (saved?.date === today) return saved;
+  const first = {};
+  for (const [k, name] of Object.entries(Z_STORES)) {
+    const row = await all(
+      'SELECT MIN(d.document_date) AS first FROM sales_documents d WHERE d.store_id = (SELECT store_id FROM stores WHERE name = ?)',
+      name
+    );
+    first[k] = row[0]?.first || null;
+  }
+  const names = {};
+  for (const r of await all(
+    'SELECT l.product_name AS name, MAX(d.document_date) AS last FROM sales_lines l JOIN sales_documents d ON d.document_id = l.document_id WHERE d.is_return = 0 GROUP BY l.product_name'
+  )) {
+    const name = r.name.replace(/\s+/g, ' ').trim();
+    if (!(names[name] > r.last)) names[name] = r.last;
+  }
+  const history = { date: today, first, names };
+  await setSetting(db, 'stock_history', history);
+  return history;
+}
+
 async function analysis(db, now = new Date()) {
   await ensureStockTables(db);
   const today = dateInZone(now.toISOString());
@@ -268,24 +293,13 @@ async function analysis(db, now = new Date()) {
     since(HISTORY_DAYS),
     today
   );
-  const first = await all(
-    'SELECT st.name, MIN(d.document_date) AS first FROM sales_documents d JOIN stores st ON st.store_id = d.store_id WHERE st.name IN (?, ?) GROUP BY st.name',
-    Z_STORES.M1,
-    Z_STORES.M2
-  );
-  // Last sale: by ID for the synced days, by name in the whole sales history before that.
+  const { first, names: lastByName } = await salesHistory(db, today, all);
+  // Last sale by ID, for the synced days.
   const lastById = new Map(
     (await all('SELECT product_id, MAX(date) AS last FROM stock_sales_daily WHERE qty > 0 GROUP BY product_id')).map(
       (r) => [r.product_id, r.last]
     )
   );
-  const lastByName = new Map();
-  for (const r of await all(
-    'SELECT l.product_name AS name, MAX(d.document_date) AS last FROM sales_lines l JOIN sales_documents d ON d.document_id = l.document_id WHERE d.is_return = 0 GROUP BY l.product_name'
-  )) {
-    const name = r.name.replace(/\s+/g, ' ').trim();
-    if (!(lastByName.get(name) > r.last)) lastByName.set(name, r.last);
-  }
   const rules = new Map((await all('SELECT product_id, min1, min2 FROM stock_rules')).map((r) => [r.product_id, r]));
   const open = await all(
     "SELECT l.product_id, l.qty1, l.qty2, l.stock1, l.stock2, l.sold1, l.sold2, o.order_date FROM stock_order_lines l JOIN stock_orders o ON o.id = l.order_id WHERE o.status = 'open' AND o.order_date >= ? ORDER BY o.id",
@@ -302,7 +316,7 @@ async function analysis(db, now = new Date()) {
       daysByProduct.get(r.product_id).push(r);
     }
   const activeDays = ['M1', 'M2'].map((k) => {
-    const date = first.find((f) => f.name === Z_STORES[k])?.first;
+    const date = first[k];
     return date ? Math.max(1, Math.round((Date.parse(today) - Date.parse(date)) / DAY)) : 1;
   });
   const sold = new Map();
@@ -344,7 +358,7 @@ async function analysis(db, now = new Date()) {
     // The first 8 characters of a CloudShop ID are its creation time.
     const created = parseInt(p.product_id.slice(0, 8), 16) * 1000;
     const known = /^[0-9a-f]{24}$/i.test(p.product_id);
-    const last = [lastById.get(p.product_id), lastByName.get(p.name)].filter(Boolean).sort().pop() || null;
+    const last = [lastById.get(p.product_id), lastByName[p.name]].filter(Boolean).sort().pop() || null;
     // Days on the shelf without a sale; a product never sold counts from the day it was created.
     const from = last ? Date.parse(last) : known ? created : null;
     const pieces = stock.reduce((t, s) => t + Math.max(0, number(s)), 0);
