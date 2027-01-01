@@ -37,6 +37,7 @@ const state = {
   tab: 'buy',
   from: 0,
   days: 180,
+  optional: false, // Mutări: also show the optional ones
   q: '',
   filter: '',
   shown: PAGE,
@@ -108,6 +109,13 @@ const FILTERS = {
 };
 const onShelf = (i) => Math.max(0, shelf(i, 0)) + Math.max(0, shelf(i, 1));
 const monthly = (i) => i.sold[0][0] + i.sold[1][0];
+// What deserves attention first. An order line: sold at least twice in 30 days or with a manual minimum.
+// A transfer: the same, but in the store that receives the goods. Only the order of the lists depends on it.
+const matters = (i) =>
+  state.tab === 'move' ? i.sold[i.move.to][0] >= 2 || i.min[i.move.to] > 0 : monthly(i) >= 2 || sum(i.min) > 0;
+// The small lines that "Exclude toată completarea" acts on; quantities typed by hand are left alone.
+const fillers = () =>
+  state.data.items.filter((i) => inBuy(i) && monthly(i) < 2 && !sum(i.min) && !state.draft[i.id]?.qty);
 function visible() {
   const words = fold(state.q).split(/\s+/).filter(Boolean);
   const moving = state.tab === 'move';
@@ -115,9 +123,16 @@ function visible() {
     .filter((i) => (moving ? LISTS.way(i) : LISTS[state.tab](i) && (state.tab !== 'buy' || FILTERS[state.filter](i))))
     .filter((i) => words.every((w) => fold(i.name).includes(w)));
   // Transfers are picked from the shelf by name; the rest starts with what matters most.
-  if (moving) return list.sort((a, b) => a.name.localeCompare(b.name, 'ro', { numeric: true }));
+  if (moving)
+    return list
+      .filter((i) => state.optional || matters(i))
+      .sort((a, b) => matters(b) - matters(a) || a.name.localeCompare(b.name, 'ro', { numeric: true }));
   if (state.tab === 'idle') return list.sort((a, b) => onShelf(b) - onShelf(a) || b.idle - a.idle);
-  return list.sort((a, b) => b.urgent - a.urgent || monthly(b) - monthly(a) || a.name.localeCompare(b.name, 'ro'));
+  if (state.tab === 'rest') return list.sort((a, b) => monthly(b) - monthly(a) || a.name.localeCompare(b.name, 'ro'));
+  return list.sort(
+    (a, b) =>
+      matters(b) - matters(a) || b.urgent - a.urgent || monthly(b) - monthly(a) || a.name.localeCompare(b.name, 'ro')
+  );
 }
 const totals = () =>
   state.data.items.reduce(
@@ -189,15 +204,56 @@ const EMPTY = {
   idle: 'Niciun produs cu stoc nu stă de atâta timp.',
   rest: 'Nu sunt alte produse.',
 };
+// Section headers of Comandă and Mutări.
+function sections(list) {
+  const buy = state.tab === 'buy';
+  if (!buy && state.tab !== 'move') return { main: '', minor: '', after: '' };
+  const units = (items) => items.reduce((t, i) => t + (buy ? sum(qty(i)) : i.move.qty), 0);
+  const box = (title, note, items, button = '') =>
+    `<li class="st-sec"><div><h2>${title} · ${items.length}</h2><p>${note}</p></div><b>${units(items)} buc.</b>${button}</li>`;
+  const first = list.filter(matters);
+  // The optional transfers are counted even while they are hidden (unless a search is on).
+  const second =
+    buy || state.optional || state.q
+      ? list.filter((i) => !matters(i))
+      : state.data.items.filter((i) => LISTS.way(i) && !matters(i));
+  const main = first.length
+    ? box('Importante', buy ? 'Se vând de cel puțin 2 ori pe lună' : 'Se caută în magazinul unde ajung', first)
+    : '';
+  if (!second.length) return { main, minor: '', after: '' };
+  if (buy) {
+    const auto = state.q || state.filter ? [] : fillers();
+    const button = auto.length
+      ? `<button type="button" id="fillers">${auto.every(off) ? 'Pune completarea înapoi' : 'Exclude toată completarea'}</button>`
+      : '';
+    return { main, minor: box('Completare', 'Vândute cel mult o dată în 30 de zile', second, button), after: '' };
+  }
+  const head = box(
+    'Opționale',
+    'S-au vândut o singură dată acolo',
+    second,
+    state.q && !state.optional
+      ? ''
+      : `<button type="button" id="optional">${state.optional ? 'Ascunde' : 'Arată'}</button>`
+  );
+  return state.optional ? { main, minor: head, after: '' } : { main, minor: '', after: head };
+}
 function paintList() {
   const list = visible();
   const html = htmlOf();
-  $('#list').innerHTML = list.length
-    ? list.slice(0, state.shown).map(html).join('') +
-      (list.length > state.shown
-        ? `<li class="st-more"><button type="button" id="more">Arată încă ${Math.min(PAGE, list.length - state.shown)} din ${list.length - state.shown}</button></li>`
-        : '')
-    : `<li class="st-empty">${state.q || (state.tab === 'buy' && state.filter) ? 'Niciun produs nu se potrivește căutării.' : EMPTY[state.tab]}</li>`;
+  const head = sections(list);
+  const shown = list.slice(0, state.shown);
+  const split = head.minor ? shown.findIndex((i) => !matters(i)) : -1;
+  const rows = shown.map((i, n) => (n === split ? head.minor : '') + html(i)).join('');
+  $('#list').innerHTML =
+    list.length || head.after
+      ? head.main +
+        rows +
+        head.after +
+        (list.length > state.shown
+          ? `<li class="st-more"><button type="button" id="more">Arată încă ${Math.min(PAGE, list.length - state.shown)} din ${list.length - state.shown}</button></li>`
+          : '')
+      : `<li class="st-empty">${state.q || (state.tab === 'buy' && state.filter) ? 'Niciun produs nu se potrivește căutării.' : EMPTY[state.tab]}</li>`;
 }
 function paintTotals() {
   const [a, b] = totals();
@@ -212,8 +268,6 @@ function paintTotals() {
   const moving = state.tab === 'move';
   const idle = state.tab === 'idle';
   const list = state.data.items.filter(idle ? LISTS.idle : LISTS.way);
-  const units = list.reduce((t, i) => t + (idle ? onShelf(i) : i.move.qty), 0);
-  const value = idle ? Math.round(list.reduce((t, i) => t + onShelf(i) * i.price, 0)) : 0;
   $('#days').hidden = !idle;
   $('.st').classList.toggle('moving', moving || idle);
   $('#filter').hidden = state.tab !== 'buy';
@@ -228,9 +282,29 @@ function paintTotals() {
     );
   }
   $('#dir-title').textContent = `Ia din ${STORES[state.from]}, du în ${STORES[1 - state.from]}`;
+  const way = moving ? list.filter((i) => state.optional || matters(i)) : list;
+  // Money is at the selling price; products without a price in CloudShop are counted apart.
+  const money = (items, pieces) => {
+    const total = Math.round(items.reduce((t, i) => t + pieces(i) * i.price, 0));
+    const missing = items.filter((i) => !i.price).length;
+    if (!total) return '';
+    return missing
+      ? `Cel puțin ${lei(total)} · ${plural(missing, 'produs', 'produse')} fără preț`
+      : `${lei(total)} la preț de vânzare`;
+  };
+  $('#sum-money').textContent = moving
+    ? ''
+    : idle
+      ? money(list, onShelf)
+      : money(
+          state.data.items.filter((i) => sum(qty(i)) > 0),
+          (i) => sum(qty(i))
+        );
   if (moving || idle) {
-    $('#sum-stores').textContent = plural(list.length, 'produs', 'produse');
-    $('#sum-all').textContent = moving ? `De mutat: ${units} buc.` : `${units} buc.${value ? ' · ' + lei(value) : ''}`;
+    $('#sum-stores').textContent = plural(way.length, 'produs', 'produse');
+    $('#sum-all').textContent = moving
+      ? `De mutat: ${way.reduce((t, i) => t + i.move.qty, 0)} buc.`
+      : `${list.reduce((t, i) => t + onShelf(i), 0)} buc.`;
   } else {
     $('#sum-stores').innerHTML = `<span>MAGNET 1: <b>${a}</b></span> <span>MAGNET 2: <b>${b}</b></span>`;
     $('#sum-all').textContent = `Total: ${a + b} buc.`;
@@ -266,7 +340,7 @@ function render() {
       <span class="s1 st-wide st-l">30 zile</span><span class="s2 st-wide">90 zile</span><span class="s3 st-l">M1</span><span class="s4">M2</span><span class="s5 st-l">M1</span><span class="s6">M2</span><span class="s7 st-l">buc.</span><span class="s8 st-wide st-l"></span></div>
     <ul class="st-list" id="list"></ul>
   </div>
-  <footer class="st-foot"><div class="st-sums" aria-live="polite"><span id="sum-stores"></span><b id="sum-all"></b></div>
+  <footer class="st-foot"><div class="st-sums" aria-live="polite"><span id="sum-stores"></span><b id="sum-all"></b><small id="sum-money"></small></div>
     <button type="button" class="st-ghost" id="orders">Comenzi anterioare</button><button type="button" class="team-primary" id="make">Generează comanda</button></footer>`;
   $('#filter').value = state.filter;
   paintNotes();
@@ -315,6 +389,23 @@ function render() {
   list.addEventListener('click', (e) => {
     if (e.target.closest('#more')) {
       state.shown += PAGE;
+      return paintList();
+    }
+    if (e.target.closest('#optional')) {
+      state.optional = !state.optional;
+      paintTotals();
+      return paintList();
+    }
+    if (e.target.closest('#fillers')) {
+      const all = fillers();
+      const back = all.every(off);
+      for (const i of all) {
+        if (back) delete state.draft[i.id];
+        else state.draft[i.id] = { off: true };
+      }
+      state.requestId = '';
+      saveDraft();
+      paintTotals();
       return paintList();
     }
     const i = itemOf(e.target);

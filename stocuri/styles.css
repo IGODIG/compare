@@ -71,6 +71,14 @@
 .st-take{flex:none;width:58px;padding:5px 0;border:1px solid #22e6df66;border-radius:12px;color:var(--mg-cyan);font-size:11px;text-align:center}
 .st-take b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
 .st.moving .st-foot .team-primary{grid-column:1/-1}
+/* sections: what matters first */
+.st-sec{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;margin:10px 0 0;padding:10px 12px;border:1px solid var(--mg-line-2);border-radius:12px;background:var(--mg-panel)}
+.st-sec h2{margin:0;font-size:15px}.st-sec p{margin:0;color:var(--mg-muted);font-size:12px}
+.st-sec>b{font-size:14px;white-space:nowrap}
+.st-sec:first-child h2{color:var(--mg-yellow)}
+.st-sec button{grid-column:1/-1;min-height:42px;margin-top:8px;padding:0 14px;border-radius:12px;border:1px solid var(--mg-line-2);background:var(--mg-panel-2);color:var(--mg-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.st.moving .st-sec{grid-column:1/-1}
+#sum-money{flex-basis:100%;color:var(--mg-muted);font-size:12px}#sum-money:empty{display:none}
 /* narrow phones: the page name fits whole */
 @media (max-width:480px){.st-foot button{white-space:nowrap}.st-foot .st-ghost{padding:0 10px;font-size:13px}.st-foot .team-primary{padding:0 10px;gap:6px}.team-brand{font-size:16px;letter-spacing:-.01em}.team-brand img{display:none}}
 @media (max-width:360px){.st-foot #orders:not([hidden])+.team-primary svg{display:none}.st{--pad:8px}.st-tabs button{font-size:11px;letter-spacing:-.02em}.team-brand{font-size:14px}.team-top-row{gap:6px}.st-find select{max-width:110px}.st-foot .st-ghost{padding:0 8px;font-size:12px}.st-foot .team-primary{padding:0 8px;font-size:14px}}
@@ -160,6 +168,8 @@
   .st-foot{position:static;display:flex;align-items:center;gap:12px;padding-block:12px}
   .st-sums{flex:1;justify-content:flex-start;align-items:baseline;gap:28px;font-size:15px}
   .st-sums>b{font-size:19px}
+  #sum-money{flex-basis:auto;font-size:13px}
+  .st-sec{grid-template-columns:minmax(0,1fr) auto auto;padding:8px 14px}.st-sec button{grid-column:auto;min-height:36px;margin:0}
   .st-foot .team-primary{padding:0 32px}
   .st-foot .st-ghost{order:2}
 }
