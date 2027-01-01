@@ -288,5 +288,7 @@ body{background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),ra
   html:not(.embed) .wrap:has(>.hero) .how-list{max-height:168px;overflow:auto;scrollbar-width:thin;scrollbar-color:#3a3d44 transparent;padding-right:4px}
   html:not(.embed) .wrap:has(>.hero) .team td{height:36px}
   /* The calendar keeps its height, so the three cards stay level */
-  html:not(.embed) .wrap:has(>.hero) :is(.cal-day,.cal-empty){aspect-ratio:auto;height:56px}
+  html:not(.embed) .wrap:has(>.hero) :is(.cal-day,.cal-empty){aspect-ratio:auto;height:auto}
+  html:not(.embed) .wrap:has(>.hero) .card:has(>.cal){display:flex;flex-direction:column}
+  html:not(.embed) .wrap:has(>.hero) .cal{flex:1;grid-auto-rows:minmax(52px,1fr)}
 }
