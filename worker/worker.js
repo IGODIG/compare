@@ -40,6 +40,9 @@ import { handleTaxes, sendTaxReminders } from './taxes.js';
 
 const API_BASE = 'https://connect-api.cloudshop.ru/api/v4';
 
+// The same site served from Cloudflare (Worker magnet-compare); already allowed in the live Worker.
+const COMPARE_ORIGIN = 'https://magnet-compare.igdigori.workers.dev';
+
 const MAX_RANGE_DAYS = 120;
 
 const PAGE_SIZE = 100;
@@ -803,7 +806,8 @@ async function handleGoals(request, env) {
 
 async function handle(request, env) {
   const origin = request.headers.get('Origin') || '';
-  if (origin && origin !== ALLOWED_ORIGIN) return json({ error: 'Origin nepermis.' }, 403, ALLOWED_ORIGIN);
+  if (origin && origin !== ALLOWED_ORIGIN && origin !== COMPARE_ORIGIN)
+    return json({ error: 'Origin nepermis.' }, 403, ALLOWED_ORIGIN);
 
   if (request.method === 'OPTIONS') {
     return new Response(null, {
@@ -1166,7 +1170,13 @@ async function syncRecent(env, mode = 'hourly') {
 
 export default {
   async fetch(request, env) {
-    return handle(request, env);
+    const origin = request.headers.get('Origin') || '';
+    const response = await handle(request, env);
+    if (origin !== COMPARE_ORIGIN) return response;
+    const headers = new Headers(response.headers);
+    headers.set('access-control-allow-origin', origin);
+    headers.set('vary', 'Origin');
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
   async scheduled(event, env, ctx) {
     if (event.cron === '0 18 * * *' || event.cron === '0 17 * * *') {
