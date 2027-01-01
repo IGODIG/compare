@@ -129,7 +129,7 @@ function nextMonthCard(d, person) {
   const n = person ? d.nextSchedule.filter((e) => e.code === person).length : null;
   return `<section class="card"><div class="row-head"><h2>Graficul pentru ${esc(dayLabel(d.nextMonth + '-15', { month: 'long' }))}</h2>${n != null ? `<span class="muted">${n} ${n === 1 ? 'tură' : 'ture'} ale tale</span>` : ''}</div>${teamTable(d, d.nextMonth, d.nextSchedule, person)}</section>`;
 }
-// Computer only: what fills the salary card and the card of a free day.
+// Last month in the salary card; the next shifts are shown only on a computer.
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const fillRow = (title, note, value) =>
   `<li><span><b>${esc(title)}</b><small>${esc(note)}</small></span><b>${esc(value)}</b></li>`;

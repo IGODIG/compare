@@ -271,14 +271,16 @@ body{background:radial-gradient(60% 40% at 100% 0%,#ffd40014,transparent 70%),ra
   html:not(.embed) .wrap:has(>.hero) .parts{grid-template-columns:1fr 1fr}
 }
 @media (min-width:1100px){html:not(.embed) .wrap:has(>.hero) .today-card{align-content:start}}
+/* Rows with a name and a value: last month (everywhere), the next shifts (only on a computer) */
 .fill-rows{display:none}
+html:not(.embed) .hero .fill-rows{list-style:none;display:grid;gap:8px;margin:12px 0;padding:0}
+.fill-rows li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;box-sizing:border-box;padding:8px 14px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line)}
+.fill-rows li>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.fill-rows span b,.fill-rows small{display:block}
+.fill-rows small{margin-top:2px;font-size:13px;color:var(--muted)}
+.hero .fill-rows li>b{color:var(--yellow)}
 @media (min-width:1100px){
   html:not(.embed) .fill-rows{list-style:none;display:grid;gap:8px;margin:12px 0;padding:0}
-  .fill-rows li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;box-sizing:border-box;padding:8px 14px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line)}
-  .fill-rows li>b{white-space:nowrap;font-variant-numeric:tabular-nums}
-  .fill-rows span b,.fill-rows small{display:block}
-  .fill-rows small{margin-top:2px;font-size:13px;color:var(--muted)}
-  .hero .fill-rows li>b{color:var(--yellow)}
   /* The month of the team uses the whole width */
   html:not(.embed) .wrap:has(>.hero) .team{width:100%;table-layout:fixed}
   html:not(.embed) .wrap:has(>.hero) .team tr>:first-child{width:36px;min-width:36px}
