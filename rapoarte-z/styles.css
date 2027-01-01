@@ -175,4 +175,5 @@
   .zr:not(.narrow) .zr-cal button{min-width:0}
   .zr:not(.narrow) .zr-grid2{gap:12px}
   .zr:not(.narrow) .zr-grid2>.zr-card{margin:0}
+  .zr:not(.narrow) .zr-chart :is(.ax,.val){font-size:17px}
 }
